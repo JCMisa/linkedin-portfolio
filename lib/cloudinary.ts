@@ -10,6 +10,8 @@ cloudinary.config({
 
 /** Formats Cloudinary accepts for direct uploads (enforced via the signature). */
 export const ALLOWED_IMAGE_FORMATS = "jpg,jpeg,png,webp,svg";
+/** The resumes folder accepts PDFs and nothing else. */
+const ALLOWED_PDF_FORMATS = "pdf";
 
 /**
  * Signs a direct browser-to-Cloudinary upload. Every signed parameter is
@@ -17,7 +19,9 @@ export const ALLOWED_IMAGE_FORMATS = "jpg,jpeg,png,webp,svg";
  */
 export function signUpload(folder: string) {
   const timestamp = Math.round(Date.now() / 1000);
-  const params = { timestamp, folder, allowed_formats: ALLOWED_IMAGE_FORMATS };
+  const allowed_formats =
+    folder === "jcm/resumes" ? ALLOWED_PDF_FORMATS : ALLOWED_IMAGE_FORMATS;
+  const params = { timestamp, folder, allowed_formats };
   const signature = cloudinary.utils.api_sign_request(
     params,
     env.CLOUDINARY_API_SECRET,

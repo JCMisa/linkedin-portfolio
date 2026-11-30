@@ -1,6 +1,8 @@
 import { InferSelectModel, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -152,8 +154,6 @@ export const PersonalInfo = pgTable("personalInfo", {
 
   profileImg: text("profileImg"),
   coverImg: text("coverImg"),
-  itResumeLink: text("itResumeLink").notNull(),
-  vaResumeLink: text("vaResumeLink").notNull(),
   linkedinLink: text("linkedinLink").notNull(),
   portfolioLink: text("portfolioLink").notNull(),
   githubLink: text("githubLink").notNull(),
@@ -184,9 +184,10 @@ export type PersonalInfoType = InferSelectModel<typeof PersonalInfo>;
 export const ContactInquiries = pgTable("contact_inquiries", {
   id: uuid("id").defaultRandom().primaryKey(),
 
-  // The signed-in user who made the call (null for rows created before v3)
+  // The signed-in user who made the call (null for rows created before v3).
+  // Their own data: deleted with their account, like their messages.
   userId: integer("userId").references(() => Users.id, {
-    onDelete: "set null",
+    onDelete: "cascade",
   }),
 
   // Extracted Info
@@ -206,3 +207,144 @@ export const ContactInquiries = pgTable("contact_inquiries", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 export type ContactInquiryType = typeof ContactInquiries.$inferSelect;
+
+/**
+ * Visitor feedback, moderated by the owner. One entry per user: editing it
+ * sends it back to "pending". Only "approved" rows are shown publicly.
+ */
+export const Feedback = pgTable(
+  "feedback",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    message: text("message").notNull(),
+    // Optional "Role at Company" shown under the name
+    headline: varchar("headline", { length: 80 }),
+    status: varchar("status", { length: 16 })
+      .$type<"pending" | "approved" | "rejected">()
+      .default("pending")
+      .notNull(),
+    reviewedAt: timestamp("reviewed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("feedback_userId_idx").on(table.userId),
+    index("feedback_status_idx").on(table.status),
+    check("feedback_rating_range", sql`${table.rating} between 1 and 5`),
+    check(
+      "feedback_status_valid",
+      sql`${table.status} in ('pending', 'approved', 'rejected')`,
+    ),
+  ],
+);
+export type FeedbackType = InferSelectModel<typeof Feedback>;
+
+/**
+ * Downloadable resumes, managed by the owner. Each one is either an uploaded
+ * PDF (Cloudinary) or an external link. Exactly one can be the default (the
+ * one linked from the home page); the partial unique index enforces it.
+ */
+export const Resumes = pgTable(
+  "resumes",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    title: varchar("title", { length: 80 }).notNull(),
+    // URL segment (/resume/<slug>), set once at creation so links stay stable
+    slug: varchar("slug", { length: 80 }).notNull(),
+    source: varchar("source", { length: 8 })
+      .$type<"upload" | "link">()
+      .notNull(),
+    url: text("url").notNull(),
+    isDefault: boolean("is_default").default(false).notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("resumes_slug_idx").on(table.slug),
+    uniqueIndex("resumes_one_default_idx")
+      .on(table.isDefault)
+      .where(sql`${table.isDefault}`),
+    check("resumes_source_valid", sql`${table.source} in ('upload', 'link')`),
+  ],
+);
+export type ResumeType = InferSelectModel<typeof Resumes>;
+
+/**
+ * One row per counted resume view or download (see app/resume/[slug]).
+ * userId is set when a signed-in visitor opens it; anonymous otherwise.
+ */
+export const ResumeDownloads = pgTable(
+  "resume_downloads",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    resumeId: uuid("resume_id")
+      .notNull()
+      .references(() => Resumes.id, { onDelete: "cascade" }),
+    action: varchar("action", { length: 8 })
+      .$type<"view" | "download">()
+      .default("download")
+      .notNull(),
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("resume_downloads_created_idx").on(table.createdAt),
+    index("resume_downloads_resume_idx").on(table.resumeId),
+    check(
+      "resume_downloads_action_valid",
+      sql`${table.action} in ('view', 'download')`,
+    ),
+  ],
+);
+export type ResumeDownloadType = InferSelectModel<typeof ResumeDownloads>;
+
+/**
+ * Messages sent from the contact form by signed-in visitors. The owner moves
+ * them through new → in_progress → resolved; the sender sees the status.
+ * Deleted with the user (their own data).
+ */
+export const Concerns = pgTable(
+  "concerns",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    // Where the owner should reply (defaults to the account email)
+    email: varchar("email", { length: 255 }).notNull(),
+    topic: varchar("topic", { length: 16 })
+      .$type<"project" | "job" | "collaboration" | "question" | "other">()
+      .notNull(),
+    subject: varchar("subject", { length: 120 }).notNull(),
+    message: text("message").notNull(),
+    status: varchar("status", { length: 16 })
+      .$type<"new" | "in_progress" | "resolved">()
+      .default("new")
+      .notNull(),
+    resolvedAt: timestamp("resolved_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("concerns_user_idx").on(table.userId),
+    index("concerns_status_idx").on(table.status),
+    index("concerns_created_idx").on(table.createdAt),
+    check(
+      "concerns_topic_valid",
+      sql`${table.topic} in ('project', 'job', 'collaboration', 'question', 'other')`,
+    ),
+    check(
+      "concerns_status_valid",
+      sql`${table.status} in ('new', 'in_progress', 'resolved')`,
+    ),
+  ],
+);
+export type ConcernType = InferSelectModel<typeof Concerns>;

@@ -7,7 +7,13 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // APIs, auth screens and the signed-in voice assistant have nothing to index
-      disallow: ["/api/", "/sign-in", "/sign-up", "/contact/assistant"],
+      disallow: [
+        "/api/",
+        "/resume/", // counted downloads, not pages
+        "/sign-in",
+        "/sign-up",
+        "/contact/assistant",
+      ],
     },
     sitemap: `${siteConfig.url}/sitemap.xml`,
     host: siteConfig.url,

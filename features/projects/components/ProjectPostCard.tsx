@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminOnly } from "@/features/users/components/AdminOnly";
+
 import { Separator } from "@/components/ui/separator";
 import {
   ChevronRightIcon,
@@ -32,6 +34,7 @@ import { PersonalInfoType } from "@/db/schema";
 import { shareProject } from "../lib/share";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
+import { getActionError } from "@/lib/action-result";
 
 /** LinkedIn-style action bar button: icon over label on mobile, side by side from sm. */
 const actionClass =
@@ -51,11 +54,9 @@ function postAge(createdAt: Date | string) {
 
 const ProjectPostCard = ({
   project,
-  userRole,
   personalInfo,
 }: {
   project: OptimizedProject;
-  userRole: string;
   personalInfo: PersonalInfoType;
 }) => {
   const { user } = useUser();
@@ -94,6 +95,9 @@ const ProjectPostCard = ({
       } else {
         setIsLiked(previousIsLiked);
         setLikesCount(previousCount);
+        toast.error(
+          getActionError(result) ?? "Couldn't update your like. Try again.",
+        );
       }
     } catch (error) {
       console.error("Error toggling like:", error);
@@ -141,12 +145,10 @@ const ProjectPostCard = ({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {userRole === "admin" && (
-            <>
-              <ProjectFormDialog project={project} />
-              <DeleteProject project={project} />
-            </>
-          )}
+          <AdminOnly>
+            <ProjectFormDialog project={project} />
+            <DeleteProject project={project} />
+          </AdminOnly>
           <Tooltip>
             <TooltipTrigger asChild>
               <Link

@@ -83,7 +83,7 @@ export default function ProjectFormDialog({
     const error = applyActionResult(form, result);
     if (error) return void toast.error(error);
 
-    toast.success(`${values.title} ${isEdit ? "updated" : "created"}!`);
+    toast.success(`${values.title} ${isEdit ? "updated" : "added"}.`);
     showConfetti();
     setOpen(false);
   });

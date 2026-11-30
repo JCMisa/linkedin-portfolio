@@ -35,7 +35,9 @@ export const updateThing = adminActionClient
 ```
 
 - Pick the client by who may call it: `actionClient` (public), `authActionClient`
-  (signed in, `ctx.user`), `adminActionClient` (admin/owner).
+  (signed in, `ctx.user`), `adminActionClient` (the owner only:
+  `OWNER_CLERK_USER_ID`). Abuse-prone user actions call
+  `enforceLimit(name, user.userId, "…")` from `lib/rate-limit.ts` first.
 - Ownership checks use `ctx.user`, never an id from the input.
 - Throw `ActionError` (`lib/errors.ts`) for messages the user should see;
   anything else becomes a generic error (details are logged server-side).
@@ -44,17 +46,42 @@ export const updateThing = adminActionClient
 
 ## Reads
 
-- Server components call `queries.ts` directly. Wrap per-request duplicates
-  in React `cache()` (e.g. `getProjectById` is shared by `generateMetadata` and
-  the page).
-- Cross-request caching: `unstable_cache(fn, key, { revalidate, tags })` +
-  `updateTag(tag)` in the mutating action. Don't introduce `"use cache"` until
-  `cacheComponents` is adopted project-wide.
+- Server components call `queries.ts` directly.
+- Shared (not per-user) reads are cached functions:
+
+  ```ts
+  export async function getThings() {
+    "use cache";
+    cacheTag(THINGS_TAG); // plus a per-row tag when useful: thingTag(id)
+    cacheLife("hours");
+    return db.select().from(Things);
+  }
+  ```
+
+  Tags live next to the queries (`PROJECTS_TAG`, `projectTag(id)`,
+  `LIKES_TAG`, `COMMENTS_TAG`, `USERS_TAG`, `CERTIFICATES_TAG`,
+  `PERSONAL_INFO_TAG`, `FEEDBACK_TAG`, `RESUMES_TAG`). A read that joins users also tags `USERS_TAG`. The
+  tags propagate to every prerendered page that used the read.
+
+- Invalidate with `updateTag(tag)` in server actions, or
+  `revalidateTag(tag, "max")` in route handlers (webhooks). Expire every tag
+  the change affects, including FK cascades (deleting a project or user also
+  removes its likes and comments). Don't use `revalidatePath("/", "layout")`.
+- Plain `"use cache"`, not `"use cache: remote"`: the results end up in
+  prerendered pages that Vercel stores, and Neon is in the same region, so a
+  remote cache would add cost without a real gain.
+- Never cache per-user data or anything that reads `cookies()`/`headers()`
+  (`getSessionUser`, `getProjectsPage` with "liked by me"); render it inside
+  `<Suspense>` instead. Uncached reads elsewhere also need `<Suspense>` or
+  the page loses its static shell.
 - Avoid N+1: the feed uses one SQL query with correlated subqueries
   (`getProjectsPage`); follow that pattern for counts/flags per row.
 - Client reads go through `app/api/*` route handlers + TanStack Query. Pass
   server-rendered data as `initialData` only when the query key matches what
-  the server fetched (see `useProjectsFeed`).
+  the server fetched and the component streams at request time
+  (`useProjectsFeed`). On prerendered pages a query holding data reads
+  `Date.now()` in render and fails the prerender: return
+  `query.data ?? serverData` instead (`useProjectComments`).
 - URL-driven filters use nuqs (`features/projects/use-project-filters.ts`).
 
 ## Database (Drizzle + Neon)
@@ -69,6 +96,6 @@ export const updateThing = adminActionClient
 ## Route handlers (`app/api`)
 
 - Validate the body/query with zod; return `{ error }` with a proper status.
-- Check the session in the handler (`getSessionUser()` / `auth()`), even if
-  `proxy.ts` also protects the path.
+- Check the session in the handler (`getSessionUser()` / `auth()`):
+  `proxy.ts` has no path rules, so the handler is the only gate.
 - Never return other users' emails or private fields.

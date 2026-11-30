@@ -51,12 +51,12 @@ const InquiryReview = ({ data, onCancel, onSave }: InquiryReviewProps) => {
     try {
       await onSave({ ...data, ...values });
     } catch {
-      toast.error("Failed to save changes.");
+      toast.error("Couldn't save your changes. Please try again.");
     }
   });
 
   return (
-    <Card className="relative flex h-[80vh] max-h-[800px] min-h-[500px] w-full animate-in flex-col overflow-y-auto rounded-3xl border border-border bg-card p-6 shadow-2xl duration-300 zoom-in-95 fade-in">
+    <Card className="relative flex w-full animate-in flex-col gap-0 rounded-lg border bg-card p-4 shadow-none duration-300 fade-in sm:p-6">
       {/* Header */}
       <div className="mb-6 flex shrink-0 flex-col items-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/10 ring-4 ring-success/5">

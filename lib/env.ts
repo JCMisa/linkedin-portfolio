@@ -25,6 +25,20 @@ export const env = createEnv({
     // Read implicitly by the Cloudinary SDK; optional because the three
     // explicit Cloudinary keys above are what the app configures with.
     CLOUDINARY_URL: z.string().startsWith("cloudinary://").optional(),
+    // The portfolio owner's Clerk user id (Clerk dashboard > Users > you).
+    // The only account that can manage content (lib/auth.ts requireOwner).
+    OWNER_CLERK_USER_ID: z.string().startsWith("user_"),
+    // Resend (lib/email.ts): owner notifications. Until a domain is verified
+    // in Resend, mail can only go to the Resend account's own address.
+    RESEND_API_KEY: z.string().startsWith("re_"),
+    OWNER_NOTIFY_EMAIL: z.email(),
+    // Shared rate-limit store (lib/rate-limit.ts)
+    UPSTASH_REDIS_REST_URL: z.url(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+    // Vapi voice assistant (features/contact/lib/vapi-server.ts). Calls are
+    // created on the server, so no Vapi key ever reaches the browser.
+    VAPI_PRIVATE_API_KEY: z.string().min(1),
+    VAPI_ORG_ID: z.uuid(),
   },
   client: {
     NEXT_PUBLIC_SITE_URL: baseUrl.default("https://jcm-portfolio.vercel.app"),
@@ -34,7 +48,6 @@ export const env = createEnv({
     NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL: routePath,
     NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: routePath,
     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string().min(1),
-    NEXT_PUBLIC_VAPI_API_KEY: z.string().min(1),
   },
   // Client vars must be referenced statically so Next.js can inline them.
   experimental__runtimeEnv: {
@@ -49,7 +62,6 @@ export const env = createEnv({
       process.env.NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL,
     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:
       process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-    NEXT_PUBLIC_VAPI_API_KEY: process.env.NEXT_PUBLIC_VAPI_API_KEY,
   },
   emptyStringAsUndefined: true,
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,

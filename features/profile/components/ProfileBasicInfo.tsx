@@ -7,12 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getActionError, type ActionResult } from "@/lib/action-result";
-import { isAdminRole } from "@/lib/roles";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { useCurrentUser } from "@/features/users/hooks";
 import {
   Tooltip,
   TooltipContent,
@@ -24,11 +19,9 @@ import {
   updateExperiences,
   updateName,
   updateIndustryRole,
-  updateResume,
   updateContactInfo,
 } from "@/features/profile/actions";
 import { PersonalInfoType } from "@/db/schema";
-import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { showConfetti } from "@/lib/confetti";
@@ -36,20 +29,21 @@ import {
   ContactInfoEditorDialog,
   ExperiencesEditorDialog,
   ImageEditorDialog,
-  ResumeEditorDialog,
   TextFieldEditorDialog,
 } from "@/features/profile/components/dialogs/admin-dialogs";
 import type { ExperiencesType } from "@/db/schema";
 import type { ContactInfoInput } from "../schemas";
+import type { PublicResume } from "@/features/resumes/constants";
+import { ResumeMenu } from "@/features/resumes/components/ResumeMenu";
 
 interface ProfileBasicInfoProps {
-  userRole?: string;
   personalInfo: PersonalInfoType;
+  resumes: PublicResume[];
 }
 
 const ProfileBasicInfo = ({
-  userRole = "user",
   personalInfo: initialPersonalInfo,
+  resumes,
 }: ProfileBasicInfoProps) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isCoverDialogOpen, setIsCoverDialogOpen] = useState(false);
@@ -58,12 +52,11 @@ const ProfileBasicInfo = ({
   const [isNameDialogOpen, setIsNameDialogOpen] = useState(false);
   const [isIndustryRoleDialogOpen, setIsIndustryRoleDialogOpen] =
     useState(false);
-  const [isResumeDialogOpen, setIsResumeDialogOpen] = useState(false);
   const [isContactInfoDialogOpen, setIsContactInfoDialogOpen] = useState(false);
   const router = useRouter();
   const [personalInfo, setPersonalInfo] =
     useState<PersonalInfoType>(initialPersonalInfo);
-  const isOwner = isAdminRole(userRole);
+  const { isAdmin: isOwner } = useCurrentUser();
 
   /**
    * Applies an action result: on success merges the returned fields into local
@@ -75,7 +68,8 @@ const ProfileBasicInfo = ({
     successMessage: string,
   ) => {
     const error = getActionError(result);
-    if (error || !result?.data) throw new Error(error ?? "Save failed");
+    if (error || !result?.data)
+      throw new Error(error ?? "Couldn't save. Please try again.");
     const patch = result.data;
     setPersonalInfo((prev) => ({ ...prev, ...patch }));
     router.refresh();
@@ -84,65 +78,43 @@ const ProfileBasicInfo = ({
   };
 
   const handleCoverImageSave = async (imageUrl: string | null) =>
-    save(
-      await updateCoverImage({ imageUrl }),
-      "Cover image updated successfully",
-    );
+    save(await updateCoverImage({ imageUrl }), "Cover image updated.");
 
   const handleProfileImageSave = async (imageUrl: string | null) =>
-    save(
-      await updateProfileImage({ imageUrl }),
-      "Profile image updated successfully",
-    );
+    save(await updateProfileImage({ imageUrl }), "Profile photo updated.");
 
   const handleExperiencesSave = async (
     experiences: PersonalInfoType["experiences"],
-  ) =>
-    save(
-      await updateExperiences({ experiences }),
-      "Experiences updated successfully",
-    );
+  ) => save(await updateExperiences({ experiences }), "Experience updated.");
 
   const handleNameSave = async (name: string) =>
-    save(await updateName({ name }), "Name updated successfully");
+    save(await updateName({ name }), "Name updated.");
 
   const handleIndustryRoleSave = async (industryRole: string) =>
-    save(
-      await updateIndustryRole({ industryRole }),
-      "Industry role updated successfully",
-    );
-
-  const handleResumeSave = async (itResumeLink: string, vaResumeLink: string) =>
-    save(
-      await updateResume({ itResumeLink, vaResumeLink }),
-      "Resumes saved successfully",
-    );
+    save(await updateIndustryRole({ industryRole }), "Headline updated.");
 
   const handleContactInfoSave = async (contactInfo: ContactInfoInput) =>
-    save(
-      await updateContactInfo(contactInfo),
-      "Contact info updated successfully",
-    );
+    save(await updateContactInfo(contactInfo), "Contact info updated.");
 
   const displayCoverImage = personalInfo?.coverImg || "/empty-img.webp";
   const displayProfileImage = personalInfo?.profileImg || "/empty-img.webp";
 
-  // Find latest experience
+  // Latest experience: no end date (ongoing) first, then the latest end date,
+  // then the latest start. Compares stored dates only (no "now"), so the card
+  // can prerender into the static shell.
   let latestExperience: ExperiencesType | null = null;
   if (
     personalInfo?.experiences &&
     Array.isArray(personalInfo.experiences) &&
     personalInfo.experiences.length > 0
   ) {
-    const sorted = [...personalInfo.experiences].sort((a, b) => {
-      const aIsCurrent = !a.dateTo || new Date(a.dateTo) >= new Date();
-      const bIsCurrent = !b.dateTo || new Date(b.dateTo) >= new Date();
-      if (aIsCurrent && !bIsCurrent) return -1;
-      if (!aIsCurrent && bIsCurrent) return 1;
-      const dateA = new Date(a.dateFrom || 0).getTime();
-      const dateB = new Date(b.dateFrom || 0).getTime();
-      return dateB - dateA;
-    });
+    const endTime = (e: ExperiencesType) =>
+      e.dateTo ? new Date(e.dateTo).getTime() : Number.POSITIVE_INFINITY;
+    const startTime = (e: ExperiencesType) =>
+      new Date(e.dateFrom || 0).getTime();
+    const sorted = [...personalInfo.experiences].sort(
+      (a, b) => endTime(b) - endTime(a) || startTime(b) - startTime(a),
+    );
     latestExperience = sorted[0];
   }
 
@@ -377,57 +349,20 @@ const ProfileBasicInfo = ({
           </div>
         </div>
 
-        {/* download resume */}
-        <Popover>
-          <PopoverTrigger asChild className="hidden md:flex">
+        {/* resumes: view/download (counted), owner can manage */}
+        <ResumeMenu
+          resumes={resumes}
+          trigger={
             <Button
-              className="absolute right-2 bottom-2 hidden cursor-pointer items-center justify-center gap-1 text-xs md:flex"
-              variant={"secondary"}
-              size={"sm"}
+              className="absolute right-2 bottom-2 hidden items-center justify-center gap-1 text-xs md:flex"
+              variant="secondary"
+              size="sm"
             >
               <DownloadIcon className="size-4" />
-              Download resume
+              Resume
             </Button>
-          </PopoverTrigger>
-          <PopoverContent className="flex flex-col gap-2" align="end">
-            <a
-              href={
-                personalInfo?.itResumeLink ||
-                "https://drive.google.com/file/d/1xYahrMC5zf9qmsRX7_zzENlS31eMue29/view?usp=drive_link"
-              }
-              download={"John_Carlo_Misa_Resume_IT.pdf"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-sm text-sm transition-colors hover:text-primary hover:underline"
-            >
-              IT Resume
-            </a>
-            <a
-              href={
-                personalInfo?.vaResumeLink ||
-                "https://drive.google.com/file/d/1kMA1kKR1O6FpwRNBtsK29ChQafxFEkHi/view?usp=drive_link"
-              }
-              download={"John_Carlo_Misa_Resume_VA.pdf"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-sm text-sm transition-colors hover:text-primary hover:underline"
-            >
-              VA Resume
-            </a>
-            {isOwner && (
-              <>
-                <Separator />
-                <button
-                  type="button"
-                  onClick={() => setIsResumeDialogOpen(true)}
-                  className="cursor-pointer rounded-sm text-left text-sm transition-colors hover:text-primary hover:underline"
-                >
-                  Edit resume
-                </button>
-              </>
-            )}
-          </PopoverContent>
-        </Popover>
+          }
+        />
       </div>
 
       {/* profile image full screen view */}
@@ -454,7 +389,7 @@ const ProfileBasicInfo = ({
             onOpenChange={setIsCoverDialogOpen}
             currentImageUrl={personalInfo?.coverImg || null}
             onSave={handleCoverImageSave}
-            title="Edit Cover Photo"
+            title="Edit cover photo"
             description="Upload a new cover photo or delete the current one"
             folder="jcm/cover"
           />
@@ -463,7 +398,7 @@ const ProfileBasicInfo = ({
             onOpenChange={setIsProfileDialogOpen}
             currentImageUrl={personalInfo?.profileImg || null}
             onSave={handleProfileImageSave}
-            title="Edit Profile Photo"
+            title="Edit profile photo"
             description="Upload a new profile photo or delete the current one"
             folder="jcm/profile"
           />
@@ -491,13 +426,6 @@ const ProfileBasicInfo = ({
             value={personalInfo.industryRole}
             maxLength={150}
             onSave={handleIndustryRoleSave}
-          />
-          <ResumeEditorDialog
-            open={isResumeDialogOpen}
-            onOpenChange={setIsResumeDialogOpen}
-            currentITResumeLink={personalInfo?.itResumeLink || ""}
-            currentVAResumeLink={personalInfo?.vaResumeLink || ""}
-            onSave={handleResumeSave}
           />
           <ContactInfoEditorDialog
             open={isContactInfoDialogOpen}

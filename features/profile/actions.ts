@@ -15,7 +15,6 @@ import {
   imageUrlSchema,
   industryRoleSchema,
   nameSchema,
-  resumeSchema,
   servicesSchema,
   skillsSchema,
   testimonialsSchema,
@@ -83,13 +82,6 @@ export const updateIndustryRole = adminActionClient
   .action(async ({ parsedInput }) => {
     const row = await saveProfile((await loadProfile()).id, parsedInput);
     return { industryRole: row.industryRole };
-  });
-
-export const updateResume = adminActionClient
-  .inputSchema(resumeSchema)
-  .action(async ({ parsedInput }) => {
-    const row = await saveProfile((await loadProfile()).id, parsedInput);
-    return { itResumeLink: row.itResumeLink, vaResumeLink: row.vaResumeLink };
   });
 
 export const updateContactInfo = adminActionClient

@@ -43,7 +43,7 @@ const ServicesEditorDialog = ({
   const onSubmit = form.handleSubmit(async (values) => {
     const error = applyActionResult(form, await updateServices(values));
     if (error) return void toast.error(error);
-    toast.success("Services updated");
+    toast.success("Services updated.");
     showConfetti();
     setOpen(false);
   });

@@ -120,7 +120,7 @@ export function ExperienceFields<T extends FieldValues>({
               folder="jcm/experiences"
               onUploadingChange={onUploadingChange}
               allowClear
-              previewClassName="h-32"
+              previewClassName="h-40"
             />
             <FormMessage />
           </FormItem>

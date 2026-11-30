@@ -24,8 +24,36 @@ paths:
 4. Public, indexable page → add it to `app/sitemap.ts`. Private or utility
    page (auth, assistant) → `robots: { index: false, follow: false }` and list
    it in `app/robots.ts` `disallow`.
-5. Needs sign-in → add it to `isProtectedRoute` in `proxy.ts` **and** check
-   the session in the page itself.
+5. Needs sign-in → check the session in the page itself, inside a
+   `<Suspense>` boundary, and `redirect("/sign-in")` when missing (see
+   `app/(routes)/contact/assistant/page.tsx`).
+
+## Static shells (Cache Components)
+
+`cacheComponents` and `partialPrefetching` are on: each page prerenders a
+static shell, and anything that reads the request streams in behind
+`<Suspense>`. Keep shells real (content, not a skeleton):
+
+- **Session:** don't read it in a page or layout just to show admin controls.
+  Wrap them in `<AdminOnly>` (`features/users/components/AdminOnly.tsx`) or
+  use `useCurrentUser().isAdmin` in client components. Read the session on
+  the server only for user-specific data (feed "liked by me", the voice
+  assistant), in an async component inside `<Suspense>` with a skeleton.
+- **URL data** (`usePathname`, `useSearchParams`, nuqs filters, Clerk
+  `<SignIn>`/`<SignUp>`) needs a `<Suspense>` boundary too (see the
+  navbar's `MainNavItems`).
+- **Time and randomness:** no `new Date()`, `Date.now()` or `Math.random()`
+  during render. Compare stored dates, use `useNow()` (`hooks/use-now.ts`)
+  in client components, or a `"use cache"` + `cacheLife` component (the
+  footer year).
+- **No segment config:** `export const revalidate/dynamic` is rejected; use
+  `"use cache"` + `cacheLife` (see `app/sitemap.ts`).
+- **`loading.tsx` hides blockers:** with a loading file, a blocked route
+  quietly ships the skeleton as its shell and the build still passes. To
+  audit, temporarily move the route's `loading.tsx` (and `app/loading.tsx`)
+  aside and build: the error names the blocking component. Restore them after.
+  The build's route table shows ○ (fully static) or ◐ (shell + streamed
+  parts).
 
 ## Metadata details
 
@@ -36,14 +64,16 @@ paths:
 - Absolute URLs come from `metadataBase` (`NEXT_PUBLIC_SITE_URL`); use paths.
 - Structured data: render `<JsonLd data={...} />` (escapes `<`). Person
   schema comes from `personJsonLd()`.
-- Brand images: `app/icon.svg`, `favicon.ico`, `apple-icon.png`,
-  `public/icons/*` are generated from `public/jcm-logo.svg`; the OG card is
-  `lib/og-image.tsx`. `public/logo.png` is the in-app navbar/footer logo,
-  a different asset kept on purpose.
+- Brand images: the browser-tab icon (`app/icon.png`, `favicon.ico`) is
+  generated from `public/logo.png`, the same "JC" logo as the navbar,
+  footer and loader. `apple-icon.png`, `public/icons/*` and the OG card
+  (`lib/og-image.tsx`) use the `public/jcm-logo.svg` brand mark.
 
 ## proxy.ts (Clerk middleware)
 
-- Public by default. Only routes in `isProtectedRoute` require sign-in, so
-  unknown URLs return a real 404 instead of redirecting to sign-in.
+- A bare `clerkMiddleware()`: it makes `auth()` work and has no path rules.
+  Clerk deprecated `createRouteMatcher`; authorization is resource-based
+  (each page, route handler and action checks the session). Unknown URLs
+  return a real 404.
 - Metadata routes without a file extension (`/opengraph-image`,
   `/twitter-image`) pass through the matcher; keep them public.

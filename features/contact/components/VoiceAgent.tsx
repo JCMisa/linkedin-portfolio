@@ -2,16 +2,27 @@
 
 import React, { useState, useEffect, useRef } from "react";
 // Lucide icons used for the UI buttons and status indicators
-import { Mic, MicOff, PhoneOff, Activity, Phone, Loader2 } from "lucide-react";
+import {
+  Bot,
+  Clock,
+  Loader2,
+  Mic,
+  MicOff,
+  Phone,
+  PhoneOff,
+} from "lucide-react";
 // Utility to merge Tailwind classes conditionally
 import { cn } from "@/lib/utils";
 // Shadcn UI components
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-// Vapi SDK instance and the function to generate dynamic assistant configurations
+// Joins calls the server created (no Vapi key in the browser)
 import { vapi } from "@/features/contact/lib/vapi-client";
-import { configureAssistant } from "@/features/contact/lib/vapi-assistant";
-// Axios for API calls and Sonner for popup notifications
+import {
+  formatCallLimit,
+  VOICE_CALL_MAX_SECONDS,
+  VOICE_CALL_WARN_SECONDS,
+} from "@/features/contact/constants";
+import Link from "next/link";
 import { fetchJson, HttpError } from "@/lib/fetch-json";
 import { toast } from "sonner";
 
@@ -55,8 +66,30 @@ interface Message {
   content: string;
 }
 
-const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
+/** What POST /api/voice/call returns. */
+type StartedCall = {
+  id: string;
+  webCallUrl: string;
+  maxDurationSeconds: number;
+  remaining: number;
+};
+
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof HttpError
+    ? ((error.body as { error?: string } | null)?.error ?? fallback)
+    : fallback;
+
+const plural = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
+
+const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
   const router = useRouter();
+
+  // Calls left; the server's number replaces it after each start
+  const [credits, setCredits] = useState(initialCredits);
+  // The call the server created; process-inquiry needs it to save the result
+  const callIdRef = useRef<string | null>(null);
+  // Show the "almost out of time" warning once per call
+  const warnedRef = useRef(false);
 
   // --- REFS (Mutable variables that don't trigger re-renders) ---
 
@@ -76,9 +109,11 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
   const [transcript, setTranscript] = useState("Ready to connect.");
   const [volumeLevel, setVolumeLevel] = useState(0); // 0.0 to 1.0, drives the orb animation
 
-  // Time tracking for the 3-minute limit
+  // Time tracking for the call limit. Vapi ends the call itself at the
+  // limit; this countdown only shows it and hangs up locally on time.
   const [secondsActive, setSecondsActive] = useState(0);
-  const MAX_DURATION = 180; // 180 seconds = 3 minutes
+  const [maxDuration, setMaxDuration] = useState(VOICE_CALL_MAX_SECONDS);
+  const secondsLeft = Math.max(0, maxDuration - secondsActive);
 
   // Stores the JSON data returned by Gemini (Name, Email, etc.)
   const [extractedData, setExtractedData] = useState<InquiryData | null>(null);
@@ -108,11 +143,15 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
   const isLive =
     status === "active" || status === "listening" || status === "speaking";
   useEffect(() => {
-    if (isLive && secondsActive >= MAX_DURATION) {
+    if (!isLive) return;
+    if (secondsLeft === 0) {
       vapi.stop();
-      toast.warning("Call ended due to time limit.");
+      toast.info("Time's up. Saving your conversation…");
+    } else if (secondsLeft <= VOICE_CALL_WARN_SECONDS && !warnedRef.current) {
+      warnedRef.current = true;
+      toast.warning(`${secondsLeft} seconds left. JCM will wrap up soon.`);
     }
-  }, [isLive, secondsActive]);
+  }, [isLive, secondsLeft]);
 
   // Latest handleProcessCall for the Vapi listeners registered once below
   const processCallRef = useRef<() => void>(() => {});
@@ -165,18 +204,34 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
     const onVolumeLevel = (volume: number) => setVolumeLevel(volume);
 
     const onError = (error: unknown) => {
-      console.error("Vapi Error:", error);
-      setStatus("idle");
-      // Vapi 3 checks the microphone before starting; explain a denied/missing mic
-      const type =
-        typeof error === "object" && error && "type" in error
-          ? String((error as { type: unknown }).type)
-          : "";
-      if (type.startsWith("microphone-preflight")) {
-        toast.error(
-          "Microphone access is needed to talk to the assistant. Please allow it and try again.",
-        );
+      const event = (error ?? {}) as {
+        type?: unknown;
+        error?: { errorMsg?: unknown; message?: unknown };
+      };
+      const type = typeof event.type === "string" ? event.type : "unknown";
+      const detail = String(
+        event.error?.errorMsg ?? event.error?.message ?? "",
+      );
+
+      // Vapi hanging up (time limit or JCM's closing line) closes the call
+      // room, which Daily reports as an "ejection" error. That's a normal
+      // end: "call-end" follows and saves the conversation.
+      if (type === "daily-error" && /meeting has ended|eject/i.test(detail)) {
+        return;
       }
+
+      // Only a connection error ends the call. Others (noise cancellation,
+      // recording) are side features, so the call keeps going.
+      if (type !== "daily-error") {
+        console.warn(`Vapi ${type}: ${detail}`);
+        return;
+      }
+
+      console.error(`Vapi connection error: ${detail || "unknown"}`);
+      // Saving already started: let it finish instead of resetting the screen
+      if (isProcessingRef.current) return;
+      setStatus("idle");
+      toast.error("The call was disconnected. Please try again.");
     };
 
     // Register listeners with the Vapi SDK
@@ -197,22 +252,59 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
 
   // --- UI ACTIONS ---
 
-  // Initiates the Vapi connection
+  // Mic check first (free), then the server spends a credit and creates the
+  // call, then the browser joins it
   const startCall = async () => {
     if (credits <= 0) {
-      toast.error("You have reached the limit for voice calls.");
+      toast.error("You've used all your calls.");
       return;
     }
 
     isProcessingRef.current = false; // Reset lock
+    warnedRef.current = false;
+    callIdRef.current = null;
     setStatus("connecting");
-    setTranscript("Connecting to JCM...");
+    setTranscript("Checking your microphone…");
+
+    // A denied or missing mic must not cost a call
     try {
-      // Get the prompt and voice settings from config file
-      const assistantConfig = configureAssistant(userName);
-      await vapi.start(assistantConfig);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+    } catch {
+      setStatus("idle");
+      toast.error(
+        "Microphone access is needed to talk to the assistant. Please allow it and try again.",
+      );
+      return;
+    }
+
+    setTranscript("Connecting to JCM…");
+    let call: StartedCall;
+    try {
+      call = await fetchJson<StartedCall>("/api/voice/call", {
+        method: "POST",
+        timeoutMs: 20_000,
+      });
+    } catch (error) {
+      console.error("Failed to create call", error);
+      if (error instanceof HttpError && error.status === 403) setCredits(0);
+      toast.error(
+        errorMessage(error, "Couldn't start the call. Please try again."),
+      );
+      setStatus("idle");
+      return;
+    }
+
+    callIdRef.current = call.id;
+    setCredits(call.remaining);
+    setMaxDuration(call.maxDurationSeconds);
+    try {
+      await vapi.reconnect({ id: call.id, webCallUrl: call.webCallUrl });
     } catch (e) {
-      console.error("Failed to start call", e);
+      console.error("Failed to join call", e);
+      toast.error(
+        "Couldn't connect to the call. If this keeps happening, message John.",
+      );
       setStatus("idle");
     }
   };
@@ -229,29 +321,46 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
 
     setStatus("processing");
 
-    if (messagesRef.current.length === 0) {
+    const callId = callIdRef.current;
+    if (!callId || messagesRef.current.length === 0) {
       setStatus("idle");
       return;
     }
 
     try {
-      // The server identifies the user from the session
+      // The server identifies the user from the session and checks that
+      // this call was started for them
       const data = await fetchJson<InquiryData>("/api/process-inquiry", {
-        json: { messages: messagesRef.current },
+        json: { callId, messages: messagesRef.current },
       });
 
+      callIdRef.current = null;
       setExtractedData(data);
       setStatus("review");
-      toast.success("Inquiry processed successfully!");
+      toast.success("Summary ready. Check it before sending.");
     } catch (error: unknown) {
       console.error(error);
-      // Handle the specific 403 Insufficient Credits error
-      if (error instanceof HttpError && error.status === 403) {
-        toast.error("You have no contact credits remaining.");
-      } else {
-        toast.error("An error occurred processing the call.");
-      }
       setStatus("idle");
+      // 403 = this call can't be saved (already saved or not yours)
+      if (error instanceof HttpError && error.status === 403) {
+        callIdRef.current = null;
+        toast.error(errorMessage(error, "This call can't be saved."));
+        return;
+      }
+      // Anything else: the transcript is still here, so offer a retry
+      toast.error(
+        errorMessage(error, "An error occurred processing the call."),
+        {
+          duration: 15_000,
+          action: {
+            label: "Try again",
+            onClick: () => {
+              isProcessingRef.current = false;
+              processCallRef.current();
+            },
+          },
+        },
+      );
     }
   };
 
@@ -270,7 +379,7 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
       const error = getActionError(result);
 
       if (!error) {
-        toast.success("Details updated and sent to John!");
+        toast.success("Sent to John.");
         setStatus("idle");
         // Redirect back to the main contact page after success
         setTimeout(() => router.push("/contact"), 1000);
@@ -279,7 +388,7 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
       }
     } catch (error) {
       console.error("Failed to update", error);
-      toast.error("Something went wrong saving your edits.");
+      toast.error("Couldn't save your changes. Please try again.");
     }
   };
 
@@ -293,18 +402,8 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
     processCallRef.current = handleProcessCall;
   });
 
-  // Calculates the CSS scale (size) of the center orb
-  // High volume = bigger orb. No volume = steady pulse.
-  const getOrbScale = () => {
-    if (status === "idle" || status === "review" || status === "processing")
-      return 1;
-    if (status === "listening") return 1 + volumeLevel * 1.5;
-    if (status === "speaking") return 1.1 + volumeLevel * 0.5;
-    return 1;
-  };
-
   // --- CONDITIONAL RENDER 1: THE REVIEW FORM ---
-  // If we have AI-extracted data, replace the video-call UI with the Form
+  // If we have AI-extracted data, replace the call UI with the form
   if (status === "review" && extractedData) {
     return (
       <InquiryReview
@@ -315,203 +414,240 @@ const VoiceAgent = ({ userName, credits }: VoiceAgentProps) => {
     );
   }
 
-  // --- CONDITIONAL RENDER 2: THE MAIN AGENT UI ---
+  // --- CONDITIONAL RENDER 2: THE CALL ---
+  const connecting = status === "connecting";
+  const statusLabel =
+    status === "processing"
+      ? "Saving your call…"
+      : connecting
+        ? "Connecting…"
+        : status === "listening"
+          ? "Listening"
+          : status === "speaking"
+            ? "Speaking"
+            : isLive
+              ? "Connected"
+              : "Ready when you are";
+
+  // Countdown ring around the orb: full at the start, empty at the limit
+  const RING = 2 * Math.PI * 92;
+  const ringOffset = isLive ? RING * (1 - secondsLeft / maxDuration) : 0;
+  const warning = isLive && secondsLeft <= VOICE_CALL_WARN_SECONDS;
+  const orbScale =
+    status === "listening"
+      ? 1 + volumeLevel * 0.25
+      : status === "speaking"
+        ? 1.03 + volumeLevel * 0.12
+        : 1;
+
   return (
-    <Card className="relative flex h-[80vh] max-h-[800px] min-h-[500px] w-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl transition-all duration-300">
-      {/* --- HEADER: Badges and Timer --- */}
-      <div className="pointer-events-none absolute top-0 right-0 left-0 z-20 flex items-start justify-between p-4 md:p-6">
-        <div className="pointer-events-auto mt-1 flex items-center gap-3 rounded-full border border-border/50 bg-background/80 px-4 py-2 shadow-sm backdrop-blur-md dark:bg-black/50">
-          {/* Show a spinner if we are talking to Gemini */}
-          {status === "processing" ? (
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          ) : (
-            // Animated dot: Green if call is active, Red if disconnected
-            <div
+    <section
+      aria-label="Voice call with JCM Assistant"
+      className="flex flex-col overflow-hidden rounded-lg border bg-card"
+    >
+      {/* Who is on the call, its state and the time left */}
+      <header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Bot className="size-5" aria-hidden />
+            <span
               className={cn(
-                "h-2.5 w-2.5 rounded-full transition-colors duration-300",
-                status === "active" ||
-                  status === "listening" ||
-                  status === "speaking"
-                  ? "animate-pulse bg-success"
-                  : "bg-destructive",
+                "absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-card",
+                isLive ? "bg-success" : "bg-muted-foreground",
+              )}
+              aria-hidden
+            />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">JCM Assistant</p>
+            <p
+              className="flex items-center gap-1.5 truncate text-xs text-muted-foreground"
+              aria-live="polite"
+            >
+              {(connecting || status === "processing") && (
+                <Loader2 className="size-3 animate-spin" aria-hidden />
+              )}
+              {statusLabel}
+            </p>
+          </div>
+        </div>
+
+        <div
+          role="timer"
+          aria-label={
+            isLive
+              ? `${formatTime(secondsLeft)} left in this call`
+              : `Calls last up to ${formatCallLimit(maxDuration)}`
+          }
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tabular-nums transition-colors",
+            warning
+              ? "border-destructive/40 bg-destructive/10 text-destructive motion-safe:animate-pulse"
+              : "text-muted-foreground",
+          )}
+        >
+          <Clock className="size-3.5" aria-hidden />
+          {isLive ? `${formatTime(secondsLeft)} left` : formatTime(maxDuration)}
+        </div>
+        {/* Screen readers hear the warning once, not every second */}
+        <p className="sr-only" aria-live="assertive">
+          {warning && secondsLeft > 0
+            ? `Less than ${VOICE_CALL_WARN_SECONDS} seconds left in the call.`
+            : ""}
+        </p>
+      </header>
+
+      {/* Stage */}
+      <div
+        className="relative flex min-h-[24rem] flex-col items-center justify-center gap-8 px-4 py-10 sm:min-h-[28rem]"
+        style={{
+          backgroundImage:
+            "radial-gradient(55% 55% at 50% 38%, color-mix(in oklch, var(--primary) 14%, transparent), transparent)",
+        }}
+      >
+        {status === "processing" && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-card/90 p-6 text-center backdrop-blur-sm">
+            <Loader2
+              className="size-10 animate-spin text-primary"
+              aria-hidden
+            />
+            <p className="text-base font-semibold">Saving your call</p>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              JCM is turning the conversation into a short summary for you to
+              check.
+            </p>
+          </div>
+        )}
+
+        {/* Orb with the countdown ring */}
+        <div
+          className="relative flex size-48 items-center justify-center transition-transform duration-150"
+          style={{ transform: `scale(${orbScale})` }}
+        >
+          <svg
+            viewBox="0 0 200 200"
+            className="absolute inset-0 size-full -rotate-90"
+            aria-hidden
+          >
+            <circle
+              cx="100"
+              cy="100"
+              r="92"
+              fill="none"
+              strokeWidth="6"
+              className="stroke-border"
+            />
+            <circle
+              cx="100"
+              cy="100"
+              r="92"
+              fill="none"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={RING}
+              strokeDashoffset={ringOffset}
+              className={cn(
+                "transition-[stroke-dashoffset] duration-1000 ease-linear",
+                warning ? "stroke-destructive" : "stroke-primary",
+                !isLive && "opacity-40",
               )}
             />
-          )}
-          <span className="text-xs font-semibold tracking-wide text-foreground uppercase md:text-sm">
-            {status === "processing"
-              ? "Analyzing..."
-              : status === "idle"
-                ? "Disconnected"
-                : "Live Agent"}
+          </svg>
+          <span
+            className={cn(
+              "flex size-36 items-center justify-center rounded-full transition-colors",
+              isLive
+                ? "bg-primary text-primary-foreground"
+                : "bg-primary-soft text-primary",
+            )}
+          >
+            {isLive ? (
+              <span className="flex h-12 items-center gap-1" aria-hidden>
+                {[45, 80, 100, 70, 90, 55, 75].map((height, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "w-1.5 rounded-full bg-primary-foreground",
+                      status === "speaking" && "voice-bar",
+                    )}
+                    style={{
+                      height: status === "speaking" ? `${height}%` : "18%",
+                      animationDelay: `${i * 0.1}s`,
+                    }}
+                  />
+                ))}
+              </span>
+            ) : connecting ? (
+              <Loader2 className="size-12 animate-spin" aria-hidden />
+            ) : (
+              <Phone className="size-12" aria-hidden />
+            )}
           </span>
         </div>
 
-        {/* The Digital Timer Display */}
-        <div className="pointer-events-auto flex items-center gap-2">
-          <div
+        {status === "idle" ? (
+          credits > 0 ? (
+            <div className="flex flex-col items-center gap-3 text-center">
+              <Button onClick={startCall} size="lg" className="h-12 px-8">
+                <Mic />
+                Start conversation
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                {plural(credits)} left · up to {formatCallLimit(maxDuration)}{" "}
+                each
+              </p>
+            </div>
+          ) : (
+            <div className="max-w-xs space-y-3 text-center">
+              <p className="font-semibold">You&apos;ve used all your calls</p>
+              <p className="text-sm text-muted-foreground">
+                Need more? Send John a message and he can add calls to your
+                account.
+              </p>
+              <Button asChild variant="outline">
+                <Link href="/contact">Message John</Link>
+              </Button>
+            </div>
+          )
+        ) : (
+          /* Live captions */
+          <p
             className={cn(
-              "hidden items-center justify-center rounded-full border border-border/50 px-3 py-1.5 font-mono text-xs font-medium backdrop-blur-md transition-colors md:flex",
-              // Turn timer red when user has less than 30 seconds left
-              status !== "idle" && MAX_DURATION - secondsActive < 30
-                ? "animate-pulse border-destructive/30 bg-destructive/20 text-destructive"
-                : "bg-background/80 text-muted-foreground dark:bg-black/50",
+              "min-h-[3.5rem] w-full max-w-xl text-center text-lg leading-relaxed font-medium text-balance sm:text-xl",
+              status === "listening" && "text-muted-foreground",
             )}
           >
-            {status === "idle"
-              ? "03:00 Max"
-              : `${formatTime(secondsActive)} / ${formatTime(MAX_DURATION)}`}
-          </div>
-        </div>
+            {transcript}
+          </p>
+        )}
       </div>
 
-      {/* --- MAIN STAGE: The visual "Orb" and Text --- */}
-      <div className="relative flex w-full flex-1 flex-col items-center justify-center overflow-hidden bg-zinc-950 dark:bg-black">
-        {/* Subtle grid background pattern */}
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(color-mix(in oklch, var(--muted-foreground) 50%, transparent) 1px, transparent 1px)",
-            backgroundSize: "30px 30px",
-          }}
-        />
-
-        {/* Analyzing Overlay: Blurs out the orb while AI extract data */}
-        {status === "processing" && (
-          <div className="animate-fadeIn absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/80 p-4 text-center">
-            <Loader2 className="mb-4 h-16 w-16 animate-spin text-primary" />
-            <h3 className="text-xl font-bold text-white">
-              Analyzing Conversation
-            </h3>
-            <p className="mt-2 max-w-sm text-muted-foreground">
-              JCM is organizing your details...
-            </p>
-          </div>
-        )}
-
-        {/* UI before the call starts */}
-        {status === "idle" ? (
-          <div className="animate-fadeIn z-30 flex flex-col items-center gap-6">
-            <div className="flex h-32 w-32 items-center justify-center rounded-full border-2 border-primary/20 bg-primary/10 shadow-[0_0_30px_color-mix(in_oklch,var(--primary)_20%,transparent)]">
-              <Phone className="h-12 w-12 text-primary" />
-            </div>
+      {/* Controls while connecting or on a call */}
+      {(isLive || connecting) && (
+        <div className="flex items-center justify-center gap-3 border-t px-4 py-4">
+          {isLive && (
             <Button
-              onClick={startCall}
-              size="lg"
-              className="h-14 rounded-full px-8 text-lg shadow-lg transition-all hover:scale-105"
+              variant="secondary"
+              size="icon-lg"
+              onClick={toggleMic}
+              aria-label={isMicOn ? "Mute microphone" : "Unmute microphone"}
+              aria-pressed={!isMicOn}
+              className={cn(
+                "size-12",
+                !isMicOn &&
+                  "border-destructive/40 bg-destructive/10 text-destructive",
+              )}
             >
-              Start conversation
+              {isMicOn ? <Mic /> : <MicOff />}
             </Button>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Max duration: 3 minutes
-            </p>
-          </div>
-        ) : (
-          /* UI while call is active */
-          <div className="relative z-10 flex w-full max-w-2xl flex-col items-center justify-center px-4">
-            <div className="group relative mb-8 md:mb-12">
-              {/* Outer soft glow that matches the orb's color */}
-              <div
-                className={cn(
-                  "absolute -inset-8 rounded-full blur-3xl transition-all duration-200 md:-inset-12",
-                  status === "speaking"
-                    ? "bg-primary/40 opacity-80"
-                    : "bg-success/20 opacity-40",
-                )}
-                style={{ transform: `scale(${1 + volumeLevel})` }}
-              />
-              {/* The Inner Orb: Scales up based on getOrbScale() logic */}
-              <div
-                className={cn(
-                  "relative flex h-32 w-32 items-center justify-center rounded-full border-2 transition-all duration-300 md:h-48 md:w-48",
-                  status === "speaking"
-                    ? "border-primary/50 bg-primary/10"
-                    : "border-success/30 bg-success/5",
-                )}
-                style={{ transform: `scale(${getOrbScale()})` }}
-              >
-                <Activity className="h-16 w-16 animate-spin text-primary" />
-              </div>
-            </div>
-            {/* The real-time transcript subtitles */}
-            <div className="mx-auto min-h-[100px] w-full max-w-xl space-y-3 text-center">
-              <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase md:text-sm">
-                {status === "listening"
-                  ? "Listening..."
-                  : status === "speaking"
-                    ? "Speaking..."
-                    : "Connecting..."}
-              </p>
-              <p
-                className={cn(
-                  "text-lg leading-relaxed font-medium transition-all duration-300 md:text-2xl",
-                  status === "listening"
-                    ? "text-muted-foreground italic"
-                    : "text-zinc-100",
-                )}
-              >
-                &ldquo;{transcript}&rdquo;
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* --- FOOTER: Call controls --- */}
-      {status !== "processing" && (
-        <div className="relative z-20 flex flex-col items-center justify-between gap-4 border-t border-border bg-card p-4 md:flex-row md:p-6">
-          {/* Identity info */}
-          <div className="hidden items-center gap-3 text-left md:flex">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/20 bg-primary/10 font-bold text-primary">
-              {userName?.charAt(0) || "J"}
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground">
-                {userName}
-              </p>
-              <p className="text-xs text-muted-foreground">Guest User</p>
-            </div>
-          </div>
-
-          {/* Main call action buttons */}
-          <div className="flex w-full items-center justify-center gap-4 md:w-auto">
-            {/* Microphone Toggle Button */}
-            {(status === "active" ||
-              status === "listening" ||
-              status === "speaking") && (
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={toggleMic}
-                aria-label={isMicOn ? "Mute microphone" : "Unmute microphone"}
-                aria-pressed={!isMicOn}
-                className={cn(
-                  "h-12 w-12 rounded-full border border-border shadow-sm transition-all md:h-14 md:w-14",
-                  !isMicOn &&
-                    "border-destructive/20 bg-destructive/10 text-destructive",
-                )}
-              >
-                {isMicOn ? (
-                  <Mic className="h-6 w-6" />
-                ) : (
-                  <MicOff className="h-6 w-6" />
-                )}
-              </Button>
-            )}
-            {/* Big Red Hang-up Button */}
-            {status !== "idle" && (
-              <Button
-                onClick={endCall}
-                className="h-12 rounded-full bg-destructive px-8 text-white hover:scale-105 md:h-14"
-              >
-                <PhoneOff className="mr-2 h-6 w-6" /> End call
-              </Button>
-            )}
-          </div>
-          <div className="hidden w-[180px] md:block"></div>
+          )}
+          <Button variant="destructive" onClick={endCall} className="h-12 px-6">
+            <PhoneOff />
+            End call
+          </Button>
         </div>
       )}
-    </Card>
+    </section>
   );
 };
 

@@ -3,7 +3,7 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { requireAdmin, requireUser } from "@/lib/auth";
+import { requireOwner, requireUser } from "@/lib/auth";
 import { ActionError } from "@/lib/errors";
 
 /**
@@ -26,7 +26,11 @@ export const authActionClient = actionClient.use(async ({ next }) =>
   next({ ctx: { user: await requireUser() } }),
 );
 
-/** Requires an admin/owner; exposes it as `ctx.user`. */
+/**
+ * Requires the portfolio owner (OWNER_CLERK_USER_ID); exposes it as
+ * `ctx.user`. Every content mutation (projects, certificates, profile,
+ * uploads) uses this client.
+ */
 export const adminActionClient = actionClient.use(async ({ next }) =>
-  next({ ctx: { user: await requireAdmin() } }),
+  next({ ctx: { user: await requireOwner() } }),
 );

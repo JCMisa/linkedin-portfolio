@@ -1,11 +1,12 @@
+import { AdminOnly } from "@/features/users/components/AdminOnly";
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
 } from "@/components/ui/carousel";
-import Image from "next/image";
+import { QuoteIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { getPersonalInfo } from "@/features/profile/queries";
 import { PersonalInfoType } from "@/db/schema";
 import { TestimonialsEditorDialog } from "@/features/profile/components/dialogs/admin-dialogs";
@@ -135,71 +136,76 @@ export const fallbackTestimonials = [
   },
 ];
 
-const ProfileTestimonials = async ({ userRole }: { userRole: string }) => {
+const ProfileTestimonials = async () => {
   const personalInfo: PersonalInfoType | null = await getPersonalInfo();
 
   if (!personalInfo) {
     return null;
   }
 
-  const isOwner = userRole === "admin" || userRole === "owner";
   const displayTestimonials =
     personalInfo.topVoices && personalInfo.topVoices.length > 0
       ? personalInfo.topVoices
       : fallbackTestimonials;
 
+  const voices = [...displayTestimonials]
+    .sort((a, b) => (parseInt(b.id) || 0) - (parseInt(a.id) || 0))
+    .slice(0, 10);
+
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-lg border bg-card p-[10px] px-5">
+    <div className="flex w-full flex-col overflow-hidden rounded-lg border bg-card p-[10px] px-5 pb-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Top Voices</h2>
-        {isOwner && (
+        <AdminOnly>
           <TestimonialsEditorDialog
             currentTestimonials={personalInfo.topVoices || []}
           />
-        )}
+        </AdminOnly>
       </div>
 
-      {/* testimonials carousel */}
-      <Carousel className="mt-5 w-full px-5">
-        <CarouselContent>
-          {displayTestimonials
-            .sort((a, b) => {
-              const idValA = parseInt(a.id) || 0;
-              const idValB = parseInt(b.id) || 0;
-              return idValB - idValA;
-            })
-            .slice(0, 10)
-            .map((item, index) => (
-              <CarouselItem
-                key={index}
-                className="basis-full md:basis-1/2 lg:basis-1/2"
-              >
-                <div className="flex h-full items-start gap-2">
-                  <Image
-                    src={item.profileImg || "/empty-img.webp"}
-                    alt=""
-                    width={100}
-                    height={100}
-                    className="size-10 shrink-0 rounded-full object-cover"
-                  />
-
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <h3 className="truncate text-sm font-bold">{item.name}</h3>
-                    <p className="line-clamp-2 text-xs text-muted-foreground">
-                      {item.comment}
+      {/* Drag (mouse) or swipe (touch) sideways; arrow keys when focused */}
+      <Carousel
+        opts={{ align: "start", dragFree: true }}
+        aria-label="Top voices, drag sideways for more"
+        // The fade sits on the fixed frame (not the moving track) to hint
+        // there is more to drag in
+        className="mt-4 w-full [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+      >
+        <CarouselContent
+          className={cn(
+            "-ml-3 cursor-grab select-none active:cursor-grabbing [&_img]:pointer-events-none",
+          )}
+        >
+          {voices.map((item) => (
+            <CarouselItem
+              key={item.id}
+              className="basis-[85%] pl-3 sm:basis-[300px]"
+            >
+              <figure className="flex h-full flex-col gap-3 rounded-lg border p-4">
+                <QuoteIcon
+                  aria-hidden
+                  className="size-5 shrink-0 fill-primary/15 text-primary"
+                />
+                <blockquote className="line-clamp-4 text-sm leading-relaxed">
+                  {item.comment}
+                </blockquote>
+                <figcaption className="mt-auto flex items-center gap-3 border-t pt-3">
+                  <PersonAvatar name={item.name} src={item.profileImg} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">
+                      {item.name}
                     </p>
-                    <span className="truncate text-[10px] text-muted-foreground italic">
-                      ~ {item.company}
-                    </span>
+                    {item.company && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {item.company}
+                      </p>
+                    )}
                   </div>
-                </div>
-              </CarouselItem>
-            ))}
+                </figcaption>
+              </figure>
+            </CarouselItem>
+          ))}
         </CarouselContent>
-        <div className="hidden sm:block">
-          <CarouselPrevious className="!-left-4" />
-          <CarouselNext className="!-right-4" />
-        </div>
       </Carousel>
     </div>
   );

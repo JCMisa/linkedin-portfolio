@@ -46,7 +46,11 @@ export const ImageEditorDialog = ({
       await onSave(imageUrl);
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -68,7 +72,11 @@ export const ImageEditorDialog = ({
         folder={folder}
         onUploadingChange={setUploading}
         allowClear
-        previewClassName="h-56"
+        previewClassName={
+          folder === "jcm/profile"
+            ? "mx-auto aspect-square w-48 rounded-full"
+            : "aspect-[4/1]"
+        }
       />
       {!imageUrl && currentImageUrl && (
         <p className="text-xs text-muted-foreground">

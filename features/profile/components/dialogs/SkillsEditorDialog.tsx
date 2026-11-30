@@ -66,7 +66,7 @@ const SkillsEditorDialog = ({
     });
     const error = applyActionResult(form, result);
     if (error) return void toast.error(error);
-    toast.success("Skills updated");
+    toast.success("Skills updated.");
     showConfetti();
     setOpen(false);
   });
@@ -82,6 +82,16 @@ const SkillsEditorDialog = ({
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}
         className="sm:max-w-2xl"
+        footerStart={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => categories.prepend(newCategory())}
+          >
+            <PlusIcon /> Add category
+          </Button>
+        }
       >
         {categories.fields.map((category, index) => (
           <fieldset
@@ -154,14 +164,6 @@ const SkillsEditorDialog = ({
             />
           </fieldset>
         ))}
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => categories.append(newCategory())}
-        >
-          <PlusIcon className="size-4" /> Add category
-        </Button>
       </EditorDialog>
     </Form>
   );

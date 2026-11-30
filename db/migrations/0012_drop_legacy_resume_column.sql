@@ -1,0 +1,1 @@
+ALTER TABLE "resume_downloads" DROP COLUMN "resume";

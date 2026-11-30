@@ -62,7 +62,7 @@ export default function CertificateFormDialog({
     const error = applyActionResult(form, result);
     if (error) return void toast.error(error);
 
-    toast.success(`${values.title} ${isEdit ? "updated" : "added"}!`);
+    toast.success(`${values.title} ${isEdit ? "updated" : "added"}.`);
     showConfetti();
     setOpen(false);
   });

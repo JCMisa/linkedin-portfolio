@@ -15,10 +15,25 @@ assistant.
   and category filters that live in the URL, so filtered views are shareable
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
+- **Visitor feedback** with a star rating, published only after the owner
+  approves it; visitors can edit or delete their own
+- **Resumes** managed by the owner (uploaded PDF or link, one marked
+  default). Visitors view PDFs in an in-site viewer (EmbedPDF) and download
+  them; views and downloads are counted per resume, ignoring bots and repeat
+  clicks (the IP is only used as a short-lived hash)
+- **Contact messages** from signed-in visitors: saved with a topic and a
+  status the sender can follow, emailed to the owner (Resend) with "Reply"
+  going straight to the sender
 - **AI chatbot** (Gemini) that answers questions about John's work, rate
   limited per user
-- **Voice assistant** (Vapi) that takes an inquiry by voice, extracts the
-  details with Gemini and drafts the email for review
+- **Voice assistant** (Vapi) that takes an inquiry by voice and extracts the
+  details with Gemini for the visitor to check. Calls are created on the
+  server (90-second cap, 3 per account; the owner can grant more)
+- **Owner dashboard** (`/admin`): overview charts, feedback moderation, one
+  inbox for messages and voice calls, members and comment clean-up
+- **Privacy:** a plain-language `/privacy` page; visitors can delete their
+  own messages, calls, comments and feedback, and deleting an account removes
+  all of them
 - **LinkedIn look** in light and dark mode, plus a visitor-selectable theme
   color (six accessible accents, remembered per device)
 - **Fast and findable:** skeleton loading on every route, per-page metadata,
@@ -36,7 +51,9 @@ assistant.
 | Client data  | TanStack Query 5, react-hook-form, nuqs (URL state)        |
 | Media        | Cloudinary (signed, direct-from-browser uploads)           |
 | AI           | AI SDK 7 with Google Gemini, Vapi voice                    |
-| Hosting      | Vercel, Node.js 24                                         |
+| Rate limits  | Upstash Redis + `@upstash/ratelimit`                       |
+| Email        | Resend (owner notifications)                               |
+| Hosting      | Vercel (functions in Singapore, `sin1`), Node.js 24        |
 
 ## Getting started
 
@@ -87,8 +104,25 @@ CLOUDINARY_API_SECRET=
 # Optional, also read by the Cloudinary SDK: cloudinary://<key>:<secret>@<cloud>
 CLOUDINARY_URL=
 
-# Vapi: Dashboard > API Keys > Public key
-NEXT_PUBLIC_VAPI_API_KEY=
+# Vapi: Dashboard > API Keys > Private key, and Organization ID (a UUID,
+# under org settings). Server only: calls are created by /api/voice/call with
+# the 3-minute cap, so no Vapi key ships to the browser.
+VAPI_PRIVATE_API_KEY=
+VAPI_ORG_ID=
+
+# Upstash: console.upstash.com > Redis database (same region as the
+# functions and Neon) > REST API section (use the regular, not read-only, token)
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+
+# Owner: Clerk Dashboard > Users > your account > User ID (starts with user_)
+OWNER_CLERK_USER_ID=
+
+# Resend (email notifications): resend.com > API Keys (Sending access).
+# Without a verified domain, Resend only delivers to the account's own
+# address, so OWNER_NOTIFY_EMAIL must be the email you signed up with.
+RESEND_API_KEY=
+OWNER_NOTIFY_EMAIL=
 ```
 
 Only `NEXT_PUBLIC_*` values reach the browser. Never commit `.env.local`.
@@ -98,6 +132,10 @@ Only `NEXT_PUBLIC_*` values reach the browser. Never commit `.env.local`.
 ```bash
 npm run db:migrate   # applies db/migrations to your Neon database
 ```
+
+Account deletion relies on two settings: the Clerk webhook must include
+`user.deleted`, and Clerk > User & authentication must allow users to delete
+their accounts.
 
 ### 4. Run
 
@@ -109,11 +147,12 @@ To receive Clerk webhooks locally, expose the dev server with a tunnel
 (e.g. ngrok) and point the Clerk webhook endpoint at
 `<tunnel-url>/api/webhooks/clerk`.
 
-### Admin access
+### Owner access
 
-Editing tools appear for users whose `role` is `admin` or `owner`. Sign in
-once (the webhook creates your row in `users`), then set your role in the
-`users` table, e.g. with `npm run db:studio`.
+Exactly one account can manage content: the one whose Clerk user id is in
+`OWNER_CLERK_USER_ID`. Every content action checks it on the server, so
+editing the database can't grant management rights. The `users.role` column
+is only a display label (e.g. "Admin" next to your name).
 
 ## Scripts
 
@@ -133,7 +172,8 @@ once (the webhook creates your row in `users`), then set your role in the
 ```
 app/                Routes only: pages, layouts, loading/error states, metadata,
                     API route handlers, sitemap/robots/manifest, OG images
-features/<domain>/  projects, certificates, profile, contact, chatbot, users
+features/<domain>/  projects, certificates, profile, contact, chatbot, users,
+                    feedback, resumes, concerns, admin
   schemas.ts          zod schemas shared by server actions and forms
   queries.ts          server-only database reads
   actions.ts          server actions (mutations)
@@ -143,14 +183,20 @@ components/         shadcn primitives (ui/) and shared layout, form and state
                     components
 lib/                env, auth, safe-action clients, SEO, theme color, uploads
 db/                 Drizzle client, schema, relations, migrations
-proxy.ts            Clerk middleware (protects only the routes that need it)
+proxy.ts            Clerk middleware (session only; no path-based rules)
 ```
 
 ## How it works
 
+- **Static pages:** with Cache Components, every page (including each
+  project page, via `generateStaticParams`) is prerendered from cached data.
+  Only per-visitor parts (the feed's "liked by me", the voice assistant) stream
+  in behind `<Suspense>`. Admin controls check the role on the client, so
+  public pages never read the session.
 - **Reads** happen in server components through each feature's
-  `queries.ts`, cached with `unstable_cache` and tagged so mutations can
-  refresh exactly what changed. The feed loads in a single SQL query (counts
+  `queries.ts`: `"use cache"` functions tagged by what they contain
+  (projects, likes, comments, users, certificates, profile). A mutation
+  expires only its tags, and just the pages that used them are regenerated. The feed loads in a single SQL query (counts
   and "liked by me" included) and continues on the client with TanStack Query.
 - **Writes** are next-safe-action server actions. Every one runs through a
   public, signed-in or admin client that checks the session on the server,
@@ -160,8 +206,22 @@ proxy.ts            Clerk middleware (protects only the routes that need it)
   server and the API secret never reaches the client. Replaced images are
   deleted.
 - **Auth:** Clerk handles sign-in; a signed webhook keeps the `users` table
-  in sync. The site is public by default, and `proxy.ts` only guards the voice
-  assistant and the AI endpoints, which also check the session themselves.
+  in sync. The site is public by default. Authorization is resource-based:
+  the voice assistant, the AI endpoints and every server action check the
+  session themselves (`proxy.ts` only runs Clerk, no path rules).
+- **Security headers:** every response sends a CSP (no framing, no plugins,
+  no `<base>` hijacking), HSTS, `nosniff`, a strict referrer policy and a
+  permissions policy that allows the microphone only on this site
+  (`lib/security-headers.ts`).
+- **Rate limits:** the AI chat (5 per 5 minutes), starting voice calls and
+  saving them (3 per 10 minutes each, on top of call credits), comments (10
+  per 10 minutes) and likes (30 per minute) use per-user sliding windows
+  in Upstash Redis, so limits hold across every serverless instance. If Redis
+  is unreachable, requests are allowed after 1 second and the failure is
+  logged.
+- **Regions:** Vercel functions, Neon and Upstash all run in Singapore
+  (`ap-southeast-1`); keep them together, since each page makes several
+  database calls.
 - **Design system:** colors are semantic tokens defined once in
   `app/globals.css` for light and dark mode. The brand accent comes from a
   single variable, which is what makes the theme color picker possible.
@@ -171,7 +231,8 @@ proxy.ts            Clerk middleware (protects only the routes that need it)
 1. Import the repository and add the environment variables above, with
    `NEXT_PUBLIC_SITE_URL` set to the production URL.
 2. Project Settings > Build and Deployment > **Node.js Version: 24.x**
-   (it must match `engines.node`).
+   (it must match `engines.node`), and Settings > Functions > **Function
+   Region: Singapore (`sin1`)**, next to the database.
 3. Point the Clerk webhook at `https://<your-domain>/api/webhooks/clerk`.
 
 ## Working on this repo with Claude Code
@@ -186,10 +247,5 @@ writes, forced installs and reading `.env` files.
 
 ## Roadmap
 
-- **Distributed rate limiting:** the chatbot limiter keeps counts in memory,
-  so each serverless instance counts separately; move it to a shared store
-  such as Upstash Redis.
-- **`"use cache"` / Cache Components:** migrate from `unstable_cache` once
-  the Clerk session reads are wrapped in Suspense boundaries.
 - **ESLint 10 and TypeScript 7:** upgrade when `eslint-config-next`'s plugins
   and `typescript-eslint` support them (held back to avoid forced installs).

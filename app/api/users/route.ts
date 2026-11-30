@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, toViewer } from "@/lib/auth";
 
 /**
- * GET /api/users — the signed-in user's own DB record, or `null` when signed
- * out (or when the Clerk webhook hasn't created the row yet).
+ * GET /api/users: a minimal view of the signed-in user (id, name, image,
+ * isOwner), or `null` when signed out or before the Clerk webhook has created
+ * the row. Never the email, Clerk id or credits.
  */
 export async function GET() {
-  return NextResponse.json(await getSessionUser());
+  const user = await getSessionUser();
+  return NextResponse.json(user ? toViewer(user) : null);
 }

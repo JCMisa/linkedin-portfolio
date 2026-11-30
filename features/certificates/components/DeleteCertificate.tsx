@@ -36,11 +36,11 @@ const DeleteCertificate = ({
       } else {
         showConfetti();
         setOpen(false);
-        toast.success(`Certificate deleted successfully`);
+        toast.success("Certificate deleted.");
       }
     } catch (error) {
       console.log("Error deleting certificate: ", error);
-      toast.error("Failed to delete the certificate");
+      toast.error("Couldn't delete the certificate. Please try again.");
     } finally {
       setIsLoading(false);
     }

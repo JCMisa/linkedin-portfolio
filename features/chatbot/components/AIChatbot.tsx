@@ -279,6 +279,7 @@ const AIChatbot = () => {
       >
         <Input
           value={input}
+          maxLength={1000} // matches the server limit in app/api/chat
           onChange={(e) => setInput(e.target.value)}
           placeholder={
             rateLimit.blocked

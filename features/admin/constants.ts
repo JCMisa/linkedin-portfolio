@@ -1,0 +1,152 @@
+/** zod-free values, safe to import from client components. */
+
+import { CONCERN_TOPICS } from "@/features/concerns/constants";
+
+/** Days are counted in the owner's local time. */
+export const ADMIN_TIME_ZONE = "Asia/Manila";
+
+export const ADMIN_RANGES = [7, 30, 90] as const;
+export type AdminRange = (typeof ADMIN_RANGES)[number];
+export const DEFAULT_ADMIN_RANGE: AdminRange = 30;
+
+/** `?range=` → a supported window (anything else falls back to 30 days). */
+export function parseAdminRange(value: unknown): AdminRange {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  return (ADMIN_RANGES as readonly number[]).includes(n)
+    ? (n as AdminRange)
+    : DEFAULT_ADMIN_RANGE;
+}
+
+export const METRICS = [
+  { key: "members", label: "New members", unit: "members" },
+  { key: "likes", label: "Likes", unit: "likes" },
+  { key: "comments", label: "Comments", unit: "comments" },
+  { key: "messages", label: "Messages", unit: "messages" },
+  { key: "views", label: "Resume views", unit: "views" },
+  { key: "downloads", label: "Resume downloads", unit: "downloads" },
+] as const;
+export type MetricKey = (typeof METRICS)[number]["key"];
+
+/** Sections of /admin. */
+export const ADMIN_SECTIONS = [
+  { href: "/admin", label: "Overview", icon: "overview" },
+  { href: "/admin/feedback", label: "Feedback", icon: "feedback" },
+  { href: "/admin/inbox", label: "Inbox", icon: "inbox" },
+  { href: "/admin/users", label: "Users", icon: "users" },
+] as const;
+export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
+
+/** /admin/feedback tabs, in review order. */
+export const FEEDBACK_TABS = [
+  { status: "pending", label: "Pending" },
+  { status: "approved", label: "Published" },
+  { status: "rejected", label: "Rejected" },
+] as const;
+export type FeedbackTabStatus = (typeof FEEDBACK_TABS)[number]["status"];
+
+/** `?status=` → a tab (defaults to pending). */
+export function parseFeedbackTab(value: unknown): FeedbackTabStatus {
+  const v = Array.isArray(value) ? value[0] : value;
+  return FEEDBACK_TABS.some((t) => t.status === v)
+    ? (v as FeedbackTabStatus)
+    : "pending";
+}
+
+/* Inbox: contact-form messages and voice-call inquiries in one list */
+
+export const INBOX_STATUS_TABS = [
+  { value: "all", label: "All" },
+  { value: "new", label: "New" },
+  { value: "in_progress", label: "In progress" },
+  { value: "resolved", label: "Resolved" },
+] as const;
+export type InboxStatusFilter = (typeof INBOX_STATUS_TABS)[number]["value"];
+
+/** Where an item came from, or a contact-form topic. */
+export const INBOX_TYPES = [
+  { value: "all", label: "Everything" },
+  { value: "form", label: "Contact form" },
+  { value: "voice", label: "Voice calls" },
+  ...CONCERN_TOPICS,
+] as const;
+export type InboxType = (typeof INBOX_TYPES)[number]["value"];
+
+export type InboxSource = "message" | "voice";
+export type InboxItemRef = { source: InboxSource; id: string };
+export type InboxParams = {
+  status: InboxStatusFilter;
+  type: InboxType;
+  item: InboxItemRef | null;
+};
+
+const ITEM_PATTERN =
+  /^(message|voice)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+/** `?status=&type=&item=` → safe values (unknown ones fall back). */
+export function parseInboxParams(
+  params: Record<string, string | string[] | undefined>,
+): InboxParams {
+  const first = (v: string | string[] | undefined) =>
+    Array.isArray(v) ? v[0] : v;
+  const status = first(params.status);
+  const type = first(params.type);
+  const match = first(params.item)?.match(ITEM_PATTERN);
+  return {
+    status: INBOX_STATUS_TABS.some((t) => t.value === status)
+      ? (status as InboxStatusFilter)
+      : "all",
+    type: INBOX_TYPES.some((t) => t.value === type)
+      ? (type as InboxType)
+      : "all",
+    item: match ? { source: match[1] as InboxSource, id: match[2] } : null,
+  };
+}
+
+/** URL for a filter/selection combination (defaults are left out). */
+export function inboxHref({ status, type, item }: Partial<InboxParams>) {
+  const query = new URLSearchParams();
+  if (status && status !== "all") query.set("status", status);
+  if (type && type !== "all") query.set("type", type);
+  if (item) query.set("item", `${item.source}-${item.id}`);
+  const qs = query.toString();
+  return qs ? `/admin/inbox?${qs}` : "/admin/inbox";
+}
+
+/* Users: members and their comments */
+
+export const USER_VIEWS = [
+  { value: "members", label: "Members" },
+  { value: "comments", label: "Comments" },
+] as const;
+export type UserView = (typeof USER_VIEWS)[number]["value"];
+
+export const MEMBER_FILTERS = [
+  { value: "all", label: "All members" },
+  { value: "out", label: "Out of calls" },
+] as const;
+export type MemberFilter = (typeof MEMBER_FILTERS)[number]["value"];
+
+export type UsersParams = { view: UserView; filter: MemberFilter; q: string };
+
+/** `?view=&filter=&q=` → safe values (unknown ones fall back). */
+export function parseUsersParams(
+  params: Record<string, string | string[] | undefined>,
+): UsersParams {
+  const first = (v: string | string[] | undefined) =>
+    Array.isArray(v) ? v[0] : v;
+  return {
+    view: first(params.view) === "comments" ? "comments" : "members",
+    filter: first(params.filter) === "out" ? "out" : "all",
+    q: (first(params.q) ?? "").trim().slice(0, 100),
+  };
+}
+
+/** URL for a view/filter/search combination (defaults are left out). */
+export function usersHref({ view, filter, q }: Partial<UsersParams>) {
+  const query = new URLSearchParams();
+  if (view && view !== "members") query.set("view", view);
+  if (filter && filter !== "all") query.set("filter", filter);
+  if (q) query.set("q", q);
+  const qs = query.toString();
+  return qs ? `/admin/users?${qs}` : "/admin/users";
+}

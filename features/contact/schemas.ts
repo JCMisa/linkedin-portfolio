@@ -7,6 +7,8 @@ export const transcriptMessageSchema = z.object({
 
 /** POST /api/process-inquiry body. */
 export const processInquirySchema = z.object({
+  /** The call POST /api/voice/call created (checked against its ticket). */
+  callId: z.string().min(1).max(100),
   messages: z
     .array(transcriptMessageSchema)
     .min(1, "No conversation data found")
@@ -37,15 +39,3 @@ export const updateInquirySchema = z.object({
   summary: z.string().trim().min(1, "Summary is required").max(3000),
 });
 export type UpdateInquiryInput = z.input<typeof updateInquirySchema>;
-
-/** Contact page form (opens a pre-filled Gmail draft). */
-export const contactMessageSchema = z.object({
-  name: z.string().trim().min(1, "Please enter your name").max(100),
-  email: z.email("Enter a valid email"),
-  message: z
-    .string()
-    .trim()
-    .min(10, "Message should be at least 10 characters")
-    .max(5000),
-});
-export type ContactMessageInput = z.input<typeof contactMessageSchema>;

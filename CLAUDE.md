@@ -9,7 +9,10 @@ an AI chatbot (Gemini) and a voice assistant (Vapi). Deployed on Vercel.
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript 6 ·
 Tailwind v4 + shadcn/ui · Clerk auth · Neon Postgres + Drizzle ORM ·
 next-safe-action + zod 4 · TanStack Query 5 · react-hook-form · nuqs ·
-Cloudinary (signed direct uploads) · AI SDK 7 (`@ai-sdk/google`) · Vapi.
+Cloudinary (signed direct uploads) · AI SDK 7 (`@ai-sdk/google`) · Vapi ·
+Upstash Redis rate limits (`lib/rate-limit.ts`). Vercel functions, Neon and
+Upstash all live in Singapore (`ap-southeast-1` / `sin1`); keep new services
+there too.
 Node **24.x** (pinned in `package.json` `engines`, matches Vercel).
 
 ## Commands
@@ -35,7 +38,9 @@ app/                 routes only: page/layout/loading/error/not-found, metadata,
   (routes)/          public pages · (auth)/ Clerk sign-in/up
   api/               route handlers (read APIs, AI chat, Clerk webhook)
 features/<name>/     one folder per domain: projects, certificates, profile,
-                     contact, chatbot, users
+                     contact, chatbot, users, feedback, resumes, concerns,
+                     admin (owner dashboard: every page and query calls
+                     assertOwner() itself; a layout check is not enough)
   actions/ or actions.ts   "use server" mutations (next-safe-action)
   queries.ts               server-only reads (import "server-only")
   schemas.ts               zod schemas shared by actions and forms
@@ -61,9 +66,11 @@ proxy.ts             Clerk middleware (Next 16 name for middleware.ts)
   Never print, log or commit `.env*` values. Never send personal data to
   third-party services.
 - **Auth:** every mutation goes through `authActionClient` / `adminActionClient`
-  (`lib/safe-action.ts`), which call `requireUser`/`requireAdmin`. Never trust a
-  client-sent user id. `proxy.ts` only protects a short explicit list; pages and
-  APIs must check the session themselves.
+  (`lib/safe-action.ts`), which call `requireUser`/`requireOwner`. The owner is
+  one Clerk user id (`OWNER_CLERK_USER_ID`); `users.role` is display-only and
+  never authorizes anything. Never trust a client-sent user id. `proxy.ts` is a bare `clerkMiddleware()` (no route
+  matcher, which Clerk deprecated): every page and API that needs a user checks
+  the session itself.
 - **Styling:** semantic tokens only (`bg-card`, `text-muted-foreground`,
   `bg-primary`…). No hex colors or raw palette classes in components; colors
   live in `app/globals.css`. The accent is user-selectable, so never hardcode blue.
@@ -74,13 +81,29 @@ security) and loads when you touch matching files. Repeatable workflows live in
 
 ## Gotchas (each one has bitten this repo)
 
+- **Next.js docs are bundled:** this Next version (16.4, Cache Components,
+  Partial Prefetching) is newer than most training data. Read the matching
+  guide in `node_modules/next/dist/docs/` before using an API, and heed
+  deprecation notices.
+
 - **Client bundles:** a client component that value-imports from a
   `schemas.ts` pulls all of zod into the browser (+30 KB). Import constants
   from a zod-free module (e.g. `features/projects/constants.ts`); type-only
   imports are fine.
-- **Caching:** reads use `unstable_cache` with tags; mutations call
-  `updateTag(...)`. `cacheComponents` / `"use cache"` is not enabled (Clerk
-  session reads need Suspense boundaries first).
+- **Static shells (Cache Components on):** pages must not read the session at
+  the top. Admin UI uses `<AdminOnly>` / `useCurrentUser().isAdmin`;
+  user-specific data streams inside `<Suspense>`. No `new Date()` during
+  render (`hooks/use-now.ts`). A `loading.tsx` silently hides prerender
+  blockers. Details in `.claude/rules/routes-seo.md`.
+- **Caching:** shared reads are `"use cache"` functions with `cacheTag` +
+  `cacheLife("hours")` (no `unstable_cache`). Mutations call
+  `updateTag(tag)`; route handlers (the Clerk webhook) call
+  `revalidateTag(tag, "max")`. Never `revalidatePath("/", "layout")`: it
+  throws away every page.
+- **TanStack + prerender:** a `useQuery` holding data reads `Date.now()`
+  during render, which fails prerendering. On prerendered pages don't pass
+  server data as `initialData`; return `query.data ?? serverData` instead
+  (see `useProjectComments`).
 - **Metadata:** a page-level `openGraph`/`twitter` object replaces the root's
   file-based OG image. Use `pageMetadata()` from `lib/seo.ts`, which sets it.
 - **Clerk webhook (svix 2):** verify the raw `await req.text()`, then

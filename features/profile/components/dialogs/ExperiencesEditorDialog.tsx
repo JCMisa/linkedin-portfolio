@@ -62,7 +62,11 @@ export const ExperiencesEditorDialog = ({
       await onSave(experiences.map((e) => ({ ...e, updatedAt: now })));
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save. Please try again.",
+      );
     }
   });
 
@@ -77,6 +81,16 @@ export const ExperiencesEditorDialog = ({
         isSubmitting={form.formState.isSubmitting}
         submitDisabled={uploads > 0}
         className="sm:max-w-2xl"
+        footerStart={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => list.prepend(newExperience())}
+          >
+            <PlusIcon /> Add experience
+          </Button>
+        }
       >
         {list.fields.map((item, index) => (
           <fieldset
@@ -107,14 +121,6 @@ export const ExperiencesEditorDialog = ({
             />
           </fieldset>
         ))}
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => list.prepend(newExperience())}
-        >
-          <PlusIcon className="size-4" /> Add experience
-        </Button>
       </EditorDialog>
     </Form>
   );

@@ -13,7 +13,7 @@ export async function shareProject(project: { id: string; title: string }) {
       });
     } else {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied to clipboard!");
+      toast.success("Link copied.");
     }
   } catch (error) {
     // AbortError = the user closed the share sheet; not a real failure

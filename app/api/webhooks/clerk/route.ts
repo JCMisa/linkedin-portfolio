@@ -4,6 +4,11 @@ import { WebhookEvent } from "@clerk/nextjs/server";
 import { db } from "@/db";
 import { Users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
+import { USERS_TAG } from "@/features/users/queries";
+import { COMMENTS_TAG, LIKES_TAG } from "@/features/projects/queries";
+import { FEEDBACK_TAG } from "@/features/feedback/queries";
+import { CONCERNS_TAG } from "@/features/concerns/queries";
 
 import { env } from "@/lib/env";
 export async function POST(req: Request) {
@@ -92,6 +97,8 @@ export async function POST(req: Request) {
             set: updateData,
           });
 
+        // Member count, liker/commenter names and avatars
+        revalidateTag(USERS_TAG, "max");
         console.log(
           `✅ User: ${id} ${eventType === "user.created" ? "created" : "updated"}`,
         );
@@ -103,6 +110,12 @@ export async function POST(req: Request) {
 
         // Soft delete or hard delete - here we hard delete
         await db.delete(Users).where(eq(Users.userId, id as string));
+        // Their likes, comments, feedback and messages go with them (FK cascade)
+        revalidateTag(USERS_TAG, "max");
+        revalidateTag(LIKES_TAG, "max");
+        revalidateTag(COMMENTS_TAG, "max");
+        revalidateTag(FEEDBACK_TAG, "max");
+        revalidateTag(CONCERNS_TAG, "max");
         console.log(`🗑️ User ${id} deleted from database`);
         break;
       }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { EditIconButton } from "@/components/forms/EditIconButton";
@@ -55,6 +55,7 @@ const TestimonialsEditorDialog = ({
     name: "topVoices",
     keyName: "key",
   });
+  const watched = useWatch({ control: form.control, name: "topVoices" });
 
   const onOpenChange = (next: boolean) => {
     if (next) form.reset({ topVoices: currentTestimonials });
@@ -68,7 +69,7 @@ const TestimonialsEditorDialog = ({
     });
     const error = applyActionResult(form, result);
     if (error) return void toast.error(error);
-    toast.success("Testimonials updated");
+    toast.success("Top voices updated.");
     showConfetti();
     setOpen(false);
   });
@@ -79,21 +80,37 @@ const TestimonialsEditorDialog = ({
         open={open}
         onOpenChange={onOpenChange}
         title="Edit top voices"
-        description="Testimonials and praise from your network."
-        trigger={<EditIconButton label="Edit testimonials" />}
+        description="Short quotes from people you've worked with. Visitor feedback is managed separately."
+        trigger={<EditIconButton label="Edit top voices" />}
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}
         submitDisabled={uploads > 0}
         className="sm:max-w-2xl"
+        footerStart={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            // Newest first; useFieldArray focuses (and scrolls to) its first field
+            onClick={() => voices.prepend(newTestimonial())}
+          >
+            <PlusIcon /> Add top voice
+          </Button>
+        }
       >
+        {voices.fields.length === 0 && (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            No top voices yet. Use “Add top voice” below.
+          </p>
+        )}
         {voices.fields.map((voice, index) => (
           <fieldset
             key={voice.key}
             className="flex flex-col gap-3 rounded-lg border p-4"
           >
             <div className="flex items-center justify-between">
-              <legend className="text-sm font-semibold">
-                Testimonial {index + 1}
+              <legend className="min-w-0 truncate text-base font-semibold">
+                {watched?.[index]?.name?.trim() || "New top voice"}
               </legend>
               <Button
                 type="button"
@@ -101,7 +118,7 @@ const TestimonialsEditorDialog = ({
                 size="icon"
                 className="text-muted-foreground hover:text-destructive"
                 onClick={() => voices.remove(index)}
-                aria-label={`Remove testimonial ${index + 1}`}
+                aria-label={`Remove ${watched?.[index]?.name?.trim() || "this top voice"}`}
               >
                 <Trash2Icon className="size-4" />
               </Button>
@@ -141,7 +158,7 @@ const TestimonialsEditorDialog = ({
               name={`topVoices.${index}.comment`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Testimonial</FormLabel>
+                  <FormLabel>What they said</FormLabel>
                   <FormControl>
                     <Textarea
                       rows={3}
@@ -168,7 +185,7 @@ const TestimonialsEditorDialog = ({
                       setUploads((n) => n + (busy ? 1 : -1))
                     }
                     allowClear
-                    previewClassName="size-24 rounded-full"
+                    variant="avatar"
                   />
                   <FormMessage />
                 </FormItem>
@@ -176,14 +193,6 @@ const TestimonialsEditorDialog = ({
             />
           </fieldset>
         ))}
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => voices.append(newTestimonial())}
-        >
-          <PlusIcon className="size-4" /> Add testimonial
-        </Button>
       </EditorDialog>
     </Form>
   );

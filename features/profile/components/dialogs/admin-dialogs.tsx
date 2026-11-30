@@ -20,7 +20,6 @@ export const SingleExperienceEditorDialog = dynamic(() =>
 export const TextFieldEditorDialog = dynamic(() =>
   import("./TextFieldEditorDialog").then((m) => m.TextFieldEditorDialog),
 );
-export const ResumeEditorDialog = dynamic(() => import("./ResumeEditorDialog"));
 export const ContactInfoEditorDialog = dynamic(
   () => import("./ContactInfoEditorDialog"),
 );
