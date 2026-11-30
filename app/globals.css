@@ -269,3 +269,24 @@
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+
+/* Voice-assistant preview on /contact: sound bars "speaking" */
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.voice-bar {
+  transform-origin: center;
+  animation: voice-bar 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-bar {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+}

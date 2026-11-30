@@ -21,6 +21,9 @@ assistant.
   default). Visitors view PDFs in an in-site viewer (EmbedPDF) and download
   them; views and downloads are counted per resume, ignoring bots and repeat
   clicks (the IP is only used as a short-lived hash)
+- **Contact messages** from signed-in visitors: saved with a topic and a
+  status the sender can follow, emailed to the owner (Resend) with "Reply"
+  going straight to the sender
 - **AI chatbot** (Gemini) that answers questions about John's work, rate
   limited per user
 - **Voice assistant** (Vapi) that takes an inquiry by voice, extracts the
@@ -43,6 +46,7 @@ assistant.
 | Media        | Cloudinary (signed, direct-from-browser uploads)           |
 | AI           | AI SDK 7 with Google Gemini, Vapi voice                    |
 | Rate limits  | Upstash Redis + `@upstash/ratelimit`                       |
+| Email        | Resend (owner notifications)                               |
 | Hosting      | Vercel (functions in Singapore, `sin1`), Node.js 24        |
 
 ## Getting started
@@ -104,6 +108,12 @@ UPSTASH_REDIS_REST_TOKEN=
 
 # Owner: Clerk Dashboard > Users > your account > User ID (starts with user_)
 OWNER_CLERK_USER_ID=
+
+# Resend (email notifications): resend.com > API Keys (Sending access).
+# Without a verified domain, Resend only delivers to the account's own
+# address, so OWNER_NOTIFY_EMAIL must be the email you signed up with.
+RESEND_API_KEY=
+OWNER_NOTIFY_EMAIL=
 ```
 
 Only `NEXT_PUBLIC_*` values reach the browser. Never commit `.env.local`.
@@ -150,7 +160,7 @@ is only a display label (e.g. "Admin" next to your name).
 app/                Routes only: pages, layouts, loading/error states, metadata,
                     API route handlers, sitemap/robots/manifest, OG images
 features/<domain>/  projects, certificates, profile, contact, chatbot, users,
-                    feedback, resumes
+                    feedback, resumes, concerns
   schemas.ts          zod schemas shared by server actions and forms
   queries.ts          server-only database reads
   actions.ts          server actions (mutations)

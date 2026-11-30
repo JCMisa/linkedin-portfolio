@@ -1,7 +1,9 @@
 import { google } from "@ai-sdk/google";
 import { generateText, Output } from "ai";
 import { and, eq, gt, sql } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import { CONCERNS_TAG } from "@/features/concerns/queries";
 import { db } from "@/db";
 import { ContactInquiries, Users } from "@/db/schema";
 import {
@@ -89,6 +91,7 @@ export async function POST(req: NextRequest) {
       .values({ ...output, userId: user.id, rawTranscript: messages })
       .returning();
 
+    revalidateTag(CONCERNS_TAG, "max"); // voice-call count on /contact
     return NextResponse.json(saved);
   } catch (error) {
     console.error("[process-inquiry]", error);

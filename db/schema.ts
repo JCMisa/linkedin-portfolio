@@ -305,3 +305,47 @@ export const ResumeDownloads = pgTable(
   ],
 );
 export type ResumeDownloadType = InferSelectModel<typeof ResumeDownloads>;
+
+/**
+ * Messages sent from the contact form by signed-in visitors. The owner moves
+ * them through new → in_progress → resolved; the sender sees the status.
+ * Deleted with the user (their own data).
+ */
+export const Concerns = pgTable(
+  "concerns",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 100 }).notNull(),
+    // Where the owner should reply (defaults to the account email)
+    email: varchar("email", { length: 255 }).notNull(),
+    topic: varchar("topic", { length: 16 })
+      .$type<"project" | "job" | "collaboration" | "question" | "other">()
+      .notNull(),
+    subject: varchar("subject", { length: 120 }).notNull(),
+    message: text("message").notNull(),
+    status: varchar("status", { length: 16 })
+      .$type<"new" | "in_progress" | "resolved">()
+      .default("new")
+      .notNull(),
+    resolvedAt: timestamp("resolved_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("concerns_user_idx").on(table.userId),
+    index("concerns_status_idx").on(table.status),
+    index("concerns_created_idx").on(table.createdAt),
+    check(
+      "concerns_topic_valid",
+      sql`${table.topic} in ('project', 'job', 'collaboration', 'question', 'other')`,
+    ),
+    check(
+      "concerns_status_valid",
+      sql`${table.status} in ('new', 'in_progress', 'resolved')`,
+    ),
+  ],
+);
+export type ConcernType = InferSelectModel<typeof Concerns>;

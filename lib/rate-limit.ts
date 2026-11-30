@@ -46,6 +46,13 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(10, "10 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /** Contact-form messages (each one also emails the owner). */
+  concern: new Ratelimit({
+    redis,
+    prefix: "rl:concern",
+    limiter: Ratelimit.slidingWindow(3, "1 h"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
   /** Submitting/editing feedback. */
   feedback: new Ratelimit({
     redis,

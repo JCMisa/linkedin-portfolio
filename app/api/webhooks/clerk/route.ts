@@ -8,6 +8,7 @@ import { revalidateTag } from "next/cache";
 import { USERS_TAG } from "@/features/users/queries";
 import { COMMENTS_TAG, LIKES_TAG } from "@/features/projects/queries";
 import { FEEDBACK_TAG } from "@/features/feedback/queries";
+import { CONCERNS_TAG } from "@/features/concerns/queries";
 
 import { env } from "@/lib/env";
 export async function POST(req: Request) {
@@ -109,11 +110,12 @@ export async function POST(req: Request) {
 
         // Soft delete or hard delete - here we hard delete
         await db.delete(Users).where(eq(Users.userId, id as string));
-        // Their likes, comments and feedback are deleted with them (FK cascade)
+        // Their likes, comments, feedback and messages go with them (FK cascade)
         revalidateTag(USERS_TAG, "max");
         revalidateTag(LIKES_TAG, "max");
         revalidateTag(COMMENTS_TAG, "max");
         revalidateTag(FEEDBACK_TAG, "max");
+        revalidateTag(CONCERNS_TAG, "max");
         console.log(`🗑️ User ${id} deleted from database`);
         break;
       }

@@ -38,7 +38,7 @@ app/                 routes only: page/layout/loading/error/not-found, metadata,
   (routes)/          public pages · (auth)/ Clerk sign-in/up
   api/               route handlers (read APIs, AI chat, Clerk webhook)
 features/<name>/     one folder per domain: projects, certificates, profile,
-                     contact, chatbot, users, feedback, resumes
+                     contact, chatbot, users, feedback, resumes, concerns
   actions/ or actions.ts   "use server" mutations (next-safe-action)
   queries.ts               server-only reads (import "server-only")
   schemas.ts               zod schemas shared by actions and forms

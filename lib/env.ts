@@ -28,6 +28,10 @@ export const env = createEnv({
     // The portfolio owner's Clerk user id (Clerk dashboard > Users > you).
     // The only account that can manage content (lib/auth.ts requireOwner).
     OWNER_CLERK_USER_ID: z.string().startsWith("user_"),
+    // Resend (lib/email.ts): owner notifications. Until a domain is verified
+    // in Resend, mail can only go to the Resend account's own address.
+    RESEND_API_KEY: z.string().startsWith("re_"),
+    OWNER_NOTIFY_EMAIL: z.email(),
     // Shared rate-limit store (lib/rate-limit.ts)
     UPSTASH_REDIS_REST_URL: z.url(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1),

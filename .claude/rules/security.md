@@ -27,6 +27,9 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
 - **Headers:** `lib/security-headers.ts` applies to every route. When adding
   an iframe or a browser API (camera, location), update the CSP or
   Permissions-Policy there deliberately.
+- **Email** (`lib/email.ts`): escape every user-supplied value with
+  `escapeHtml` before putting it in HTML, send from server code only, and
+  call it with `after()` so a slow or failed send never fails the action.
 - **Identity comes from the session**, not from request bodies or query
   params (`ctx.user.id`, never `input.userId`).
 - **Input validation:** zod for every action input, API body and dynamic
