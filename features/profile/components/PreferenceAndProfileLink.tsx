@@ -18,7 +18,7 @@ const PreferenceAndProfileLink = () => {
     try {
       await navigator.clipboard.writeText(PUBLIC_URL);
       setJustCopied(true);
-      toast.success("URL copied");
+      toast.success("Profile link copied.");
       setTimeout(() => setJustCopied(false), 4000);
     } catch (err) {
       console.error("Copy failed:", err);

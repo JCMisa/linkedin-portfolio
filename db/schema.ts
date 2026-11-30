@@ -154,8 +154,6 @@ export const PersonalInfo = pgTable("personalInfo", {
 
   profileImg: text("profileImg"),
   coverImg: text("coverImg"),
-  itResumeLink: text("itResumeLink").notNull(),
-  vaResumeLink: text("vaResumeLink").notNull(),
   linkedinLink: text("linkedinLink").notNull(),
   portfolioLink: text("portfolioLink").notNull(),
   githubLink: text("githubLink").notNull(),
@@ -186,9 +184,10 @@ export type PersonalInfoType = InferSelectModel<typeof PersonalInfo>;
 export const ContactInquiries = pgTable("contact_inquiries", {
   id: uuid("id").defaultRandom().primaryKey(),
 
-  // The signed-in user who made the call (null for rows created before v3)
+  // The signed-in user who made the call (null for rows created before v3).
+  // Their own data: deleted with their account, like their messages.
   userId: integer("userId").references(() => Users.id, {
-    onDelete: "set null",
+    onDelete: "cascade",
   }),
 
   // Extracted Info

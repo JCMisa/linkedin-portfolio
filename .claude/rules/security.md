@@ -47,7 +47,15 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
   before parsing; reject on failure with 400.
 - **Data exposure:** public APIs return only public fields (no emails, roles
   or credits of other users).
-- **Rate-limited endpoints** (AI chat, inquiry processing) keep their limits
-  and atomic credit spends; don't bypass them for convenience.
+- **Rate-limited endpoints** (AI chat, voice calls, inquiry processing) keep
+  their limits and atomic credit spends; don't bypass them for convenience.
 - **Third-party calls:** never put personal data (names, emails) in URLs,
   headers or payloads to services that don't need it.
+- **Personal data:** a table holding visitor data references `users` with
+  `onDelete: "cascade"` (resume counts are the exception: `set null`), the
+  visitor can delete their own rows, and `app/(routes)/privacy/page.tsx`
+  must stay true: update it whenever what is stored, who sees it, or which
+  services receive it changes.
+- **Voice calls** are created only by `POST /api/voice/call` (credit spent
+  first, time limit set there). Never give the browser a Vapi key or let it
+  send an assistant config.

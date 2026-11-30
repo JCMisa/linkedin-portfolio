@@ -69,7 +69,7 @@ const TestimonialsEditorDialog = ({
     });
     const error = applyActionResult(form, result);
     if (error) return void toast.error(error);
-    toast.success("Top voices updated");
+    toast.success("Top voices updated.");
     showConfetti();
     setOpen(false);
   });

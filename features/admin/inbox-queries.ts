@@ -10,6 +10,7 @@ import {
   type ConcernTopic,
 } from "@/features/concerns/constants";
 import type { InboxItemRef, InboxParams, InboxSource } from "./constants";
+import { voiceCallStatus } from "@/features/contact/queries";
 import { assertOwner } from "./guard";
 
 /*
@@ -19,15 +20,7 @@ import { assertOwner } from "./guard";
 
 const PAGE_SIZE = 100;
 
-/**
- * Voice calls have no status column; it is derived from the two they have.
- * updateInquiryStatus (features/contact/actions.ts) writes the reverse.
- */
-const voiceStatus = sql<ConcernStatus>`case
-  when coalesce(${ContactInquiries.isReviewed}, false) = false then 'new'
-  when coalesce(${ContactInquiries.actionTaken}, 'pending') = 'pending' then 'in_progress'
-  else 'resolved'
-end`;
+const voiceStatus = voiceCallStatus;
 
 export type InboxItem = {
   source: InboxSource;

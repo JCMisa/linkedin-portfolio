@@ -337,7 +337,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
       callIdRef.current = null;
       setExtractedData(data);
       setStatus("review");
-      toast.success("Inquiry processed successfully!");
+      toast.success("Summary ready. Check it before sending.");
     } catch (error: unknown) {
       console.error(error);
       setStatus("idle");
@@ -379,7 +379,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
       const error = getActionError(result);
 
       if (!error) {
-        toast.success("Details updated and sent to John!");
+        toast.success("Sent to John.");
         setStatus("idle");
         // Redirect back to the main contact page after success
         setTimeout(() => router.push("/contact"), 1000);
@@ -388,7 +388,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
       }
     } catch (error) {
       console.error("Failed to update", error);
-      toast.error("Something went wrong saving your edits.");
+      toast.error("Couldn't save your changes. Please try again.");
     }
   };
 

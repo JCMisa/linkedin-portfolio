@@ -15,7 +15,7 @@ const EditAboutMessageDialog = ({ currentAbout }: { currentAbout: string }) => {
   const save = async (about: string) => {
     const error = getActionError(await updateAboutMessage({ about }));
     if (error) throw new Error(error);
-    toast.success("About message updated");
+    toast.success("About section updated.");
     showConfetti();
   };
 

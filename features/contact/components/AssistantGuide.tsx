@@ -8,6 +8,7 @@ import {
   VolumeXIcon,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { formatCallLimit, VOICE_CALL_MAX_SECONDS } from "../constants";
 
 const ASKS: { icon: LucideIcon; title: string; text: string }[] = [
@@ -106,8 +107,15 @@ export function AssistantGuide() {
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             The voice is handled by our call provider (Vapi) while you talk. The
-            transcript and summary are saved so John can follow up, and only he
-            can see them.
+            transcript and summary are saved so John can follow up. Only you and
+            John can see them, and you can delete them on the{" "}
+            <Link href="/contact" className="text-primary hover:underline">
+              contact page
+            </Link>
+            .{" "}
+            <Link href="/privacy" className="text-primary hover:underline">
+              Privacy
+            </Link>
           </p>
         </div>
       </section>

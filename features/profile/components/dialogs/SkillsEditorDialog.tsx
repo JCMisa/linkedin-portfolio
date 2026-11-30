@@ -66,7 +66,7 @@ const SkillsEditorDialog = ({
     });
     const error = applyActionResult(form, result);
     if (error) return void toast.error(error);
-    toast.success("Skills updated");
+    toast.success("Skills updated.");
     showConfetti();
     setOpen(false);
   });

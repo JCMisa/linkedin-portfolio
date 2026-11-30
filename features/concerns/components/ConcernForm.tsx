@@ -69,7 +69,7 @@ export function ConcernForm() {
       toast.error(error);
       return;
     }
-    toast.success(`Message sent! John will reply to ${values.email}.`);
+    toast.success(`Message sent. John will reply to ${values.email}.`);
     form.reset({ ...values, subject: "", message: "" });
     await queryClient.invalidateQueries({ queryKey: ["concerns", "mine"] });
   });
@@ -84,7 +84,11 @@ export function ConcernForm() {
           Send a message
         </h2>
         <p className="text-sm text-muted-foreground">
-          John usually replies within 24 hours.
+          John usually replies within 24 hours. Only he sees your message, and
+          you can delete it anytime.{" "}
+          <Link href="/privacy" className="text-primary hover:underline">
+            Privacy
+          </Link>
         </p>
       </div>
 

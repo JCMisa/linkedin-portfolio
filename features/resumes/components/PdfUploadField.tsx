@@ -41,7 +41,11 @@ export function PdfUploadField({
     try {
       onChange(await uploadPdfFile(file));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Upload failed");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't upload the PDF. Please try again.",
+      );
     } finally {
       setUploading(false);
       onUploadingChange?.(false);

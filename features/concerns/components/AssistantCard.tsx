@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: "Talk naturally",
-    text: "JCM asks about your goals, timeline and budget, and takes notes.",
+    text: "JCM asks why you're reaching out, your email and, if you like, your phone.",
   },
   {
     title: "Review and send",

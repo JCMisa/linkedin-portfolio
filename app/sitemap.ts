@@ -14,6 +14,7 @@ const staticRoutes: {
   { path: "/experiences", priority: 0.7, changeFrequency: "monthly" },
   { path: "/certificates", priority: 0.7, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.6, changeFrequency: "yearly" },
+  { path: "/privacy", priority: 0.2, changeFrequency: "yearly" },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -56,6 +56,8 @@ function assistantFor(userName: string): TransientAssistantDTO {
     // Vapi ends the call itself at the limit, whatever the browser does
     maxDurationSeconds: VOICE_CALL_MAX_SECONDS,
     endCallPhrases: [CLOSING_LINE],
+    // No audio recording is kept at Vapi: only the transcript is used
+    artifactPlan: { recordingEnabled: false },
     model: {
       provider: "google",
       model: "gemini-2.5-flash",

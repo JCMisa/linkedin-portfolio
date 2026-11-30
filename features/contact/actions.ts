@@ -64,3 +64,21 @@ export const deleteInquiry = adminActionClient
     updateTag(CONCERNS_TAG); // voice-call count on /contact
     return row;
   });
+
+/**
+ * The caller removes one of their own voice calls (summary and transcript).
+ * The credit it used is not given back.
+ */
+export const deleteMyInquiry = authActionClient
+  .inputSchema(concernIdSchema)
+  .action(async ({ parsedInput: { id }, ctx: { user } }) => {
+    const [row] = await db
+      .delete(ContactInquiries)
+      .where(
+        and(eq(ContactInquiries.id, id), eq(ContactInquiries.userId, user.id)),
+      )
+      .returning({ id: ContactInquiries.id });
+    if (!row) throw new ActionError("Call not found.");
+    updateTag(CONCERNS_TAG);
+    return row;
+  });

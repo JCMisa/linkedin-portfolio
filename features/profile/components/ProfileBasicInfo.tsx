@@ -68,7 +68,8 @@ const ProfileBasicInfo = ({
     successMessage: string,
   ) => {
     const error = getActionError(result);
-    if (error || !result?.data) throw new Error(error ?? "Save failed");
+    if (error || !result?.data)
+      throw new Error(error ?? "Couldn't save. Please try again.");
     const patch = result.data;
     setPersonalInfo((prev) => ({ ...prev, ...patch }));
     router.refresh();
@@ -77,39 +78,23 @@ const ProfileBasicInfo = ({
   };
 
   const handleCoverImageSave = async (imageUrl: string | null) =>
-    save(
-      await updateCoverImage({ imageUrl }),
-      "Cover image updated successfully",
-    );
+    save(await updateCoverImage({ imageUrl }), "Cover image updated.");
 
   const handleProfileImageSave = async (imageUrl: string | null) =>
-    save(
-      await updateProfileImage({ imageUrl }),
-      "Profile image updated successfully",
-    );
+    save(await updateProfileImage({ imageUrl }), "Profile photo updated.");
 
   const handleExperiencesSave = async (
     experiences: PersonalInfoType["experiences"],
-  ) =>
-    save(
-      await updateExperiences({ experiences }),
-      "Experiences updated successfully",
-    );
+  ) => save(await updateExperiences({ experiences }), "Experience updated.");
 
   const handleNameSave = async (name: string) =>
-    save(await updateName({ name }), "Name updated successfully");
+    save(await updateName({ name }), "Name updated.");
 
   const handleIndustryRoleSave = async (industryRole: string) =>
-    save(
-      await updateIndustryRole({ industryRole }),
-      "Industry role updated successfully",
-    );
+    save(await updateIndustryRole({ industryRole }), "Headline updated.");
 
   const handleContactInfoSave = async (contactInfo: ContactInfoInput) =>
-    save(
-      await updateContactInfo(contactInfo),
-      "Contact info updated successfully",
-    );
+    save(await updateContactInfo(contactInfo), "Contact info updated.");
 
   const displayCoverImage = personalInfo?.coverImg || "/empty-img.webp";
   const displayProfileImage = personalInfo?.profileImg || "/empty-img.webp";

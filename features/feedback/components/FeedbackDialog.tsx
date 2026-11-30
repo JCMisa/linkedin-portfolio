@@ -103,7 +103,7 @@ export default function FeedbackDialog({
         open={open}
         onOpenChange={onOpenChange}
         title={existing ? "Edit your feedback" : "Leave feedback"}
-        description="Share what you think of John's work. Feedback is published after a quick review."
+        description="Share what you think of John's work. Once John approves it, it appears on his profile with your name and photo."
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}
         submitLabel={existing ? "Resubmit" : "Send feedback"}

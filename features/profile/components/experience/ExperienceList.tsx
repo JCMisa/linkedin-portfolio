@@ -224,15 +224,15 @@ const ExperienceList = ({ initialExperiences }: ExperienceListProps) => {
       const error = getActionError(result);
       if (!error && result?.data) {
         setExperiences(result.data.experiences as ExperienceType[]);
-        toast.success("Experience added successfully");
+        toast.success("Experience added.");
       } else {
         setExperiences(experiences); // Revert
-        toast.error(error ?? "Failed to add experience");
+        toast.error(error ?? "Couldn't add the experience. Please try again.");
       }
     } catch (error) {
       console.error("Failed to add experience", error);
       setExperiences(experiences); // Revert
-      toast.error("Failed to save changes.");
+      toast.error("Couldn't save your changes. Please try again.");
     }
   };
 
@@ -252,12 +252,12 @@ const ExperienceList = ({ initialExperiences }: ExperienceListProps) => {
         setExperiences(result.data.experiences as ExperienceType[]);
       } else {
         setExperiences(experiences); // Revert on error
-        toast.error(error ?? "Failed to update");
+        toast.error(error ?? "Couldn't save your changes. Please try again.");
       }
     } catch (error) {
       console.error("Failed to update experience", error);
       setExperiences(experiences); // Revert
-      toast.error("Failed to save changes.");
+      toast.error("Couldn't save your changes. Please try again.");
     }
   };
 

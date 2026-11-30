@@ -114,7 +114,7 @@ export default function ResumesEditorDialog({
       toast.error(error);
       return;
     }
-    toast.success("Resumes updated");
+    toast.success("Resumes updated.");
     onOpenChange(false);
     router.refresh();
   });

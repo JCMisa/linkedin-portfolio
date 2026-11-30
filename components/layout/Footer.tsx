@@ -10,6 +10,7 @@ const footerLinks = [
   { label: "Certificates", href: "/certificates" },
   { label: "Skills", href: "/profile#skills" },
   { label: "Contact", href: "/contact" },
+  { label: "Privacy", href: "/privacy" },
 ];
 
 // Cached: the copyright year is the only value that changes, so the footer

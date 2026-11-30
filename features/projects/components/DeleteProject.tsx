@@ -32,11 +32,11 @@ const DeleteProject = ({ project }: { project: ProjectType }) => {
       } else {
         showConfetti();
         setOpen(false);
-        toast.success(`Project deleted successfully`);
+        toast.success("Project deleted.");
       }
     } catch (error) {
       console.log("Error deleting project: ", error);
-      toast.error("Failed to delete the project");
+      toast.error("Couldn't delete the project. Please try again.");
     } finally {
       setIsLoading(false);
     }

@@ -51,7 +51,7 @@ const InquiryReview = ({ data, onCancel, onSave }: InquiryReviewProps) => {
     try {
       await onSave({ ...data, ...values });
     } catch {
-      toast.error("Failed to save changes.");
+      toast.error("Couldn't save your changes. Please try again.");
     }
   });
 

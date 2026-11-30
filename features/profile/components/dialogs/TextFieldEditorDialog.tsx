@@ -67,7 +67,11 @@ export function TextFieldEditorDialog({
       await onSave(values.value);
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save. Please try again.",
+      );
     }
   });
 

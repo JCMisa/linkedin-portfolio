@@ -1,0 +1,191 @@
+import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  EyeIcon,
+  EyeOffIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+  type LucideIcon,
+} from "lucide-react";
+import Footer from "@/components/layout/Footer";
+import {
+  formatCallLimit,
+  VOICE_CALL_MAX_SECONDS,
+  VOICE_CALLS_PER_ACCOUNT,
+} from "@/features/contact/constants";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy",
+  description:
+    "What this portfolio stores when you sign in, comment, send a message or call the voice assistant, who can see it, and how to delete it.",
+  path: "/privacy",
+});
+
+/** Bump when the content changes (no Date in render: the page is static). */
+const LAST_UPDATED = "November 30, 2026";
+
+const SUMMARY: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: EyeIcon,
+    title: "Public",
+    text: "Your likes, comments and approved feedback, with your name and photo.",
+  },
+  {
+    icon: EyeOffIcon,
+    title: "Private",
+    text: "Messages, voice calls and your email: only you and John see them.",
+  },
+  {
+    icon: Trash2Icon,
+    title: "Yours to delete",
+    text: "Remove any message, call, comment or feedback, or your whole account.",
+  },
+];
+
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="space-y-2 border-t pt-6">
+      <h2 id={id} className="text-xl font-semibold">
+        {title}
+      </h2>
+      <div className="space-y-2 text-sm leading-relaxed text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <main id="main-content" className="px-4 pt-[calc(53px+1.5rem)] pb-16">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        <article className="space-y-6 rounded-lg border bg-card p-5 sm:p-8">
+          <header className="space-y-2">
+            <p className="flex items-center gap-2 text-sm font-semibold text-primary">
+              <ShieldCheckIcon className="size-4" aria-hidden />
+              Privacy
+            </p>
+            <h1 className="text-2xl font-semibold sm:text-3xl">
+              What this portfolio keeps about you
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Plain-language notes, last updated {LAST_UPDATED}. Browsing
+              without an account stores nothing about you.
+            </p>
+          </header>
+
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {SUMMARY.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="space-y-2 rounded-lg border p-4">
+                <span className="flex size-9 items-center justify-center rounded-md bg-primary-soft text-primary">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <p className="text-sm font-semibold">{title}</p>
+                <p className="text-xs text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ul>
+
+          <Section id="account" title="Your account">
+            <p>
+              Sign-in is handled by <strong>Clerk</strong>. When you create an
+              account, this site saves your <strong>name</strong>,{" "}
+              <strong>email address</strong> and <strong>profile photo</strong>{" "}
+              from it. Your email is never shown to other visitors.
+            </p>
+          </Section>
+
+          <Section id="public" title="What other visitors can see">
+            <p>
+              <strong>Likes and comments</strong> on projects show your name and
+              photo. <strong>Feedback</strong> appears on the profile, with your
+              name, photo and optional headline, only after John approves it.
+            </p>
+          </Section>
+
+          <Section id="private" title="What only you and John can see">
+            <p>
+              <strong>Contact messages</strong> are saved with the name, email,
+              topic and text you send. John also gets a copy by email, sent
+              through <strong>Resend</strong>.
+            </p>
+            <p>
+              <strong>Voice calls</strong> are handled live by{" "}
+              <strong>Vapi</strong> (with its speech and AI providers) and last
+              at most {formatCallLimit(VOICE_CALL_MAX_SECONDS)} (
+              {VOICE_CALLS_PER_ACCOUNT} calls per account). No audio recording
+              is kept. The transcript is summarized by{" "}
+              <strong>Google Gemini</strong>, and the summary and transcript are
+              saved so John can follow up. Vapi keeps its own call logs under
+              its privacy policy.
+            </p>
+            <p>
+              Questions to the <strong>AI chatbot</strong> are answered by
+              Google Gemini and are not saved by this site.
+            </p>
+          </Section>
+
+          <Section id="counts" title="Resume views and downloads">
+            <p>
+              Opening or downloading a resume is counted. If you&apos;re signed
+              in, the count is linked to your account so John can see who was
+              interested. To avoid counting the same visitor twice, the rate
+              limiter keeps a one-way hash of your IP address for a couple of
+              hours at most. It is never stored with your data.
+            </p>
+          </Section>
+
+          <Section id="services" title="Services this site uses">
+            <p>
+              Vercel (hosting), Neon (database, Singapore), Upstash (rate
+              limits, Singapore), Clerk (accounts), Cloudinary (images and
+              resumes), Vapi (voice calls), Google Gemini (AI) and Resend (email
+              to John). There are no ads and no analytics trackers.
+            </p>
+          </Section>
+
+          <Section id="delete" title="Deleting your data">
+            <p>
+              On the{" "}
+              <Link href="/contact" className="text-primary hover:underline">
+                contact page
+              </Link>{" "}
+              you can delete any message or voice call you sent. You can delete
+              your comments on each project and your feedback from the profile.
+            </p>
+            <p>
+              To delete <strong>everything</strong>, open your account menu
+              (your photo in the top bar), choose{" "}
+              <strong>Manage account</strong>, open <strong>Security</strong>,
+              then <strong>Delete account</strong>. Your likes, comments,
+              feedback, messages and voice calls are removed with it. Resume
+              view counts stay, without your name.
+            </p>
+          </Section>
+
+          <Section id="questions" title="Questions">
+            <p>
+              Ask John anything about your data through the{" "}
+              <Link href="/contact" className="text-primary hover:underline">
+                contact page
+              </Link>
+              .
+            </p>
+          </Section>
+        </article>
+
+        <Footer />
+      </div>
+    </main>
+  );
+}

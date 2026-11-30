@@ -26,8 +26,14 @@ assistant.
   going straight to the sender
 - **AI chatbot** (Gemini) that answers questions about John's work, rate
   limited per user
-- **Voice assistant** (Vapi) that takes an inquiry by voice, extracts the
-  details with Gemini and drafts the email for review
+- **Voice assistant** (Vapi) that takes an inquiry by voice and extracts the
+  details with Gemini for the visitor to check. Calls are created on the
+  server (90-second cap, 3 per account; the owner can grant more)
+- **Owner dashboard** (`/admin`): overview charts, feedback moderation, one
+  inbox for messages and voice calls, members and comment clean-up
+- **Privacy:** a plain-language `/privacy` page; visitors can delete their
+  own messages, calls, comments and feedback, and deleting an account removes
+  all of them
 - **LinkedIn look** in light and dark mode, plus a visitor-selectable theme
   color (six accessible accents, remembered per device)
 - **Fast and findable:** skeleton loading on every route, per-page metadata,
@@ -127,6 +133,10 @@ Only `NEXT_PUBLIC_*` values reach the browser. Never commit `.env.local`.
 npm run db:migrate   # applies db/migrations to your Neon database
 ```
 
+Account deletion relies on two settings: the Clerk webhook must include
+`user.deleted`, and Clerk > User & authentication must allow users to delete
+their accounts.
+
 ### 4. Run
 
 ```bash
@@ -163,7 +173,7 @@ is only a display label (e.g. "Admin" next to your name).
 app/                Routes only: pages, layouts, loading/error states, metadata,
                     API route handlers, sitemap/robots/manifest, OG images
 features/<domain>/  projects, certificates, profile, contact, chatbot, users,
-                    feedback, resumes, concerns
+                    feedback, resumes, concerns, admin
   schemas.ts          zod schemas shared by server actions and forms
   queries.ts          server-only database reads
   actions.ts          server actions (mutations)
@@ -203,9 +213,9 @@ proxy.ts            Clerk middleware (session only; no path-based rules)
   no `<base>` hijacking), HSTS, `nosniff`, a strict referrer policy and a
   permissions policy that allows the microphone only on this site
   (`lib/security-headers.ts`).
-- **Rate limits:** the AI chat (5 per 5 minutes), voice-inquiry processing
-  (3 per 10 minutes, on top of contact credits), comments (10 per 10 minutes)
-  and likes (30 per minute) use per-user sliding windows
+- **Rate limits:** the AI chat (5 per 5 minutes), starting voice calls and
+  saving them (3 per 10 minutes each, on top of call credits), comments (10
+  per 10 minutes) and likes (30 per minute) use per-user sliding windows
   in Upstash Redis, so limits hold across every serverless instance. If Redis
   is unreachable, requests are allowed after 1 second and the failure is
   logged.

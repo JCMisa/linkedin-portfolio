@@ -104,7 +104,7 @@ const CreateComment = ({
             placeholder={
               isLoaded && !user
                 ? "Please sign in to comment"
-                : "Add a comment..."
+                : "Add a public comment…"
             }
             disabled={!isLoaded || !user || isSubmitting}
             value={content}

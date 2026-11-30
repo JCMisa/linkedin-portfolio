@@ -22,7 +22,7 @@ import { assertOwner } from "./guard";
 const PAGE_SIZE = 100;
 
 /** `%` and `_` typed into the search box match themselves, not "anything". */
-const contains = (q: string) => `%${q.replace(/[\%_]/g, "\$&")}%`;
+const contains = (q: string) => `%${q.replace(/[\\%_]/g, "\\$&")}%`;
 
 export async function getMembers({
   q,

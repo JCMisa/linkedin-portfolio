@@ -62,7 +62,11 @@ export const ExperiencesEditorDialog = ({
       await onSave(experiences.map((e) => ({ ...e, updatedAt: now })));
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Save failed");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save. Please try again.",
+      );
     }
   });
 
