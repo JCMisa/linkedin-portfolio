@@ -27,17 +27,12 @@ export const METRICS = [
 ] as const;
 export type MetricKey = (typeof METRICS)[number]["key"];
 
-/** Sections of /admin. `ready: false` ones show as "Soon" until built. */
+/** Sections of /admin. */
 export const ADMIN_SECTIONS = [
-  { href: "/admin", label: "Overview", icon: "overview", ready: true },
-  {
-    href: "/admin/feedback",
-    label: "Feedback",
-    icon: "feedback",
-    ready: true,
-  },
-  { href: "/admin/inbox", label: "Inbox", icon: "inbox", ready: true },
-  { href: "/admin/users", label: "Users", icon: "users", ready: false },
+  { href: "/admin", label: "Overview", icon: "overview" },
+  { href: "/admin/feedback", label: "Feedback", icon: "feedback" },
+  { href: "/admin/inbox", label: "Inbox", icon: "inbox" },
+  { href: "/admin/users", label: "Users", icon: "users" },
 ] as const;
 export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
 
@@ -115,4 +110,43 @@ export function inboxHref({ status, type, item }: Partial<InboxParams>) {
   if (item) query.set("item", `${item.source}-${item.id}`);
   const qs = query.toString();
   return qs ? `/admin/inbox?${qs}` : "/admin/inbox";
+}
+
+/* Users: members and their comments */
+
+export const USER_VIEWS = [
+  { value: "members", label: "Members" },
+  { value: "comments", label: "Comments" },
+] as const;
+export type UserView = (typeof USER_VIEWS)[number]["value"];
+
+export const MEMBER_FILTERS = [
+  { value: "all", label: "All members" },
+  { value: "out", label: "Out of calls" },
+] as const;
+export type MemberFilter = (typeof MEMBER_FILTERS)[number]["value"];
+
+export type UsersParams = { view: UserView; filter: MemberFilter; q: string };
+
+/** `?view=&filter=&q=` → safe values (unknown ones fall back). */
+export function parseUsersParams(
+  params: Record<string, string | string[] | undefined>,
+): UsersParams {
+  const first = (v: string | string[] | undefined) =>
+    Array.isArray(v) ? v[0] : v;
+  return {
+    view: first(params.view) === "comments" ? "comments" : "members",
+    filter: first(params.filter) === "out" ? "out" : "all",
+    q: (first(params.q) ?? "").trim().slice(0, 100),
+  };
+}
+
+/** URL for a view/filter/search combination (defaults are left out). */
+export function usersHref({ view, filter, q }: Partial<UsersParams>) {
+  const query = new URLSearchParams();
+  if (view && view !== "members") query.set("view", view);
+  if (filter && filter !== "all") query.set("filter", filter);
+  if (q) query.set("q", q);
+  const qs = query.toString();
+  return qs ? `/admin/users?${qs}` : "/admin/users";
 }

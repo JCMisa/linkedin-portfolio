@@ -42,57 +42,36 @@ export function AdminNav({
           : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4",
       )}
     >
-      {ADMIN_SECTIONS.map(({ href, label, icon, ready }) => {
+      {ADMIN_SECTIONS.map(({ href, label, icon }) => {
         const Icon = ICONS[icon];
         const active = pathname === href;
-        const content = (
-          <>
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span className={cn(sidebar && "flex-1")}>{label}</span>
-            {ready && !!badges[href] && (
-              <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground tabular-nums">
-                {badges[href]}
-                <span className="sr-only"> waiting</span>
-              </span>
-            )}
-            {!ready && (
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                Soon
-              </span>
-            )}
-          </>
-        );
-
-        const base = sidebar
-          ? "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold"
-          : "flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold";
 
         return (
           <li key={href}>
-            {ready ? (
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  base,
-                  "transition-colors",
-                  active
-                    ? sidebar
-                      ? "bg-primary-soft text-primary"
-                      : "border-primary bg-primary-soft text-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {content}
-              </Link>
-            ) : (
-              <span
-                aria-disabled="true"
-                className={cn(base, "cursor-default text-muted-foreground/70")}
-              >
-                {content}
-              </span>
-            )}
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "transition-colors",
+                sidebar
+                  ? "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold"
+                  : "flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold",
+                active
+                  ? sidebar
+                    ? "bg-primary-soft text-primary"
+                    : "border-primary bg-primary-soft text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden />
+              <span className={cn(sidebar && "flex-1")}>{label}</span>
+              {!!badges[href] && (
+                <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground tabular-nums">
+                  {badges[href]}
+                  <span className="sr-only"> waiting</span>
+                </span>
+              )}
+            </Link>
           </li>
         );
       })}
