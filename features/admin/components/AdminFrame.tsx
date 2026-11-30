@@ -4,6 +4,7 @@ import { ArrowUpRightIcon, ShieldCheckIcon } from "lucide-react";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { assertOwner } from "../guard";
+import { getAdminBadges } from "../queries";
 import { AdminNav } from "./AdminNav";
 
 const GRID = "grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]";
@@ -15,6 +16,7 @@ const ASIDE = "sticky top-[calc(53px+1.5rem)] hidden self-start lg:block";
  */
 export async function AdminFrame({ children }: { children: ReactNode }) {
   const owner = await assertOwner();
+  const badges = await getAdminBadges();
 
   return (
     <div className={GRID}>
@@ -34,7 +36,7 @@ export async function AdminFrame({ children }: { children: ReactNode }) {
             </div>
           </div>
           <nav aria-label="Admin sections" className="p-2">
-            <AdminNav variant="sidebar" />
+            <AdminNav variant="sidebar" badges={badges} />
           </nav>
           <div className="border-t p-2">
             <Link
@@ -50,7 +52,7 @@ export async function AdminFrame({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-col gap-4">
         <nav aria-label="Admin sections" className="lg:hidden">
-          <AdminNav variant="pills" />
+          <AdminNav variant="pills" badges={badges} />
         </nav>
         {children}
       </div>

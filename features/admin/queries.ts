@@ -468,3 +468,67 @@ function lastLocalDays(days: number) {
     new Date(base - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
   );
 }
+
+/** Counts shown as badges in the admin sidebar. */
+export async function getAdminBadges() {
+  await assertOwner();
+  const [row] = await db
+    .select({
+      pendingFeedback: countWhere(sql`${Feedback.status} = 'pending'`),
+    })
+    .from(Feedback);
+  return { "/admin/feedback": row?.pendingFeedback ?? 0 } as Record<
+    string,
+    number
+  >;
+}
+
+/**
+ * One moderation tab of /admin/feedback plus the count for every tab.
+ * Pending is oldest first (review in order); the others newest first.
+ */
+export async function getFeedbackForReview(status: FeedbackStatus) {
+  await assertOwner();
+  const [rows, counts] = await db.batch([
+    db
+      .select({
+        id: Feedback.id,
+        rating: Feedback.rating,
+        message: Feedback.message,
+        headline: Feedback.headline,
+        status: Feedback.status,
+        createdAt: Feedback.createdAt,
+        updatedAt: Feedback.updatedAt,
+        reviewedAt: Feedback.reviewedAt,
+        name: Users.name,
+        image: Users.image,
+      })
+      .from(Feedback)
+      .innerJoin(Users, eq(Users.id, Feedback.userId))
+      .where(eq(Feedback.status, status))
+      .orderBy(
+        status === "pending"
+          ? Feedback.updatedAt
+          : desc(sql`coalesce(${Feedback.reviewedAt}, ${Feedback.updatedAt})`),
+      )
+      .limit(200),
+    db
+      .select({ status: Feedback.status, n: count() })
+      .from(Feedback)
+      .groupBy(Feedback.status),
+  ]);
+
+  const countOf = (s: FeedbackStatus) =>
+    counts.find((c) => c.status === s)?.n ?? 0;
+  return {
+    rows,
+    counts: {
+      pending: countOf("pending"),
+      approved: countOf("approved"),
+      rejected: countOf("rejected"),
+    } satisfies Record<FeedbackStatus, number>,
+  };
+}
+export type ReviewFeedbackRow = Awaited<
+  ReturnType<typeof getFeedbackForReview>
+>["rows"][number];

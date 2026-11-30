@@ -23,7 +23,14 @@ const ICONS: Record<AdminSectionIcon, LucideIcon> = {
  * Admin sections: a vertical list in the desktop sidebar, a scrollable pill
  * row on mobile (no bottom bar, which would sit under the chatbot button).
  */
-export function AdminNav({ variant }: { variant: "sidebar" | "pills" }) {
+export function AdminNav({
+  variant,
+  badges = {},
+}: {
+  variant: "sidebar" | "pills";
+  /** Items waiting per section href (e.g. pending feedback). */
+  badges?: Record<string, number>;
+}) {
   const pathname = usePathname();
   const sidebar = variant === "sidebar";
 
@@ -42,6 +49,12 @@ export function AdminNav({ variant }: { variant: "sidebar" | "pills" }) {
           <>
             <Icon className="size-4 shrink-0" aria-hidden />
             <span className={cn(sidebar && "flex-1")}>{label}</span>
+            {ready && !!badges[href] && (
+              <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary-foreground tabular-nums">
+                {badges[href]}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
             {!ready && (
               <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
                 Soon

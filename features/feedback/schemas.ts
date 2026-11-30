@@ -35,5 +35,6 @@ export type SubmitFeedbackInput = z.input<typeof submitFeedbackSchema>;
 
 export const reviewFeedbackSchema = z.object({
   id: z.uuid(),
-  status: z.enum(["approved", "rejected"]),
+  // "pending" only to undo a review from the admin toast
+  status: z.enum(["approved", "rejected", "pending"]),
 });

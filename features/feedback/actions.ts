@@ -46,13 +46,13 @@ export const deleteMyFeedback = authActionClient.action(
   },
 );
 
-/** Owner only: approve (publish) or reject an entry. */
+/** Owner only: approve (publish), reject, or undo back to pending. */
 export const reviewFeedback = adminActionClient
   .inputSchema(reviewFeedbackSchema)
   .action(async ({ parsedInput: { id, status } }) => {
     const [row] = await db
       .update(Feedback)
-      .set({ status, reviewedAt: new Date() })
+      .set({ status, reviewedAt: status === "pending" ? null : new Date() })
       .where(eq(Feedback.id, id))
       .returning({ id: Feedback.id, status: Feedback.status });
     if (!row) throw new ActionError("That feedback no longer exists.");

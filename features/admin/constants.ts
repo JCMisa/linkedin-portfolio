@@ -32,9 +32,25 @@ export const ADMIN_SECTIONS = [
     href: "/admin/feedback",
     label: "Feedback",
     icon: "feedback",
-    ready: false,
+    ready: true,
   },
   { href: "/admin/inbox", label: "Inbox", icon: "inbox", ready: false },
   { href: "/admin/users", label: "Users", icon: "users", ready: false },
 ] as const;
 export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
+
+/** /admin/feedback tabs, in review order. */
+export const FEEDBACK_TABS = [
+  { status: "pending", label: "Pending" },
+  { status: "approved", label: "Published" },
+  { status: "rejected", label: "Rejected" },
+] as const;
+export type FeedbackTabStatus = (typeof FEEDBACK_TABS)[number]["status"];
+
+/** `?status=` → a tab (defaults to pending). */
+export function parseFeedbackTab(value: unknown): FeedbackTabStatus {
+  const v = Array.isArray(value) ? value[0] : value;
+  return FEEDBACK_TABS.some((t) => t.status === v)
+    ? (v as FeedbackTabStatus)
+    : "pending";
+}
