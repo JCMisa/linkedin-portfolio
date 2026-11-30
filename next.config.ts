@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 // Validate environment variables at build time (fails fast on missing keys)
 import { env } from "./lib/env";
+import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Partial prerendering: static shells, dynamic parts stream inside <Suspense>
@@ -28,6 +29,9 @@ const nextConfig: NextConfig = {
   },
   // Server actions keep Next's default 1 MB body limit: image files upload
   // straight to Cloudinary (see lib/upload-image.ts), not through actions.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 
 export default nextConfig;

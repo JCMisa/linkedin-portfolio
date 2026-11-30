@@ -34,6 +34,7 @@ import { PersonalInfoType } from "@/db/schema";
 import { shareProject } from "../lib/share";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
+import { getActionError } from "@/lib/action-result";
 
 /** LinkedIn-style action bar button: icon over label on mobile, side by side from sm. */
 const actionClass =
@@ -94,6 +95,9 @@ const ProjectPostCard = ({
       } else {
         setIsLiked(previousIsLiked);
         setLikesCount(previousCount);
+        toast.error(
+          getActionError(result) ?? "Couldn't update your like. Try again.",
+        );
       }
     } catch (error) {
       console.error("Error toggling like:", error);

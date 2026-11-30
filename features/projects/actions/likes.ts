@@ -4,6 +4,7 @@ import { and, count, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db } from "@/db";
 import { Likes } from "@/db/schema";
+import { enforceLimit } from "@/lib/rate-limit";
 import { authActionClient } from "@/lib/safe-action";
 import { LIKES_TAG } from "../queries";
 import { projectIdSchema } from "../schemas";
@@ -12,6 +13,7 @@ import { projectIdSchema } from "../schemas";
 export const toggleProjectLike = authActionClient
   .inputSchema(projectIdSchema)
   .action(async ({ parsedInput: { projectId }, ctx: { user } }) => {
+    await enforceLimit("like", user.userId, "liking");
     const mine = and(eq(Likes.projectId, projectId), eq(Likes.userId, user.id));
 
     const removed = await db

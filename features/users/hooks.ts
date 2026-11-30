@@ -2,8 +2,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useQuery } from "@tanstack/react-query";
-import type { UsersType } from "@/db/schema";
-import { isAdminRole } from "@/lib/roles";
+import type { Viewer } from "@/lib/auth";
 import { fetchJson } from "@/lib/fetch-json";
 
 export const userKeys = {
@@ -15,14 +14,15 @@ export function useCurrentUser() {
   const { user, isLoaded } = useUser();
   const query = useQuery({
     queryKey: userKeys.me(user?.id),
-    queryFn: () => fetchJson<UsersType | null>("/api/users"),
+    queryFn: () => fetchJson<Viewer | null>("/api/users"),
     enabled: isLoaded && !!user,
   });
 
   return {
     ...query,
     user: user ? (query.data ?? null) : null,
-    isAdmin: isAdminRole(query.data?.role),
+    // Decided on the server (OWNER_CLERK_USER_ID); UI gating only
+    isAdmin: !!user && !!query.data?.isOwner,
     isLoading: !isLoaded || (!!user && query.isLoading),
   };
 }

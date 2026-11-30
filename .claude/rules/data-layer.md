@@ -35,7 +35,9 @@ export const updateThing = adminActionClient
 ```
 
 - Pick the client by who may call it: `actionClient` (public), `authActionClient`
-  (signed in, `ctx.user`), `adminActionClient` (admin/owner).
+  (signed in, `ctx.user`), `adminActionClient` (the owner only:
+  `OWNER_CLERK_USER_ID`). Abuse-prone user actions call
+  `enforceLimit(name, user.userId, "…")` from `lib/rate-limit.ts` first.
 - Ownership checks use `ctx.user`, never an id from the input.
 - Throw `ActionError` (`lib/errors.ts`) for messages the user should see;
   anything else becomes a generic error (details are logged server-side).

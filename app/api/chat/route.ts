@@ -2,7 +2,16 @@ import { generateText } from "ai";
 import { google } from "@ai-sdk/google";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { z } from "zod";
 import { checkLimit, rateLimitHeaders } from "@/lib/rate-limit";
+
+const chatRequestSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(1, "Please type a question.")
+    .max(1000, "Please keep questions under 1,000 characters."),
+});
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -24,15 +33,16 @@ export async function POST(req: NextRequest) {
       { status: 429, headers: rateLimitHeaders(limit) },
     );
 
-  const { message } = await req.json();
-  if (!message || typeof message !== "string") {
+  const parsed = chatRequestSchema.safeParse(
+    await req.json().catch(() => null),
+  );
+  if (!parsed.success) {
     return NextResponse.json(
-      {
-        error: "Message is required and must be a string",
-      },
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 },
     );
   }
+  const { message } = parsed.data;
 
   try {
     const { text: response } = await generateText({
@@ -104,12 +114,10 @@ export async function POST(req: NextRequest) {
     // The AI now returns a plain string.
     return NextResponse.json({ response: response.trim() }, { status: 200 });
   } catch (error) {
-    console.error("AI API Error:", error);
+    // Details stay in the server log; the browser gets a generic message
+    console.error("[chat]", error);
     return NextResponse.json(
-      {
-        error: "Failed to process request",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
+      { error: "Failed to process request. Please try again." },
       { status: 500 },
     );
   }

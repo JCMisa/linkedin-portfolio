@@ -4,8 +4,9 @@ import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db } from "@/db";
 import { Comments } from "@/db/schema";
-import { isAdminRole } from "@/lib/auth";
+import { isOwner } from "@/lib/auth";
 import { ActionError } from "@/lib/errors";
+import { enforceLimit } from "@/lib/rate-limit";
 import { authActionClient } from "@/lib/safe-action";
 import { COMMENTS_TAG } from "../queries";
 import { commentIdSchema, createCommentSchema } from "../schemas";
@@ -13,6 +14,7 @@ import { commentIdSchema, createCommentSchema } from "../schemas";
 export const createComment = authActionClient
   .inputSchema(createCommentSchema)
   .action(async ({ parsedInput: { projectId, content }, ctx: { user } }) => {
+    await enforceLimit("comment", user.userId, "commenting");
     const [comment] = await db
       .insert(Comments)
       .values({ projectId, content, userId: user.id })
@@ -22,7 +24,7 @@ export const createComment = authActionClient
     return comment;
   });
 
-/** Only the comment's author or an admin may delete it. */
+/** Only the comment's author or the owner may delete it. */
 export const deleteComment = authActionClient
   .inputSchema(commentIdSchema)
   .action(async ({ parsedInput: { commentId }, ctx: { user } }) => {
@@ -33,7 +35,7 @@ export const deleteComment = authActionClient
       .limit(1);
 
     if (!comment) throw new ActionError("Comment not found.");
-    if (comment.userId !== user.id && !isAdminRole(user.role)) {
+    if (comment.userId !== user.id && !isOwner(user)) {
       throw new ActionError("You can only delete your own comments.");
     }
 

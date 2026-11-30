@@ -42,7 +42,7 @@ const CreateComment = ({
   const commentsContainerRef = useRef<HTMLDivElement>(null);
 
   const [content, setContent] = useState("");
-  const { user: currentUser } = useCurrentUser();
+  const { user: currentUser, isAdmin } = useCurrentUser();
   const now = useNow(); // null while prerendering: times appear after load
   const { data, isLoading: fetchingComments } = useProjectComments(
     projectId,
@@ -143,9 +143,7 @@ const CreateComment = ({
           {comments && comments.length > 0 ? (
             comments.map((comment) => {
               const isCommentOwner =
-                user &&
-                (comment.user.id === currentUser?.id ||
-                  currentUser?.role === "admin")
+                user && (comment.user.id === currentUser?.id || isAdmin)
                   ? true
                   : false;
 
@@ -176,12 +174,12 @@ const CreateComment = ({
                               </span>
                               {/* {user &&
                           (comment.user.id === currentUser?.id ||
-                            currentUser?.role === "admin") && (
+                            isAdmin) && (
                             <button
                               onClick={() => handleDelete(comment.id)}
                               className="cursor-pointer"
                               title={
-                                currentUser?.role === "admin"
+                                isAdmin
                                   ? "Delete as admin"
                                   : "Delete your comment"
                               }

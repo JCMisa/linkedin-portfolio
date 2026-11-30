@@ -16,10 +16,17 @@ paths:
 
 Apply to any change that touches auth, data access, uploads, webhooks or env.
 
-- **Authorization on the server, every time.** UI checks (`isAdminRole`) only
-  hide buttons. Actions use `authActionClient`/`adminActionClient`; route
+- **Authorization on the server, every time.** UI checks (`<AdminOnly>`,
+  `useCurrentUser().isAdmin`) only hide buttons. Owner = `isOwner(user)` /
+  `requireOwner()` (Clerk id from `OWNER_CLERK_USER_ID`); never authorize by
+  `users.role`, which is a display label. Actions use `authActionClient`/`adminActionClient`; route
   handlers call `getSessionUser()`/`requireUser()`; pages that need a user
   redirect themselves. `lib/auth.ts` is the single source of truth.
+- **Browser-facing user data:** `/api/users` returns `toViewer(user)` only
+  (id, name, image, isOwner). Never send emails, Clerk ids or credits.
+- **Headers:** `lib/security-headers.ts` applies to every route. When adding
+  an iframe or a browser API (camera, location), update the CSP or
+  Permissions-Policy there deliberately.
 - **Identity comes from the session**, not from request bodies or query
   params (`ctx.user.id`, never `input.userId`).
 - **Input validation:** zod for every action input, API body and dynamic

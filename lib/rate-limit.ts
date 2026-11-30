@@ -2,6 +2,7 @@ import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { env } from "@/lib/env";
+import { ActionError } from "@/lib/errors";
 
 /**
  * Per-user rate limits shared by every serverless instance (Upstash Redis,
@@ -38,6 +39,20 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(3, "10 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /** Posting comments: generous for real discussion, stops spam bursts. */
+  comment: new Ratelimit({
+    redis,
+    prefix: "rl:comment",
+    limiter: Ratelimit.slidingWindow(10, "10 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /** Like/unlike toggles: stops scripted toggling, invisible to people. */
+  like: new Ratelimit({
+    redis,
+    prefix: "rl:like",
+    limiter: Ratelimit.slidingWindow(30, "1 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
 };
 
 export type RateLimitName = keyof typeof limiters;
@@ -72,6 +87,27 @@ export async function checkLimit(
     console.error(`[rate-limit:${name}] check failed; request allowed`, error);
     return { allowed: true, retryAfterSec: 0 };
   }
+}
+
+/**
+ * For server actions: throws an ActionError (shown to the user) when the
+ * limit is hit. Key by the user's Clerk id (`user.userId`).
+ */
+export async function enforceLimit(
+  name: RateLimitName,
+  identifier: string,
+  what: string,
+) {
+  const result = await checkLimit(name, identifier);
+  if (!result.allowed) {
+    throw new ActionError(
+      `You're ${what} too quickly. Please wait ${formatWait(result.retryAfterSec)} and try again.`,
+    );
+  }
+}
+
+function formatWait(seconds: number) {
+  return seconds < 60 ? `${seconds}s` : `${Math.ceil(seconds / 60)} min`;
 }
 
 /** Standard 429 headers so clients and proxies know when to retry. */

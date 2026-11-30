@@ -25,6 +25,9 @@ export const env = createEnv({
     // Read implicitly by the Cloudinary SDK; optional because the three
     // explicit Cloudinary keys above are what the app configures with.
     CLOUDINARY_URL: z.string().startsWith("cloudinary://").optional(),
+    // The portfolio owner's Clerk user id (Clerk dashboard > Users > you).
+    // The only account that can manage content (lib/auth.ts requireOwner).
+    OWNER_CLERK_USER_ID: z.string().startsWith("user_"),
     // Shared rate-limit store (lib/rate-limit.ts)
     UPSTASH_REDIS_REST_URL: z.url(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1),

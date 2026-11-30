@@ -95,6 +95,9 @@ NEXT_PUBLIC_VAPI_API_KEY=
 # functions and Neon) > REST API section (use the regular, not read-only, token)
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
+
+# Owner: Clerk Dashboard > Users > your account > User ID (starts with user_)
+OWNER_CLERK_USER_ID=
 ```
 
 Only `NEXT_PUBLIC_*` values reach the browser. Never commit `.env.local`.
@@ -115,11 +118,12 @@ To receive Clerk webhooks locally, expose the dev server with a tunnel
 (e.g. ngrok) and point the Clerk webhook endpoint at
 `<tunnel-url>/api/webhooks/clerk`.
 
-### Admin access
+### Owner access
 
-Editing tools appear for users whose `role` is `admin` or `owner`. Sign in
-once (the webhook creates your row in `users`), then set your role in the
-`users` table, e.g. with `npm run db:studio`.
+Exactly one account can manage content: the one whose Clerk user id is in
+`OWNER_CLERK_USER_ID`. Every content action checks it on the server, so
+editing the database can't grant management rights. The `users.role` column
+is only a display label (e.g. "Admin" next to your name).
 
 ## Scripts
 
@@ -175,8 +179,13 @@ proxy.ts            Clerk middleware (session only; no path-based rules)
   in sync. The site is public by default. Authorization is resource-based:
   the voice assistant, the AI endpoints and every server action check the
   session themselves (`proxy.ts` only runs Clerk, no path rules).
-- **Rate limits:** the AI chat (5 per 5 minutes) and voice-inquiry processing
-  (3 per 10 minutes, on top of contact credits) use per-user sliding windows
+- **Security headers:** every response sends a CSP (no framing, no plugins,
+  no `<base>` hijacking), HSTS, `nosniff`, a strict referrer policy and a
+  permissions policy that allows the microphone only on this site
+  (`lib/security-headers.ts`).
+- **Rate limits:** the AI chat (5 per 5 minutes), voice-inquiry processing
+  (3 per 10 minutes, on top of contact credits), comments (10 per 10 minutes)
+  and likes (30 per minute) use per-user sliding windows
   in Upstash Redis, so limits hold across every serverless instance. If Redis
   is unreachable, requests are allowed after 1 second and the failure is
   logged.

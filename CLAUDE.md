@@ -64,8 +64,9 @@ proxy.ts             Clerk middleware (Next 16 name for middleware.ts)
   Never print, log or commit `.env*` values. Never send personal data to
   third-party services.
 - **Auth:** every mutation goes through `authActionClient` / `adminActionClient`
-  (`lib/safe-action.ts`), which call `requireUser`/`requireAdmin`. Never trust a
-  client-sent user id. `proxy.ts` is a bare `clerkMiddleware()` (no route
+  (`lib/safe-action.ts`), which call `requireUser`/`requireOwner`. The owner is
+  one Clerk user id (`OWNER_CLERK_USER_ID`); `users.role` is display-only and
+  never authorizes anything. Never trust a client-sent user id. `proxy.ts` is a bare `clerkMiddleware()` (no route
   matcher, which Clerk deprecated): every page and API that needs a user checks
   the session itself.
 - **Styling:** semantic tokens only (`bg-card`, `text-muted-foreground`,
