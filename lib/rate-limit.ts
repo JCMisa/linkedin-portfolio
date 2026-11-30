@@ -1,8 +1,7 @@
 import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
-import { env } from "@/lib/env";
 import { ActionError } from "@/lib/errors";
+import { redis } from "@/lib/redis";
 
 /**
  * Per-user rate limits shared by every serverless instance (Upstash Redis,
@@ -12,11 +11,6 @@ import { ActionError } from "@/lib/errors";
  * cache" of users who are already blocked, which skips the Redis round trip
  * for repeat attempts until their window resets.
  */
-const redis = new Redis({
-  url: env.UPSTASH_REDIS_REST_URL,
-  token: env.UPSTASH_REDIS_REST_TOKEN,
-});
-
 // If Redis doesn't answer within this time, the request is allowed (logged).
 const REDIS_TIMEOUT_MS = 1000;
 
@@ -29,9 +23,18 @@ const limiters = {
     timeout: REDIS_TIMEOUT_MS,
   }),
   /**
-   * Voice inquiry processing: credits cap the total, this caps bursts
-   * (parallel requests would otherwise each call Gemini before a credit is
-   * spent).
+   * Starting voice calls. Credits cap the total; this stops a burst of call
+   * creations (each one is billed by Vapi) from one account.
+   */
+  voiceCall: new Ratelimit({
+    redis,
+    prefix: "rl:voice-call",
+    limiter: Ratelimit.slidingWindow(3, "10 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /**
+   * Turning a finished call's transcript into an inquiry (one Gemini call
+   * each). A one-time call ticket already limits it to one per call.
    */
   inquiry: new Ratelimit({
     redis,

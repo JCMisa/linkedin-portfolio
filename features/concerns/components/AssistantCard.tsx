@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { BotIcon, MicIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  formatCallLimit,
+  VOICE_CALL_MAX_SECONDS,
+  VOICE_CALLS_PER_ACCOUNT,
+} from "@/features/contact/constants";
 
 const STEPS = [
   { title: "Sign in", text: "So John knows who to get back to." },
@@ -90,7 +95,9 @@ export function AssistantCard() {
           </Link>
         </Button>
         <p className="text-center text-xs text-muted-foreground">
-          Each account gets 3 calls.
+          {VOICE_CALLS_PER_ACCOUNT} calls per account, up to{" "}
+          {formatCallLimit(VOICE_CALL_MAX_SECONDS)} each. Need more? Send John a
+          message.
         </p>
       </div>
     </section>

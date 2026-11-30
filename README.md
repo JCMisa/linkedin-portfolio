@@ -98,8 +98,11 @@ CLOUDINARY_API_SECRET=
 # Optional, also read by the Cloudinary SDK: cloudinary://<key>:<secret>@<cloud>
 CLOUDINARY_URL=
 
-# Vapi: Dashboard > API Keys > Public key
-NEXT_PUBLIC_VAPI_API_KEY=
+# Vapi: Dashboard > API Keys > Private key, and Organization ID (a UUID,
+# under org settings). Server only: calls are created by /api/voice/call with
+# the 3-minute cap, so no Vapi key ships to the browser.
+VAPI_PRIVATE_API_KEY=
+VAPI_ORG_ID=
 
 # Upstash: console.upstash.com > Redis database (same region as the
 # functions and Neon) > REST API section (use the regular, not read-only, token)

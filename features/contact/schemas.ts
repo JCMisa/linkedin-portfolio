@@ -7,6 +7,8 @@ export const transcriptMessageSchema = z.object({
 
 /** POST /api/process-inquiry body. */
 export const processInquirySchema = z.object({
+  /** The call POST /api/voice/call created (checked against its ticket). */
+  callId: z.string().min(1).max(100),
   messages: z
     .array(transcriptMessageSchema)
     .min(1, "No conversation data found")
