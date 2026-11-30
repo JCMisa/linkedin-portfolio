@@ -1,5 +1,7 @@
 /** zod-free values, safe to import from client components. */
 
+import { CONCERN_TOPICS } from "@/features/concerns/constants";
+
 /** Days are counted in the owner's local time. */
 export const ADMIN_TIME_ZONE = "Asia/Manila";
 
@@ -34,7 +36,7 @@ export const ADMIN_SECTIONS = [
     icon: "feedback",
     ready: true,
   },
-  { href: "/admin/inbox", label: "Inbox", icon: "inbox", ready: false },
+  { href: "/admin/inbox", label: "Inbox", icon: "inbox", ready: true },
   { href: "/admin/users", label: "Users", icon: "users", ready: false },
 ] as const;
 export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
@@ -53,4 +55,64 @@ export function parseFeedbackTab(value: unknown): FeedbackTabStatus {
   return FEEDBACK_TABS.some((t) => t.status === v)
     ? (v as FeedbackTabStatus)
     : "pending";
+}
+
+/* Inbox: contact-form messages and voice-call inquiries in one list */
+
+export const INBOX_STATUS_TABS = [
+  { value: "all", label: "All" },
+  { value: "new", label: "New" },
+  { value: "in_progress", label: "In progress" },
+  { value: "resolved", label: "Resolved" },
+] as const;
+export type InboxStatusFilter = (typeof INBOX_STATUS_TABS)[number]["value"];
+
+/** Where an item came from, or a contact-form topic. */
+export const INBOX_TYPES = [
+  { value: "all", label: "Everything" },
+  { value: "form", label: "Contact form" },
+  { value: "voice", label: "Voice calls" },
+  ...CONCERN_TOPICS,
+] as const;
+export type InboxType = (typeof INBOX_TYPES)[number]["value"];
+
+export type InboxSource = "message" | "voice";
+export type InboxItemRef = { source: InboxSource; id: string };
+export type InboxParams = {
+  status: InboxStatusFilter;
+  type: InboxType;
+  item: InboxItemRef | null;
+};
+
+const ITEM_PATTERN =
+  /^(message|voice)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+/** `?status=&type=&item=` → safe values (unknown ones fall back). */
+export function parseInboxParams(
+  params: Record<string, string | string[] | undefined>,
+): InboxParams {
+  const first = (v: string | string[] | undefined) =>
+    Array.isArray(v) ? v[0] : v;
+  const status = first(params.status);
+  const type = first(params.type);
+  const match = first(params.item)?.match(ITEM_PATTERN);
+  return {
+    status: INBOX_STATUS_TABS.some((t) => t.value === status)
+      ? (status as InboxStatusFilter)
+      : "all",
+    type: INBOX_TYPES.some((t) => t.value === type)
+      ? (type as InboxType)
+      : "all",
+    item: match ? { source: match[1] as InboxSource, id: match[2] } : null,
+  };
+}
+
+/** URL for a filter/selection combination (defaults are left out). */
+export function inboxHref({ status, type, item }: Partial<InboxParams>) {
+  const query = new URLSearchParams();
+  if (status && status !== "all") query.set("status", status);
+  if (type && type !== "all") query.set("type", type);
+  if (item) query.set("item", `${item.source}-${item.id}`);
+  const qs = query.toString();
+  return qs ? `/admin/inbox?${qs}` : "/admin/inbox";
 }

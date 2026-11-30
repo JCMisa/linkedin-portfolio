@@ -63,3 +63,16 @@ export const updateConcernStatus = adminActionClient
     updateTag(CONCERNS_TAG);
     return row;
   });
+
+/** Owner only: permanently remove any message (spam clean-up). */
+export const deleteConcern = adminActionClient
+  .inputSchema(concernIdSchema)
+  .action(async ({ parsedInput: { id } }) => {
+    const [row] = await db
+      .delete(Concerns)
+      .where(eq(Concerns.id, id))
+      .returning({ id: Concerns.id });
+    if (!row) throw new ActionError("Message not found.");
+    updateTag(CONCERNS_TAG);
+    return row;
+  });

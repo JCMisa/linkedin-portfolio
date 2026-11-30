@@ -25,7 +25,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { StarRatingDisplay } from "@/features/feedback/components/StarRatingDisplay";
 import { topicLabel } from "@/features/concerns/constants";
 import { cn } from "@/lib/utils";
-import { ADMIN_RANGES, ADMIN_SECTIONS, type AdminRange } from "../constants";
+import { ADMIN_RANGES, inboxHref, type AdminRange } from "../constants";
 import type { ActivityItem, AdminOverview, PeriodCount } from "../queries";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -213,9 +213,6 @@ export function BarList({
 /* Needs attention                                                           */
 /* ------------------------------------------------------------------------ */
 
-const sectionReady = (href: string) =>
-  ADMIN_SECTIONS.find((s) => s.href === href)?.ready ?? false;
-
 export function NeedsAttention({ data }: { data: AdminOverview }) {
   const items = [
     {
@@ -228,19 +225,19 @@ export function NeedsAttention({ data }: { data: AdminOverview }) {
       icon: InboxIcon,
       label: "New messages",
       count: data.concernStatus.new,
-      href: "/admin/inbox",
+      href: inboxHref({ status: "new", type: "form" }),
     },
     {
       icon: BotIcon,
       label: "Voice calls to review",
       count: data.voice.unreviewed,
-      href: "/admin/inbox",
+      href: inboxHref({ status: "new", type: "voice" }),
     },
     {
       icon: LoaderIcon,
       label: "Messages in progress",
       count: data.concernStatus.in_progress,
-      href: "/admin/inbox",
+      href: inboxHref({ status: "in_progress", type: "form" }),
     },
   ];
   const clear = items.every((i) => i.count === 0);
@@ -288,16 +285,12 @@ export function NeedsAttention({ data }: { data: AdminOverview }) {
             );
             return (
               <li key={label}>
-                {sectionReady(href) ? (
-                  <Link
-                    href={href}
-                    className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-accent"
-                  >
-                    {row}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-3 py-2.5">{row}</div>
-                )}
+                <Link
+                  href={href}
+                  className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-accent"
+                >
+                  {row}
+                </Link>
               </li>
             );
           })}

@@ -472,15 +472,21 @@ function lastLocalDays(days: number) {
 /** Counts shown as badges in the admin sidebar. */
 export async function getAdminBadges() {
   await assertOwner();
-  const [row] = await db
-    .select({
-      pendingFeedback: countWhere(sql`${Feedback.status} = 'pending'`),
-    })
-    .from(Feedback);
-  return { "/admin/feedback": row?.pendingFeedback ?? 0 } as Record<
-    string,
-    number
-  >;
+  const [[feedback], [messages], [calls]] = await db.batch([
+    db
+      .select({ n: count() })
+      .from(Feedback)
+      .where(eq(Feedback.status, "pending")),
+    db.select({ n: count() }).from(Concerns).where(eq(Concerns.status, "new")),
+    db
+      .select({ n: count() })
+      .from(ContactInquiries)
+      .where(sql`coalesce(${ContactInquiries.isReviewed}, false) = false`),
+  ]);
+  return {
+    "/admin/feedback": feedback?.n ?? 0,
+    "/admin/inbox": (messages?.n ?? 0) + (calls?.n ?? 0),
+  } as Record<string, number>;
 }
 
 /**
