@@ -6,11 +6,13 @@ import ProfileBasicInfo from "./ProfileBasicInfo";
 import ProfileServices from "./ProfileServices";
 import ProfileSkills from "./ProfileSkills";
 import ProfileTestimonials from "./ProfileTestimonials";
+import FeedbackSection from "@/features/feedback/components/FeedbackSection";
 import {
   LatestProjectsSkeleton,
   ProfileAnalyticsSkeleton,
 } from "./ProfileSkeletons";
 import { getPersonalInfo } from "../queries";
+import { getResumes } from "@/features/resumes/queries";
 import {
   getCommentCount,
   getLatestProjects,
@@ -24,11 +26,16 @@ import { getUserCount } from "@/features/users/queries";
  * refresh of those reads never holds up the rest of the page.
  */
 const ProfileLeftInfo = async () => {
-  const personalInfo = await getPersonalInfo();
+  const [personalInfo, resumes] = await Promise.all([
+    getPersonalInfo(),
+    getResumes(),
+  ]);
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg py-5 lg:py-0">
-      {personalInfo && <ProfileBasicInfo personalInfo={personalInfo} />}
+      {personalInfo && (
+        <ProfileBasicInfo personalInfo={personalInfo} resumes={resumes} />
+      )}
       <Suspense fallback={<ProfileAnalyticsSkeleton />}>
         <LiveAnalytics />
       </Suspense>
@@ -41,6 +48,7 @@ const ProfileLeftInfo = async () => {
       </Suspense>
       <ProfileSkills />
       <ProfileTestimonials />
+      <FeedbackSection />
     </div>
   );
 };

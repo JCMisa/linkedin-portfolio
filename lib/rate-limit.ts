@@ -46,6 +46,24 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(10, "10 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /** Submitting/editing feedback. */
+  feedback: new Ratelimit({
+    redis,
+    prefix: "rl:feedback",
+    limiter: Ratelimit.slidingWindow(5, "1 h"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /**
+   * Resume view/download counting, keyed by action + resume + hashed IP: at
+   * most one counted event per visitor per resume per hour (opening the
+   * resume itself is never blocked).
+   */
+  resumeEvent: new Ratelimit({
+    redis,
+    prefix: "rl:resume",
+    limiter: Ratelimit.slidingWindow(1, "1 h"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
   /** Like/unlike toggles: stops scripted toggling, invisible to people. */
   like: new Ratelimit({
     redis,

@@ -15,6 +15,12 @@ assistant.
   and category filters that live in the URL, so filtered views are shareable
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
+- **Visitor feedback** with a star rating, published only after the owner
+  approves it; visitors can edit or delete their own
+- **Resumes** managed by the owner (uploaded PDF or link, one marked
+  default). Visitors view PDFs in an in-site viewer (EmbedPDF) and download
+  them; views and downloads are counted per resume, ignoring bots and repeat
+  clicks (the IP is only used as a short-lived hash)
 - **AI chatbot** (Gemini) that answers questions about John's work, rate
   limited per user
 - **Voice assistant** (Vapi) that takes an inquiry by voice, extracts the
@@ -143,7 +149,8 @@ is only a display label (e.g. "Admin" next to your name).
 ```
 app/                Routes only: pages, layouts, loading/error states, metadata,
                     API route handlers, sitemap/robots/manifest, OG images
-features/<domain>/  projects, certificates, profile, contact, chatbot, users
+features/<domain>/  projects, certificates, profile, contact, chatbot, users,
+                    feedback, resumes
   schemas.ts          zod schemas shared by server actions and forms
   queries.ts          server-only database reads
   actions.ts          server actions (mutations)

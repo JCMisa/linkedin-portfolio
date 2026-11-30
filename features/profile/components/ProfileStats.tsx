@@ -1,21 +1,33 @@
 import { LinkPreview } from "@/components/ui/link-preview";
 import { PersonalInfoType } from "@/db/schema";
+import { resumeViewHref } from "@/features/resumes/constants";
+import { getDefaultResume } from "@/features/resumes/queries";
 
-const ProfileStats = ({ personalInfo }: { personalInfo: PersonalInfoType }) => {
+const ProfileStats = async ({
+  personalInfo,
+}: {
+  personalInfo: PersonalInfoType;
+}) => {
+  const resume = await getDefaultResume();
   return (
     <div className="flex h-[76px] w-full flex-col items-center justify-center rounded-lg border bg-card p-5">
       <div className="flex w-full flex-col gap-3">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold">Resume Link</p>
-          <LinkPreview
-            url={
-              personalInfo.itResumeLink ||
-              "https://drive.google.com/file/d/1xYahrMC5zf9qmsRX7_zzENlS31eMue29/view?usp=drive_link"
-            }
-            className="text-xs font-semibold text-primary"
-          >
-            Resume
-          </LinkPreview>
+          {resume ? (
+            <a
+              href={resumeViewHref(resume.slug)}
+              {...(resume.source === "link" && {
+                target: "_blank",
+                rel: "noopener noreferrer",
+              })}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              {resume.title}
+            </a>
+          ) : (
+            <span className="text-xs text-muted-foreground">Coming soon</span>
+          )}
         </div>
 
         <div className="flex items-center justify-between">

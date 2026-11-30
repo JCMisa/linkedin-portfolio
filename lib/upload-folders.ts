@@ -6,5 +6,6 @@ export const UPLOAD_FOLDERS = [
   "jcm/testimonials",
   "jcm/profile",
   "jcm/cover",
+  "jcm/resumes", // PDFs only (see signUpload)
 ] as const;
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];

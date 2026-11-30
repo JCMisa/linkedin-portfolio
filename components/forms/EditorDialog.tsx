@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -27,13 +26,19 @@ interface EditorDialogProps {
   /** Disable submit, e.g. while an image is uploading. */
   submitDisabled?: boolean;
   submitLabel?: string;
+  /**
+   * Left side of the pinned footer, for actions that must always be
+   * reachable: "Add top voice", "Delete my feedback"…
+   */
+  footerStart?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
 /**
- * Shared shell for every create/edit dialog: header, scrollable form body and
- * a Cancel / Save footer with a pending state. Render it inside shadcn <Form>.
+ * Shared shell for every create/edit dialog, LinkedIn style: the header and
+ * the footer (Cancel / Save and `footerStart` actions) stay pinned while only
+ * the form body scrolls. Render it inside shadcn <Form>.
  */
 export function EditorDialog({
   open,
@@ -44,7 +49,8 @@ export function EditorDialog({
   onSubmit,
   isSubmitting = false,
   submitDisabled = false,
-  submitLabel = "Save changes",
+  submitLabel = "Save",
+  footerStart,
   className,
   children,
 }: EditorDialogProps) {
@@ -56,34 +62,47 @@ export function EditorDialog({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
         className={cn(
-          "no-scrollbar max-h-[90vh] overflow-y-auto sm:max-w-lg",
+          "flex max-h-[min(90dvh,48rem)] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-lg",
           className,
         )}
       >
-        <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
+        <form
+          onSubmit={onSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+          noValidate
+        >
+          <DialogHeader className="shrink-0 border-b px-6 pt-5 pr-12 pb-4 text-left">
+            <DialogTitle className="text-xl">{title}</DialogTitle>
             {description && (
               <DialogDescription>{description}</DialogDescription>
             )}
           </DialogHeader>
 
-          <div className="flex flex-col gap-4">{children}</div>
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 [&>*]:shrink-0">
+            {children}
+          </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting || submitDisabled}>
-              {isSubmitting && <Loader2Icon className="size-4 animate-spin" />}
-              {isSubmitting ? "Saving…" : submitLabel}
-            </Button>
-          </DialogFooter>
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-6 py-3">
+            {footerStart && (
+              <div className="flex flex-wrap items-center gap-2">
+                {footerStart}
+              </div>
+            )}
+            <div className="ml-auto flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => onOpenChange(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting || submitDisabled}>
+                {isSubmitting && <Loader2Icon className="animate-spin" />}
+                {isSubmitting ? "Saving…" : submitLabel}
+              </Button>
+            </div>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

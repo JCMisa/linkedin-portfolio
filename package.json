@@ -20,6 +20,7 @@
     "@ai-sdk/google": "^4.0.128",
     "@clerk/nextjs": "^7.4.1",
     "@clerk/ui": "^1.13.1",
+    "@embedpdf/react-pdf-viewer": "^2.15.1",
     "@hookform/resolvers": "^7.0.9",
     "@neondatabase/serverless": "^1.1.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",

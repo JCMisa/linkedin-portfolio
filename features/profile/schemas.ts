@@ -18,11 +18,6 @@ export const industryRoleSchema = z.object({
   industryRole: z.string().trim().min(1, "Role is required").max(150),
 });
 
-export const resumeSchema = z.object({
-  itResumeLink: link,
-  vaResumeLink: link,
-});
-
 export const contactInfoSchema = z.object({
   city: z.string().trim().max(100),
   province: z.string().trim().max(100),

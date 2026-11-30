@@ -60,7 +60,7 @@ export const updateThing = adminActionClient
 
   Tags live next to the queries (`PROJECTS_TAG`, `projectTag(id)`,
   `LIKES_TAG`, `COMMENTS_TAG`, `USERS_TAG`, `CERTIFICATES_TAG`,
-  `PERSONAL_INFO_TAG`). A read that joins users also tags `USERS_TAG`. The
+  `PERSONAL_INFO_TAG`, `FEEDBACK_TAG`, `RESUMES_TAG`). A read that joins users also tags `USERS_TAG`. The
   tags propagate to every prerendered page that used the read.
 
 - Invalidate with `updateTag(tag)` in server actions, or

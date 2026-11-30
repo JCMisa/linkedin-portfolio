@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { USERS_TAG } from "@/features/users/queries";
 import { COMMENTS_TAG, LIKES_TAG } from "@/features/projects/queries";
+import { FEEDBACK_TAG } from "@/features/feedback/queries";
 
 import { env } from "@/lib/env";
 export async function POST(req: Request) {
@@ -108,10 +109,11 @@ export async function POST(req: Request) {
 
         // Soft delete or hard delete - here we hard delete
         await db.delete(Users).where(eq(Users.userId, id as string));
-        // Their likes and comments are deleted with them (FK cascade)
+        // Their likes, comments and feedback are deleted with them (FK cascade)
         revalidateTag(USERS_TAG, "max");
         revalidateTag(LIKES_TAG, "max");
         revalidateTag(COMMENTS_TAG, "max");
+        revalidateTag(FEEDBACK_TAG, "max");
         console.log(`🗑️ User ${id} deleted from database`);
         break;
       }

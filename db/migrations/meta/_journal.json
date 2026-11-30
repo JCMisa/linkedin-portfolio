@@ -71,6 +71,27 @@
       "when": 1795679281906,
       "tag": "0009_inquiry_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796005082278,
+      "tag": "0010_feedback_and_resume_downloads",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796008045189,
+      "tag": "0011_resumes",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796008062674,
+      "tag": "0012_drop_legacy_resume_column",
+      "breakpoints": true
     }
   ]
 }
