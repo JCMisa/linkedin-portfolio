@@ -12,6 +12,7 @@ import {
   HomeIcon,
   LaptopMinimalIcon,
   MenuIcon,
+  LayoutDashboardIcon,
   PhoneIcon,
   UserIcon,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
+import { useCurrentUser } from "@/features/users/hooks";
 
 const menuItems = [
   {
@@ -145,6 +147,8 @@ function MainNavItems({ variant }: { variant: NavVariant }) {
 
 const Navbar = () => {
   const { user } = useUser();
+  // UI only: /admin checks the owner on the server and 404s for everyone else
+  const { isAdmin } = useCurrentUser();
 
   return (
     <header className="fixed top-0 z-50 flex h-[53px] w-full items-center border-b bg-card px-4 lg:pr-[24px] lg:pl-[80px]">
@@ -216,6 +220,15 @@ const Navbar = () => {
                     <PhoneIcon className="size-5" />
                     <span className="text-base">Contact Me</span>
                   </Link>
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      className="flex items-center gap-4 rounded-lg p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
+                    >
+                      <LayoutDashboardIcon className="size-5" />
+                      <span className="text-base">Admin</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             </SheetHeader>
@@ -261,6 +274,16 @@ const Navbar = () => {
           <PhoneIcon className={"size-5"} />
           <span className={"mt-1 text-[12px] leading-none"}>Contact Me</span>
         </Link>
+
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="flex h-[52px] w-[80px] flex-col items-center justify-center border-b text-primary"
+          >
+            <LayoutDashboardIcon className="size-5" />
+            <span className="mt-1 text-[12px] leading-none">Admin</span>
+          </Link>
+        )}
       </div>
     </header>
   );
