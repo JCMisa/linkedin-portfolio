@@ -28,7 +28,8 @@ assistant.
   limited per user
 - **Voice assistant** (Vapi) that takes an inquiry by voice and extracts the
   details with Gemini for the visitor to check. Calls are created on the
-  server (90-second cap, 3 per account; the owner can grant more)
+  server (90-second cap, 3 per account that the owner can top up, and 10 a
+  day across all visitors)
 - **Owner dashboard** (`/admin`): overview charts, feedback moderation, one
   inbox for messages and voice calls, members and comment clean-up
 - **Privacy:** a plain-language `/privacy` page; visitors can delete their

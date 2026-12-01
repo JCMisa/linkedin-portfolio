@@ -57,5 +57,6 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
   must stay true: update it whenever what is stored, who sees it, or which
   services receive it changes.
 - **Voice calls** are created only by `POST /api/voice/call` (credit spent
-  first, time limit set there). Never give the browser a Vapi key or let it
-  send an assistant config.
+  first, time limit set there, site-wide daily cap in
+  `features/contact/lib/daily-cap.ts`). Never give the browser a Vapi key or
+  let it send an assistant config.
