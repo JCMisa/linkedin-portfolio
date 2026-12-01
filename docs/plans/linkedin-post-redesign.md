@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phases 1–6 done (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phases 1–7 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -536,9 +536,24 @@ CSP has no console errors.
 
 ---
 
-## Phase 7: Post card layout and activity line ☐
+## Phase 7: Post card layout and activity line ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-01.
+
+- `getProjectsPage` returns `activity` (replaces `latestCommenter`, already
+  removed, so Phase 8 needn't). It's a correlated scalar subquery over a
+  UNION ALL, not a `LATERAL` join; same result, same pattern as the others.
+- New: `ActivityLine` (✕ is remembered in `sessionStorage`), `PostMenu`
+  (its "Copy link" counts as a share), `lib/post.ts` (verbs, hashtags,
+  link domain). `ClampedText` takes `as="div"` and a render function.
+- The link preview card shows the live demo, or GitHub when there's none.
+- Without an activity line, the owner's edit and delete buttons sit next to
+  the ⋯ menu. The "More projects" chevron is gone.
+- Blank lines in the description are dropped while the caption is clamped.
+- Checked signed out at 390, 768 and 1280, light and dark. The owner's
+  buttons still need a signed-in manual check.
 
 - **Activity line** at the top of the card, above a separator, like
   screenshot 11:

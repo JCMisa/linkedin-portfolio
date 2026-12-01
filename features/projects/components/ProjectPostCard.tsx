@@ -4,28 +4,17 @@ import { AdminOnly } from "@/features/users/components/AdminOnly";
 
 import { Separator } from "@/components/ui/separator";
 import {
-  ChevronRightIcon,
   EarthIcon,
-  EyeIcon,
+  ExternalLinkIcon,
   MessageSquareMoreIcon,
-  MoreHorizontalIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useProjectReaction } from "@/features/projects/hooks";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import dynamic from "next/dynamic";
 import { CommentSkeleton } from "@/components/shared/skeletons";
+import { useNow } from "@/hooks/use-now";
 import { timeAgo } from "@/lib/time";
 
 /** Comments load with their code the first time a post's comments open. */
@@ -33,7 +22,7 @@ const CommentsSection = dynamic(
   () => import("./CommentsSection").then((m) => m.CommentsSection),
   {
     loading: () => (
-      <div className="flex flex-col gap-4 px-2 pt-1 pb-3" aria-busy>
+      <div className="flex flex-col gap-4 pt-1 pb-3" aria-busy>
         <CommentSkeleton />
       </div>
     ),
@@ -43,6 +32,10 @@ import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
 import { PersonalInfoType } from "@/db/schema";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
+import { hashtag, linkDomain } from "../lib/post";
+import { ActivityLine, useDismissedActivity } from "./ActivityLine";
+import { ClampedText } from "./ClampedText";
+import { PostMenu } from "./PostMenu";
 import { ReactionButton } from "./ReactionButton";
 import { ReactionsStat } from "./Reactions";
 import { ShareMenu } from "./ShareMenu";
@@ -60,78 +53,44 @@ const ProjectPostCard = ({
   personalInfo: PersonalInfoType;
   isFirst?: boolean;
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
   const [showComments, setShowComments] = useState(false);
   /** Opened with the Comment button: put the cursor in the box. */
   const [focusComposer, setFocusComposer] = useState(false);
   const { summary, react } = useProjectReaction(project);
+  const [activityHidden, hideActivity] = useDismissedActivity(project.id);
+  const now = useNow();
 
   const titleId = `project-${project.id}-title`;
   const commentsId = `project-${project.id}-comments`;
+  const projectHref = `/projects/${project.id}`;
   const { commentsCount, sharesCount } = project;
+  const activity = activityHidden ? null : project.activity;
+  const techStacks = project.techStacks ?? [];
+  /** The link preview card shows the live demo, or else the code. */
+  const previewLink = project.liveLink || project.githubLink;
 
-  const externalLinks = [
-    { label: "GitHub", href: project.githubLink, primary: false },
-    { label: "Live demo", href: project.liveLink, primary: true },
-  ];
+  const adminActions = (
+    <AdminOnly>
+      <ProjectFormDialog project={project} />
+      <DeleteProject project={project} />
+    </AdminOnly>
+  );
 
   return (
     <article
       aria-labelledby={titleId}
-      className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
+      className="flex w-full flex-col gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
     >
-      {/* Header: latest commenter */}
-      <div className="flex w-full items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          {project.latestCommenter ? (
-            <>
-              <Image
-                src={project.latestCommenter.image || "/empty-img.webp"}
-                alt=""
-                width={24}
-                height={24}
-                className="size-6 shrink-0 rounded-full object-cover"
-              />
-              <p className="truncate text-xs">
-                <span className="font-semibold">
-                  {project.latestCommenter.name}
-                </span>{" "}
-                <span className="text-muted-foreground">commented on this</span>
-              </p>
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Be the first to comment
-            </p>
-          )}
-        </div>
+      {activity && (
+        <ActivityLine
+          activity={activity}
+          actions={adminActions}
+          onDismiss={hideActivity}
+        />
+      )}
 
-        <div className="flex shrink-0 items-center gap-2">
-          <AdminOnly>
-            <ProjectFormDialog project={project} />
-            <DeleteProject project={project} />
-          </AdminOnly>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link
-                href="/projects"
-                aria-label="More projects"
-                className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <ChevronRightIcon className="size-4" />
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>More projects</p>
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Author + title */}
-      <div className="flex w-full items-start justify-between gap-2 px-2">
+      {/* Author */}
+      <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
           <Image
             src={personalInfo.profileImg || "/empty-img.webp"}
@@ -141,112 +100,119 @@ const ProjectPostCard = ({
             className="size-12 flex-none rounded-full object-cover"
           />
           <div className="flex min-w-0 flex-col">
-            <h2
-              id={titleId}
-              className="line-clamp-2 text-sm font-semibold text-foreground capitalize"
+            <Link
+              href="/profile"
+              className="w-fit max-w-full truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
             >
-              <Link
-                href={`/projects/${project.id}`}
-                className="hover:text-primary hover:underline"
-              >
-                {project.title}
-              </Link>
-            </h2>
-            <p className="line-clamp-1 text-xs text-muted-foreground">
-              {project.techStacks && project.techStacks.length > 0
-                ? project.techStacks.join(" · ")
-                : "No tech stack listed"}
+              {personalInfo.name}
+            </Link>
+            <p className="truncate text-xs text-muted-foreground">
+              {personalInfo.industryRole}
             </p>
-            <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-              <time dateTime={new Date(project.createdAt).toISOString()}>
-                {timeAgo(project.createdAt, new Date())}
-              </time>
-              <span aria-hidden>·</span>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              {now && (
+                <>
+                  <time dateTime={new Date(project.createdAt).toISOString()}>
+                    {timeAgo(project.createdAt, now)}
+                  </time>
+                  <span aria-hidden>·</span>
+                </>
+              )}
               <EarthIcon className="size-3.5" />
               <span className="sr-only">Public</span>
             </p>
           </div>
         </div>
 
-        <Popover>
-          <PopoverTrigger
-            aria-label={`Links for ${project.title}`}
-            className="shrink-0 cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <MoreHorizontalIcon className="size-4" />
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="flex w-auto flex-col items-stretch gap-2 bg-card"
-          >
-            {externalLinks.map((link) =>
-              link.href ? (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    "min-w-32 rounded-full px-5 py-1 text-center text-xs font-semibold transition-colors",
-                    link.primary
-                      ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                      : "border border-input text-muted-foreground hover:bg-accent",
-                  )}
-                >
-                  {link.label}
-                </a>
-              ) : (
-                <span
-                  key={link.label}
-                  aria-disabled
-                  className="min-w-32 rounded-full border border-dashed px-5 py-1 text-center text-xs text-muted-foreground"
-                >
-                  No {link.label.toLowerCase()} link
-                </span>
-              ),
-            )}
-          </PopoverContent>
-        </Popover>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* The owner's buttons sit on the activity line when there is one */}
+          {!activity && adminActions}
+          <PostMenu project={project} />
+        </div>
       </div>
 
-      {/* Description */}
-      <div className="flex w-full flex-col gap-1 px-2">
-        <p
-          className={cn(
-            "text-sm whitespace-pre-wrap",
-            !isExpanded && "line-clamp-3",
+      {/* Caption */}
+      <div className="flex flex-col gap-1">
+        <ClampedText as="div" className="whitespace-normal">
+          {(expanded) => (
+            <>
+              <h2 id={titleId} className="font-semibold text-foreground">
+                <Link
+                  href={projectHref}
+                  className="hover:text-primary hover:underline"
+                >
+                  {project.title}
+                </Link>
+              </h2>
+              {project.description && (
+                <p className="whitespace-pre-wrap">
+                  {/* A blank line would spend one of the three on "…" */}
+                  {expanded
+                    ? project.description
+                    : project.description.replace(/\n\s*\n/g, "\n")}
+                </p>
+              )}
+            </>
           )}
-        >
-          {project.description || "No description provided."}
-        </p>
-        <button
-          type="button"
-          onClick={() => setIsExpanded(!isExpanded)}
-          aria-expanded={isExpanded}
-          className="w-fit cursor-pointer rounded-sm text-xs font-semibold text-muted-foreground hover:text-primary hover:underline"
-        >
-          {isExpanded ? "Show less" : "…more"}
-        </button>
+        </ClampedText>
+
+        {techStacks.length > 0 && (
+          <ul aria-label="Tech stack" className="flex flex-wrap gap-x-1.5">
+            {techStacks.map((tech) => (
+              <li key={tech} className="max-w-full">
+                <Link
+                  href={`/projects?q=${encodeURIComponent(tech)}`}
+                  prefetch={false}
+                  className="block truncate text-sm font-semibold text-primary hover:underline"
+                >
+                  {hashtag(tech)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {/* Project image */}
-      <Link href={`/projects/${project.id}`} className="w-full" tabIndex={-1}>
-        <Image
-          src={project.image || "/empty-img.webp"}
-          alt={`${project.title} preview`}
-          width={800}
-          height={600}
-          sizes="(max-width: 768px) 100vw, 640px"
-          // The first post's image is the page's largest paint: fetch it now
-          loading={isFirst ? "eager" : undefined}
-          fetchPriority={isFirst ? "high" : undefined}
-          className="h-auto w-full rounded-md border object-cover"
-        />
-      </Link>
+      {/* Image and link preview, edge to edge */}
+      <div className="-mx-3">
+        <Link href={projectHref} className="block bg-muted" tabIndex={-1}>
+          <Image
+            src={project.image || "/empty-img.webp"}
+            alt={`${project.title} preview`}
+            width={800}
+            height={600}
+            sizes="(max-width: 768px) 100vw, 640px"
+            // The first post's image is the page's largest paint: fetch it now
+            loading={isFirst ? "eager" : undefined}
+            fetchPriority={isFirst ? "high" : undefined}
+            className="h-auto w-full object-contain sm:max-h-150"
+          />
+        </Link>
+
+        {previewLink && (
+          <a
+            href={previewLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-3 bg-muted px-3 py-2 transition-colors hover:bg-accent focus-visible:-outline-offset-2"
+          >
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-xs text-muted-foreground">
+                {linkDomain(previewLink)}
+              </span>
+              <span className="truncate text-sm font-semibold text-foreground">
+                {project.title}
+              </span>
+            </span>
+            <ExternalLinkIcon className="size-4 shrink-0 text-muted-foreground" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
+      </div>
 
       {/* Stats: reactions on the left, comments and shares on the right */}
       {(summary.total > 0 || commentsCount > 0 || sharesCount > 0) && (
-        <div className="flex w-full items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <ReactionsStat projectId={project.id} summary={summary} />
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -274,7 +240,7 @@ const ProjectPostCard = ({
       <Separator />
 
       {/* Actions */}
-      <div className="flex w-full items-center gap-1 pb-1">
+      <div className="flex items-center gap-1 pb-1">
         <ReactionButton
           reaction={summary.myReaction}
           onReact={react}
@@ -296,20 +262,15 @@ const ProjectPostCard = ({
         </button>
 
         <ShareMenu project={project} className={actionClass} />
-
-        <Link href={`/projects/${project.id}`} className={actionClass}>
-          <EyeIcon className="size-5" />
-          View
-        </Link>
       </div>
 
       {showComments && (
-        <div id={commentsId} className="w-full">
+        <div id={commentsId}>
           <CommentsSection
             projectId={project.id}
             ownerHeadline={personalInfo.industryRole}
             autoFocus={focusComposer}
-            className="px-2 pt-1 pb-3"
+            className="pt-1 pb-3"
           />
         </div>
       )}

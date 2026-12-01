@@ -1,5 +1,6 @@
 import type { ProjectsType } from "@/db/schema";
 import type { ReactionType } from "./constants";
+import type { PostActivity } from "./lib/post";
 import type { ReactionCount } from "./lib/reactions";
 
 export interface OptimizedProject extends ProjectsType {
@@ -10,7 +11,8 @@ export interface OptimizedProject extends ProjectsType {
   myReaction: ReactionType | null;
   commentsCount: number;
   sharesCount: number;
-  latestCommenter: { name: string; image: string | null } | null;
+  /** The newest thing a visitor did on the post; null when nothing has. */
+  activity: PostActivity | null;
 }
 
 /** Who is reading comments; decides hidden text and "my reaction". */

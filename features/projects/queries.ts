@@ -33,6 +33,7 @@ import {
   toPage as toKeysetPage,
 } from "@/lib/keyset";
 import type { ReactionType } from "./constants";
+import type { PostActivity } from "./lib/post";
 import { TOP_REACTIONS, type ReactionCount } from "./lib/reactions";
 import type { ProjectsQuery } from "./schemas";
 import type {
@@ -497,7 +498,7 @@ export async function searchProjectsPage({
 /**
  * One page of the home feed with engagement data, in a single SQL query
  * (comment counts via a grouped subquery; reactions, shares, the viewer's
- * reaction and the latest commenter via correlated subqueries).
+ * reaction and the latest activity via correlated subqueries).
  */
 export async function getProjectsPage(
   { q, category, cursor, limit }: ProjectsQuery,
@@ -534,11 +535,30 @@ export async function getProjectsPage(
     where ${ProjectShares.projectId} = ${outerId}
   )`;
 
-  const latestCommenter = sql<{ name: string; image: string | null } | null>`(
-    select json_build_object('name', ${Users.name}, 'image', ${Users.image})
-    from ${Comments} inner join ${Users} on ${Comments.userId} = ${Users.id}
-    where ${Comments.projectId} = ${Projects.id} and ${Comments.hiddenAt} is null
-    order by ${Comments.createdAt} desc
+  // The newest reaction, comment, reply or signed-in share by a visitor: the
+  // owner's own aren't news, hidden comments don't show, and anonymous shares
+  // have no user to join.
+  const activity = sql<PostActivity | null>`(
+    select json_build_object(
+      'kind', e.kind, 'reaction', e.reaction,
+      'name', ${Users.name}, 'image', ${Users.image}
+    )
+    from (
+      select 'reaction' as kind, ${Likes.type} as reaction,
+        ${Likes.userId} as user_id, ${Likes.createdAt} as at
+      from ${Likes} where ${Likes.projectId} = ${outerId}
+      union all
+      select case when ${Comments.parentId} is null then 'comment' else 'reply' end,
+        null, ${Comments.userId}, ${Comments.createdAt}
+      from ${Comments}
+      where ${Comments.projectId} = ${outerId} and ${Comments.hiddenAt} is null
+      union all
+      select 'share', null, ${ProjectShares.userId}, ${ProjectShares.createdAt}
+      from ${ProjectShares} where ${ProjectShares.projectId} = ${outerId}
+    ) e
+    inner join ${Users} on ${Users.id} = e.user_id
+    where ${Users.userId} <> ${env.OWNER_CLERK_USER_ID}
+    order by e.at desc
     limit 1
   )`;
 
@@ -552,7 +572,7 @@ export async function getProjectsPage(
       myReaction,
       commentsCount: commentsSub.n,
       sharesCount,
-      latestCommenter,
+      activity,
     })
     .from(Projects)
     .leftJoin(commentsSub, eq(Projects.id, commentsSub.projectId))
@@ -569,7 +589,7 @@ export async function getProjectsPage(
       myReaction: row.myReaction ?? null,
       commentsCount: Number(row.commentsCount ?? 0),
       sharesCount: Number(row.sharesCount),
-      latestCommenter: row.latestCommenter ?? null,
+      activity: row.activity ?? null,
     })),
   };
 }

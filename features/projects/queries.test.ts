@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { Comments } from "@/db/schema";
+import { Comments, Likes, ProjectShares, Users } from "@/db/schema";
+import { env } from "@/lib/env";
 import { closePool, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
 import {
@@ -80,7 +82,7 @@ describe("hidden comments", () => {
       }
     }));
 
-  it("leave the totals for non-owners, and the feed's latest commenter", () =>
+  it("leave the totals for non-owners, and the feed's activity line", () =>
     withRollback(async (tx) => {
       const { run, project, c1, r2, viewers } = await thread(tx);
       await updateCommentHidden({ commentId: c1.id, hidden: true });
@@ -96,8 +98,87 @@ describe("hidden comments", () => {
         )!;
       const publicPost = await feed(null);
       expect(publicPost.commentsCount).toBe(1);
-      expect(publicPost.latestCommenter?.name).toBe("Test bob");
+      // Bob's reply is the newest comment still showing
+      expect(publicPost.activity).toMatchObject({
+        kind: "reply",
+        name: "Test bob",
+      });
       expect((await feed(viewers.owner)).commentsCount).toBe(3);
+    }));
+});
+
+describe("feed activity", () => {
+  it("is the newest event by a visitor: not the owner's, not anonymous", () =>
+    withRollback(async (tx) => {
+      const { run, project, users } = await seed(tx);
+      // The site owner is recognised by their Clerk id
+      const ownerRow = eq(Users.userId, env.OWNER_CLERK_USER_ID);
+      await tx
+        .insert(Users)
+        .values({
+          userId: env.OWNER_CLERK_USER_ID,
+          name: "Test site owner",
+          email: `${run}-site-owner@example.invalid`,
+        })
+        .onConflictDoNothing();
+      const [owner] = await tx.select().from(Users).where(ownerRow);
+
+      const activity = async () =>
+        (await getProjectsPage({ q: run, limit: 5 }, null)).items.find(
+          (p) => p.id === project.id,
+        )!.activity;
+      const at = (seconds: number) => new Date(Date.now() + seconds * 1000);
+      const projectId = project.id;
+
+      expect(await activity()).toBeNull();
+
+      await tx.insert(Likes).values({
+        projectId,
+        userId: users.alice.id,
+        type: "celebrate",
+        createdAt: at(1),
+      });
+      expect(await activity()).toEqual({
+        kind: "reaction",
+        reaction: "celebrate",
+        name: "Test alice",
+        image: null,
+      });
+
+      // Newer, but from the owner or nobody in particular
+      await tx.insert(Comments).values({
+        projectId,
+        userId: owner.id,
+        content: "x",
+        createdAt: at(2),
+      });
+      await tx
+        .insert(ProjectShares)
+        .values({ projectId, channel: "copy", createdAt: at(3) });
+      expect(await activity()).toMatchObject({ name: "Test alice" });
+
+      await tx.insert(ProjectShares).values({
+        projectId,
+        userId: users.bob.id,
+        channel: "copy",
+        createdAt: at(4),
+      });
+      expect(await activity()).toMatchObject({
+        kind: "share",
+        reaction: null,
+        name: "Test bob",
+      });
+
+      await tx.insert(Comments).values({
+        projectId,
+        userId: users.alice.id,
+        content: "newest",
+        createdAt: at(5),
+      });
+      expect(await activity()).toMatchObject({
+        kind: "comment",
+        name: "Test alice",
+      });
     }));
 });
 

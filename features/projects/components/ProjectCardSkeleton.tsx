@@ -1,45 +1,43 @@
+/**
+ * A feed post while it loads. No activity line: not every post has one.
+ */
 const ProjectCardSkeleton = () => {
   return (
-    <div className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-lg bg-card px-3 py-2">
-      {/* header skeleton */}
-      <div className="flex w-full items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="h-6 w-6 animate-pulse rounded-full bg-accent" />
-          <div className="h-2 w-32 animate-pulse rounded-md bg-accent" />
-        </div>
-        <div className="h-4 w-4 animate-pulse rounded-md bg-accent" />
-      </div>
-
-      <div className="h-px w-full animate-pulse bg-accent" />
-
-      {/* content header skeleton */}
-      <div className="flex w-full items-center justify-between gap-2">
-        <div className="flex w-full items-center gap-2">
-          <div className="h-12 w-12 animate-pulse rounded-full bg-accent" />
-          <div className="flex w-[80%] flex-col gap-2">
-            <div className="h-4 w-32 animate-pulse rounded-md bg-accent" />
-            <div className="h-2 w-48 animate-pulse rounded-md bg-accent" />
-            <div className="mt-1 h-2 w-24 animate-pulse rounded-md bg-accent" />
+    <div className="flex w-full flex-col gap-3 overflow-hidden rounded-lg bg-card px-3 py-2">
+      {/* author */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <div className="size-12 flex-none animate-pulse rounded-full bg-accent" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
+            <div className="h-3 w-32 animate-pulse rounded-md bg-accent" />
+            <div className="h-2 w-48 max-w-full animate-pulse rounded-md bg-accent" />
+            <div className="h-2 w-12 animate-pulse rounded-md bg-accent" />
           </div>
         </div>
-        <div className="h-4 w-4 animate-pulse rounded-md bg-accent" />
+        <div className="size-5 animate-pulse rounded-md bg-accent" />
       </div>
 
-      {/* content caption skeleton */}
-      <div className="w-[90%] space-y-2">
-        <div className="h-2 w-full animate-pulse rounded-md bg-accent" />
+      {/* caption: title, description, hashtags */}
+      <div className="space-y-2">
+        <div className="h-3 w-1/2 animate-pulse rounded-md bg-accent" />
         <div className="h-2 w-full animate-pulse rounded-md bg-accent" />
         <div className="h-2 w-3/4 animate-pulse rounded-md bg-accent" />
-        <div className="h-2 w-16 animate-pulse rounded-md bg-accent" />
+        <div className="h-2 w-40 animate-pulse rounded-md bg-accent" />
       </div>
 
-      {/* image skeleton */}
-      <div className="h-75 w-full animate-pulse rounded-md bg-accent" />
+      {/* image and link preview, edge to edge */}
+      <div className="-mx-3">
+        <div className="h-75 animate-pulse bg-accent" />
+        <div className="space-y-2 bg-muted px-3 py-3">
+          <div className="h-2 w-24 animate-pulse rounded-md bg-accent" />
+          <div className="h-3 w-40 animate-pulse rounded-md bg-accent" />
+        </div>
+      </div>
 
-      {/* stats skeleton */}
-      <div className="flex w-full items-center justify-between">
+      {/* stats */}
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="h-4 w-4 animate-pulse rounded-full bg-accent" />
+          <div className="size-4 animate-pulse rounded-full bg-accent" />
           <div className="h-2 w-8 animate-pulse rounded-md bg-accent" />
         </div>
         <div className="h-2 w-16 animate-pulse rounded-md bg-accent" />
@@ -47,12 +45,12 @@ const ProjectCardSkeleton = () => {
 
       <div className="h-px w-full animate-pulse bg-accent" />
 
-      {/* actions skeleton */}
-      <div className="flex w-full items-center justify-between px-10">
-        {[1, 2, 3, 4].map((item) => (
+      {/* actions: react, comment, share */}
+      <div className="flex items-center justify-around pb-3">
+        {[1, 2, 3].map((item) => (
           <div
             key={item}
-            className="h-5 w-5 animate-pulse rounded-md bg-accent"
+            className="size-5 animate-pulse rounded-md bg-accent"
           />
         ))}
       </div>

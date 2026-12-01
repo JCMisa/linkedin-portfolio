@@ -10,11 +10,15 @@ import { cn } from "@/lib/utils";
 export function ClampedText({
   children,
   className,
+  as: Tag = "p",
 }: {
-  children: ReactNode;
+  /** A function can render the collapsed text more compactly. */
+  children: ReactNode | ((expanded: boolean) => ReactNode);
   className?: string;
+  /** "div" when the children are blocks (a heading and a paragraph). */
+  as?: "p" | "div";
 }) {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLParagraphElement & HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [cut, setCut] = useState(false);
 
@@ -30,7 +34,7 @@ export function ClampedText({
 
   return (
     <div className="relative">
-      <p
+      <Tag
         ref={ref}
         className={cn(
           "text-sm break-words whitespace-pre-wrap",
@@ -38,8 +42,8 @@ export function ClampedText({
           className,
         )}
       >
-        {children}
-      </p>
+        {typeof children === "function" ? children(expanded) : children}
+      </Tag>
       {cut && !expanded && (
         <button
           type="button"
