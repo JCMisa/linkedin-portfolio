@@ -176,8 +176,10 @@ const Navbar = () => {
   const { isAdmin } = useCurrentUser();
 
   return (
-    <header className="fixed top-0 z-50 h-13.25 w-full border-b bg-card px-4 md:px-10 lg:px-16">
-      <div className="mx-auto flex h-full max-w-7xl items-center gap-2">
+    <header className="fixed top-0 z-50 h-13.25 w-full border-b bg-card px-4 md:px-6">
+      {/* Desktop: three columns like LinkedIn, so the page links sit in the
+          exact center whatever the side groups hold */}
+      <div className="mx-auto flex h-full max-w-screen-2xl items-center gap-2 md:grid md:grid-cols-[1fr_auto_1fr]">
         {/* Left: logo + search (fills the row on phones) */}
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Link
@@ -190,9 +192,13 @@ const Navbar = () => {
           <SearchDialog className="w-full md:w-48 lg:w-60 xl:w-70" />
         </div>
 
-        {/* Desktop: LinkedIn icon row */}
-        <nav aria-label="Main" className="hidden items-center md:flex">
+        {/* Center: page links */}
+        <nav aria-label="Main" className="hidden h-full items-center md:flex">
           <MainNavItems variant="desktop" />
+        </nav>
+
+        {/* Right: theme, account | about, contact (admin) */}
+        <div className="hidden h-full items-center justify-end md:flex">
           <ModeToggle variant="nav" />
           {user ? (
             <MeItem />
@@ -201,19 +207,17 @@ const Navbar = () => {
               <Link href="/sign-in">Sign in</Link>
             </Button>
           )}
-        </nav>
-
-        <div
-          aria-hidden
-          className="hidden h-full w-px shrink-0 bg-border lg:block"
-        />
-
-        <nav aria-label="More" className="hidden items-center lg:flex">
-          {secondaryItems.map((item) => (
-            <DesktopNavLink key={item.path} item={item} />
-          ))}
-          {isAdmin && <DesktopNavLink item={adminItem} />}
-        </nav>
+          <div
+            aria-hidden
+            className="mx-1 hidden h-full w-px shrink-0 bg-border lg:block"
+          />
+          <nav aria-label="More" className="hidden items-center lg:flex">
+            {secondaryItems.map((item) => (
+              <DesktopNavLink key={item.path} item={item} />
+            ))}
+            {isAdmin && <DesktopNavLink item={adminItem} />}
+          </nav>
+        </div>
 
         {/* Phones: theme, account and the menu sheet */}
         <div className="flex shrink-0 items-center gap-1 md:hidden">

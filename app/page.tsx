@@ -24,7 +24,7 @@ export default async function Home() {
   return (
     <main
       id="main-content"
-      className="relative px-6 py-14 md:px-10 lg:px-16 lg:py-18"
+      className="relative px-6 py-14 md:px-10 lg:px-6 lg:py-18 xl:px-16"
     >
       <JsonLd data={personJsonLd()} />
       <h1 className="sr-only">John Carlo Misa: projects feed</h1>
@@ -36,8 +36,8 @@ export default async function Home() {
           <ProfileSection personalInfo={personalInfo as PersonalInfoType} />
         </aside>
 
-        <div className="flex flex-col gap-6 py-5 lg:flex-row lg:py-0 lg:pl-66.25">
-          <div className="w-full rounded-lg lg:max-w-160">
+        <div className="flex flex-col gap-6 py-5 lg:flex-row lg:gap-4 lg:py-0 lg:pl-64 xl:gap-6 xl:pl-66.25">
+          <div className="w-full min-w-0 rounded-lg lg:max-w-160">
             <Suspense fallback={<FeedSkeleton />}>
               <HomeFeed personalInfo={personalInfo as PersonalInfoType} />
             </Suspense>
@@ -45,7 +45,7 @@ export default async function Home() {
 
           <aside
             aria-label="Activity and certificates"
-            className="flex w-full flex-col gap-2 rounded-lg lg:w-[320px]"
+            className="flex w-full shrink-0 flex-col gap-2 rounded-lg lg:w-70 xl:w-80"
           >
             <ProfessionalActivities
               personalInfo={personalInfo as PersonalInfoType}
