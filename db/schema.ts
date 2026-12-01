@@ -1,5 +1,6 @@
-import { InferSelectModel, sql } from "drizzle-orm";
+import { InferSelectModel, sql, type SQL } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -12,6 +13,18 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+// Relative import: drizzle-kit doesn't resolve the "@/" alias.
+import {
+  REACTION_TYPES,
+  SHARE_CHANNELS,
+  type ReactionType,
+  type ShareChannel,
+} from "../features/projects/constants";
+
+/** `col in ('a', 'b', …)` for a CHECK constraint over a constant list. */
+function inList(column: AnyPgColumn, values: readonly string[]): SQL {
+  return sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(", "))})`;
+}
 
 export type SkillsType = {
   id: string;
@@ -84,46 +97,168 @@ export const Projects = pgTable("projects", {
 });
 export type ProjectsType = InferSelectModel<typeof Projects>;
 
-export const Likes = pgTable("likes", {
-  id: uuid().defaultRandom().primaryKey(),
-  // who created the like
-  userId: integer("userId")
-    .notNull()
-    .references(() => Users.id, { onDelete: "cascade" }),
-  // what project did the user liked
-  projectId: uuid("projectId")
-    .notNull()
-    .references(() => Projects.id, { onDelete: "cascade" }),
+/**
+ * Post reactions. The table keeps its old name; code and UI call them
+ * reactions. One per user per project: changing it updates `type`.
+ */
+export const Likes = pgTable(
+  "likes",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    // who reacted
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    // which project they reacted to
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    type: varchar("type", { length: 16 })
+      .$type<ReactionType>()
+      .default("like")
+      .notNull(),
 
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("likes_user_project_idx").on(table.userId, table.projectId),
+    index("likes_project_type_idx").on(table.projectId, table.type),
+    check("likes_type_valid", inList(table.type, REACTION_TYPES)),
+  ],
+);
 export type LikesType = InferSelectModel<typeof Likes>;
 
-export const Comments = pgTable("comments", {
-  id: uuid().defaultRandom().primaryKey(),
-  content: text("content").notNull(),
-  // who wrote the comment
-  userId: integer("userId")
-    .notNull()
-    .references(() => Users.id, { onDelete: "cascade" }),
-  // which project the comment belongs to
-  projectId: uuid("projectId")
-    .notNull()
-    .references(() => Projects.id, { onDelete: "cascade" }),
+/**
+ * Comments and their replies. Replies are one level deep: `parentId` always
+ * points at a top-level comment of the same project (the actions enforce
+ * that). A comment has text, one attachment (image or GIF), or both.
+ */
+export const Comments = pgTable(
+  "comments",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    // '' when the comment is only an image or a GIF
+    content: text("content").notNull(),
+    // who wrote the comment
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    // which project the comment belongs to
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    // the top-level comment this replies to (null = top level)
+    parentId: uuid("parentId").references((): AnyPgColumn => Comments.id, {
+      onDelete: "cascade",
+    }),
 
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+    // Cloudinary image in the comments/ folder
+    imageUrl: text("imageUrl"),
+    imagePublicId: text("imagePublicId"),
+    // GIPHY GIF (media*.giphy.com URL, never re-hosted)
+    gifUrl: text("gifUrl"),
+    gifId: varchar("gifId", { length: 64 }),
+
+    editedAt: timestamp("edited_at"),
+    // set by the owner; the text is withheld from everyone else
+    hiddenAt: timestamp("hidden_at"),
+
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    // top-level list (parentId is null) and per-project counts
+    index("comments_project_parent_created_idx").on(
+      table.projectId,
+      table.parentId,
+      table.createdAt,
+    ),
+    // replies of one comment, oldest first
+    index("comments_parent_created_idx").on(table.parentId, table.createdAt),
+    check(
+      "comments_not_empty",
+      sql`${table.content} <> '' or ${table.imageUrl} is not null or ${table.gifUrl} is not null`,
+    ),
+    check(
+      "comments_one_attachment",
+      sql`${table.imageUrl} is null or ${table.gifUrl} is null`,
+    ),
+    check(
+      "comments_image_pair",
+      sql`(${table.imageUrl} is null) = (${table.imagePublicId} is null)`,
+    ),
+    check(
+      "comments_gif_pair",
+      sql`(${table.gifUrl} is null) = (${table.gifId} is null)`,
+    ),
+  ],
+);
 export type CommentsType = InferSelectModel<typeof Comments>;
+
+/** Reactions on comments and replies. One per user per comment. */
+export const CommentReactions = pgTable(
+  "comment_reactions",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    commentId: uuid("commentId")
+      .notNull()
+      .references(() => Comments.id, { onDelete: "cascade" }),
+    type: varchar("type", { length: 16 }).$type<ReactionType>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("comment_reactions_user_comment_idx").on(
+      table.userId,
+      table.commentId,
+    ),
+    index("comment_reactions_comment_type_idx").on(table.commentId, table.type),
+    check("comment_reactions_type_valid", inList(table.type, REACTION_TYPES)),
+  ],
+);
+export type CommentReactionType = InferSelectModel<typeof CommentReactions>;
+
+/**
+ * One row per share of a project. userId is set when a signed-in visitor
+ * shares; anonymous shares count toward totals but never show in the
+ * activity line.
+ */
+export const ProjectShares = pgTable(
+  "project_shares",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "cascade",
+    }),
+    channel: varchar("channel", { length: 16 }).$type<ShareChannel>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("project_shares_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    check(
+      "project_shares_channel_valid",
+      inList(table.channel, SHARE_CHANNELS),
+    ),
+  ],
+);
+export type ProjectShareType = InferSelectModel<typeof ProjectShares>;
 
 export const Certificates = pgTable("certificates", {
   id: uuid().defaultRandom().primaryKey(),

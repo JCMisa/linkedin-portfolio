@@ -28,8 +28,9 @@ node .claude/skills/verify/scripts/first-load-js.mjs . http://localhost:3123 / /
 ```
 
 The script sums the gzip size of every JS file a route's HTML loads.
-Reference numbers (end of Phase 8): `/` ≈ 317 KB, `/projects` ≈ 319 KB,
-`/profile` ≈ 321 KB, `/certificates` ≈ 308 KB, `/contact` ≈ 349 KB.
+Reference numbers (2026-12-01, after the post-redesign Phase 1): `/` ≈ 322 KB,
+`/projects` ≈ 319 KB, `/profile` ≈ 326 KB, `/certificates` ≈ 309 KB,
+`/contact` ≈ 357 KB.
 
 A jump of more than ~5 KB on a route needs an explanation. Common causes:
 

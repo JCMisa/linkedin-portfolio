@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **not started** (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phase 1 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -129,9 +129,18 @@ timestamps`) has **no parent (replies), no edit/hide flags and no
 
 ---
 
-## Phase 1: Data model and migration ☐
+## Phase 1: Data model and migration ☑
 
 **Model: Opus · thinking: high** (schema choices are hard to undo)
+
+Notes: done 2026-12-01 as migration `0015_post_reactions_threads_shares`.
+Beyond the list below, the schema also has CHECK constraints: reaction types
+and share channels (built from `constants.ts`, so a new type needs a
+migration), at most one attachment per comment (image **or** GIF), and
+url/id pairs both set or both null. The "not empty" check is `NOT VALID`, so
+old rows aren't checked but new ones are. Timestamp columns are
+`edited_at`/`hidden_at`. Until Phase 2, `toggleProjectLike` can hit the new
+unique index on a double-click race (an error, not a duplicate).
 
 Use the `db-change` skill.
 
