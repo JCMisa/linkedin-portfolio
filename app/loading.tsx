@@ -23,7 +23,7 @@ export default function HomeLoading() {
 
           <SidebarSkeleton
             top={<SidebarListSkeleton rows={2} />}
-            className="shrink-0 lg:w-70 xl:w-80"
+            className="hidden shrink-0 lg:flex lg:w-70 xl:w-80"
           />
         </div>
       </div>

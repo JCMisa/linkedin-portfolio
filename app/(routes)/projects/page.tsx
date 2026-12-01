@@ -37,10 +37,11 @@ const ProjectsPage = async () => {
           <ProjectsList personalInfo={personalInfo as PersonalInfoType} />
         </Suspense>
 
-        {/* profile and latest certificates and footer - fixed */}
+        {/* profile, latest certificates and footer. Desktop only: on phones
+            the list stands alone (like LinkedIn); see the ☰ menu */}
         <aside
           aria-label="Sidebar"
-          className="flex w-full flex-col gap-2 rounded-lg lg:w-[320px]"
+          className="hidden w-full flex-col gap-2 rounded-lg lg:flex lg:w-[320px]"
         >
           <ProfileCard personalInfo={personalInfo as PersonalInfoType} />
 

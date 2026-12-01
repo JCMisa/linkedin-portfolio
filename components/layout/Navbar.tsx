@@ -13,6 +13,7 @@ import {
   LayoutDashboardIcon,
   MenuIcon,
   PhoneIcon,
+  ShieldCheckIcon,
   UserIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -51,6 +52,13 @@ const menuItems: NavLink[] = [
 const secondaryItems: NavLink[] = [
   { title: "About me", icon: UserIcon, path: "/profile" },
   { title: "Contact me", icon: PhoneIcon, path: "/contact" },
+];
+/**
+ * Footer links phones can't reach otherwise: the side panels with the footer
+ * are desktop-only, so the ☰ menu carries them.
+ */
+const footerItems: NavLink[] = [
+  { title: "Privacy", icon: ShieldCheckIcon, path: "/privacy" },
 ];
 const adminItem: NavLink = {
   title: "Admin",
@@ -170,6 +178,46 @@ function MeItem() {
   );
 }
 
+/** The ☰ menu (phones and tablets): every page, plus the footer links. */
+function MenuSheet({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Open menu">
+          <MenuIcon className="size-6" aria-hidden />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-75 bg-card sm:w-100">
+        <SheetHeader className="space-y-4">
+          <SheetTitle className="flex items-center gap-2 text-left text-lg font-bold">
+            <Logo className="size-7" />
+            Explore my portfolio
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Navigate through pages and view more about me.
+          </SheetDescription>
+          <nav aria-label="Mobile" className="space-y-2">
+            <MainNavItems variant="mobile" />
+          </nav>
+          <Separator />
+          <nav aria-label="More pages" className="space-y-2">
+            {secondaryItems.map((item) => (
+              <MobileNavLink key={item.path} item={item} />
+            ))}
+            {isAdmin && <MobileNavLink item={adminItem} />}
+          </nav>
+          <Separator />
+          <nav aria-label="Site" className="space-y-2">
+            {footerItems.map((item) => (
+              <MobileNavLink key={item.path} item={item} />
+            ))}
+          </nav>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 const Navbar = () => {
   const { user } = useUser();
   // UI only: /admin checks the owner on the server and 404s for everyone else
@@ -217,6 +265,10 @@ const Navbar = () => {
             ))}
             {isAdmin && <DesktopNavLink item={adminItem} />}
           </nav>
+          {/* Tablets: About, Contact and Privacy have no room up here */}
+          <div className="ml-1 lg:hidden">
+            <MenuSheet isAdmin={isAdmin} />
+          </div>
         </div>
 
         {/* Phones: theme, account and the menu sheet */}
@@ -231,34 +283,7 @@ const Navbar = () => {
               <Link href="/sign-in">Sign in</Link>
             </Button>
           )}
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open menu">
-                <MenuIcon className="size-6" aria-hidden />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-75 bg-card sm:w-100">
-              <SheetHeader className="space-y-4">
-                <SheetTitle className="flex items-center gap-2 text-left text-lg font-bold">
-                  <Logo className="size-7" />
-                  Explore my portfolio
-                </SheetTitle>
-                <SheetDescription className="sr-only">
-                  Navigate through pages and view more about me.
-                </SheetDescription>
-                <nav aria-label="Mobile" className="space-y-2">
-                  <MainNavItems variant="mobile" />
-                </nav>
-                <Separator />
-                <nav aria-label="More pages" className="space-y-2">
-                  {secondaryItems.map((item) => (
-                    <MobileNavLink key={item.path} item={item} />
-                  ))}
-                  {isAdmin && <MobileNavLink item={adminItem} />}
-                </nav>
-              </SheetHeader>
-            </SheetContent>
-          </Sheet>
+          <MenuSheet isAdmin={isAdmin} />
         </div>
       </div>
     </header>

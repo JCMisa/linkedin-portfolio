@@ -55,6 +55,11 @@ theme-color>` in `lib/seo.ts`), which mirror the tokens with a comment.
 ## Responsive
 
 - Check 390px, 768px and 1280px. No horizontal page scroll.
+- Side panels (profile, activity, certificates preview, footer) are
+  desktop-only (`hidden lg:flex`): below 1024px a list stands alone, like
+  LinkedIn, because infinite scroll would push anything after it out of
+  reach. Their links live in the ☰ menu (`MenuSheet` in `Navbar.tsx`, shown
+  below lg), including Privacy; add new footer-only links there too.
 - Long text: `line-clamp-*` / `truncate` + `min-w-0` on the flex child.
 - Don't hide a control's label on mobile unless it keeps an `aria-label`.
 

@@ -43,9 +43,11 @@ export default async function Home() {
             </Suspense>
           </div>
 
+          {/* Desktop only: on phones the feed stands alone (like LinkedIn),
+              these pages are in the navbar and Privacy is in the ☰ menu */}
           <aside
             aria-label="Activity and certificates"
-            className="flex w-full shrink-0 flex-col gap-2 rounded-lg lg:w-70 xl:w-80"
+            className="hidden w-full shrink-0 flex-col gap-2 rounded-lg lg:flex lg:w-70 xl:w-80"
           >
             <ProfessionalActivities
               personalInfo={personalInfo as PersonalInfoType}

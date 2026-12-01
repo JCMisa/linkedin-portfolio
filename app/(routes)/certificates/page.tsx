@@ -40,7 +40,9 @@ const CertificatesPage = async () => {
         >
           <ProfileCard personalInfo={personalInfo as PersonalInfoType} />
 
-          <div className="sticky top-18.25">
+          {/* Desktop only: on phones this would repeat the grid below, and
+              the footer links are in the ☰ menu */}
+          <div className="sticky top-18.25 hidden lg:block">
             <CertificatesPreview />
             <div className="mt-4">
               <Footer />

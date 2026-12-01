@@ -140,16 +140,21 @@ export function FooterSkeleton() {
 export function SidebarSkeleton({
   top = <ProfileCardSkeleton />,
   className,
+  restClassName,
 }: {
   top?: ReactNode;
   className?: string;
+  /** For the list and footer below `top` (e.g. "hidden lg:flex"). */
+  restClassName?: string;
 }) {
   return (
     <div className={cn("flex w-full flex-col gap-2 lg:w-[320px]", className)}>
       {top}
-      <SidebarListSkeleton />
-      <div className="mt-2">
-        <FooterSkeleton />
+      <div className={cn("flex flex-col gap-2", restClassName)}>
+        <SidebarListSkeleton />
+        <div className="mt-2">
+          <FooterSkeleton />
+        </div>
       </div>
     </div>
   );

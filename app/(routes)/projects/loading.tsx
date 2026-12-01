@@ -7,7 +7,7 @@ export default function ProjectsLoading() {
     <PageSkeleton>
       <div className="relative mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
         <ProjectsGridSkeleton />
-        <SidebarSkeleton />
+        <SidebarSkeleton className="hidden lg:flex" />
       </div>
     </PageSkeleton>
   );
