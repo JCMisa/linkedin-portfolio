@@ -159,3 +159,22 @@ export function SidebarSkeleton({
     </div>
   );
 }
+
+/** One comment while comments load: avatar, name lines, text, footer. */
+export function CommentSkeleton() {
+  return (
+    <div className="flex gap-2" aria-hidden>
+      <Skeleton className="size-10 shrink-0 rounded-full" />
+      <div className="flex flex-1 flex-col gap-2 pt-0.5">
+        <Skeleton className="h-3.5 w-32" />
+        <Skeleton className="h-3 w-48" />
+        <div className="mt-1 flex flex-col gap-1.5">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-11/12" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+        <Skeleton className="mt-1 h-3 w-24" />
+      </div>
+    </div>
+  );
+}

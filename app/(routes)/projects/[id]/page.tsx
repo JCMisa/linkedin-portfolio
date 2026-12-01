@@ -13,7 +13,8 @@ import {
   MessageSquare,
   ArrowLeft,
 } from "lucide-react";
-import CreateComment from "@/features/projects/components/CreateComment";
+import { CommentsSection } from "@/features/projects/components/CommentsSection";
+import { getPersonalInfo } from "@/features/profile/queries";
 import { FaGithub } from "react-icons/fa";
 import {
   getProjectById,
@@ -76,10 +77,11 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   // Fetch all data in parallel for speed
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [project, likes, comments] = await Promise.all([
+  const [project, likes, comments, personalInfo] = await Promise.all([
     getProjectById(id),
     getProjectLikesPreview(id),
     getProjectComments(id),
+    getPersonalInfo(),
   ]);
 
   if (!project) notFound();
@@ -158,7 +160,11 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
                 </h2>
               </div>
 
-              <CreateComment projectId={id} initialPage={comments} />
+              <CommentsSection
+                projectId={id}
+                initialPage={comments}
+                ownerHeadline={personalInfo?.industryRole ?? ""}
+              />
             </section>
           </div>
 

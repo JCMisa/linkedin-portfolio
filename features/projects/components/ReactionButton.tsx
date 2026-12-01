@@ -44,11 +44,16 @@ export function ReactionButton({
   reaction,
   onReact,
   className,
+  iconClassName = "size-5",
+  disabled,
 }: {
   /** The viewer's current reaction. */
   reaction: ReactionType | null;
   onReact: (next: ReactionType | null) => void;
   className?: string;
+  /** Size of the button's own icon ("size-4" in comments). */
+  iconClassName?: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   /** The one reaction in the bar that Tab focus belongs to. */
@@ -173,6 +178,7 @@ export function ReactionButton({
         <button
           ref={buttonRef}
           type="button"
+          disabled={disabled}
           aria-pressed={!!reaction}
           aria-describedby={hintId}
           aria-keyshortcuts="ArrowUp"
@@ -199,9 +205,9 @@ export function ReactionButton({
           )}
         >
           {reaction ? (
-            <ReactionIcon type={reaction} />
+            <ReactionIcon type={reaction} className={iconClassName} />
           ) : (
-            <ThumbsUpIcon className="size-5" />
+            <ThumbsUpIcon className={iconClassName} />
           )}
           {reaction ? REACTION_LABELS[reaction] : "Like"}
         </button>

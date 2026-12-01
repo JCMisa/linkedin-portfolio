@@ -24,7 +24,21 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import CreateComment from "./CreateComment";
+import dynamic from "next/dynamic";
+import { CommentSkeleton } from "@/components/shared/skeletons";
+import { timeAgo } from "@/lib/time";
+
+/** Comments load with their code the first time a post's comments open. */
+const CommentsSection = dynamic(
+  () => import("./CommentsSection").then((m) => m.CommentsSection),
+  {
+    loading: () => (
+      <div className="flex flex-col gap-4 px-2 pt-1 pb-3" aria-busy>
+        <CommentSkeleton />
+      </div>
+    ),
+  },
+);
 import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
 import { PersonalInfoType } from "@/db/schema";
 import { OptimizedProject } from "@/features/projects/types";
@@ -37,18 +51,6 @@ import { ShareMenu } from "./ShareMenu";
 const actionClass =
   "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-2 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50 sm:flex-row sm:gap-1.5 sm:text-sm";
 
-/** "3d" style age, like LinkedIn posts. */
-function postAge(createdAt: Date | string) {
-  const days = Math.max(
-    1,
-    Math.ceil((Date.now() - new Date(createdAt).getTime()) / 86_400_000),
-  );
-  if (days < 7) return `${days}d`;
-  if (days < 30) return `${Math.floor(days / 7)}w`;
-  if (days < 365) return `${Math.floor(days / 30)}mo`;
-  return `${Math.floor(days / 365)}y`;
-}
-
 const ProjectPostCard = ({
   project,
   personalInfo,
@@ -60,6 +62,8 @@ const ProjectPostCard = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showComments, setShowComments] = useState(false);
+  /** Opened with the Comment button: put the cursor in the box. */
+  const [focusComposer, setFocusComposer] = useState(false);
   const { summary, react } = useProjectReaction(project);
 
   const titleId = `project-${project.id}-title`;
@@ -155,7 +159,7 @@ const ProjectPostCard = ({
             </p>
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <time dateTime={new Date(project.createdAt).toISOString()}>
-                {postAge(project.createdAt)}
+                {timeAgo(project.createdAt, new Date())}
               </time>
               <span aria-hidden>·</span>
               <EarthIcon className="size-3.5" />
@@ -279,7 +283,10 @@ const ProjectPostCard = ({
 
         <button
           type="button"
-          onClick={() => setShowComments(!showComments)}
+          onClick={() => {
+            setFocusComposer(!showComments);
+            setShowComments(!showComments);
+          }}
           aria-expanded={showComments}
           aria-controls={commentsId}
           className={cn(actionClass, showComments && "text-primary")}
@@ -298,7 +305,12 @@ const ProjectPostCard = ({
 
       {showComments && (
         <div id={commentsId} className="w-full">
-          <CreateComment projectId={project.id} />
+          <CommentsSection
+            projectId={project.id}
+            ownerHeadline={personalInfo.industryRole}
+            autoFocus={focusComposer}
+            className="px-2 pt-1 pb-3"
+          />
         </div>
       )}
     </article>

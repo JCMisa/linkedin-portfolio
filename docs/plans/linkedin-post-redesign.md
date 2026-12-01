@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phases 1–4 done (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phases 1–5 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -356,18 +356,46 @@ size 1 and then restored, and build passes.
 
 ---
 
-## Phase 5: Comment UI (rows, threads, composer) ☐
+## Phase 5: Comment UI (rows, threads, composer) ☑
 
 **Model: Opus · thinking: medium** (the connector lines and states are fiddly)
 
+Notes: done 2026-12-01.
+
+- Components: `CommentsSection` (composer + threads + "See N more
+  comments"), `CommentThread` (replies and connector lines), `CommentItem`,
+  `CommentComposer`, `ClampedText`; `CommentMenu` and `comment-dialogs`
+  load on demand. `CreateComment.tsx` is deleted (Phase 8 needn't).
+- Bundle: the feed loads `CommentsSection` with `next/dynamic` when a
+  post's comments open; the ⋯ menu shows a plain button until first used.
+  Project page +4 KB, home page unchanged.
+- `timeAgo` and `formatMonthYear` are in `lib/time.ts` (tested); the post
+  card uses `timeAgo` too ("5h" instead of "1d" for new posts).
+- The owner's gray line is `personalInfo.industryRole`.
+- Mentions: names of people in the thread, or "@" + capitalized words.
+- No photo viewer existed, so a comment image opens in a dialog
+  (`CommentImage`). Images and GIFs render but can't be posted until
+  Phase 6; 😊 · GIF · 🖼 are disabled until then.
+- Checked with a temporary preview page of sample threads (deleted) at 390
+  and 1280, light and dark, and on real pages signed out. Signed-in
+  actions (post, reply, edit, hide, delete, react) still need a manual check.
+
 - **Composer** (`CommentComposer.tsx`), shown **above** the list:
-  - Your avatar, then a rounded-full input showing "Add a comment…".
-  - On focus or input it becomes the boxed version from screenshot 4: a
-    textarea that **auto-grows up to about 8 lines**, then scrolls inside
-    with `no-scrollbar`.
-  - Toolbar: 😊 · GIF · 🖼 on the left, and a **Comment** pill on the right
-    that appears only when there's content.
-  - Enter adds a new line; Ctrl/⌘+Enter sends.
+  - Your avatar, then **one container** with a 1px `border-input` border
+    and `rounded-3xl` corners (the same border and roundness in both
+    states, per the owner's screenshots of 2026-12-01):
+    - **Empty:** one line. "Add a comment…" on the left; 😊 · GIF · 🖼 icon
+      buttons on the right, inside the same container.
+    - **With text:** the container grows. The text area is on top and
+      **auto-grows up to about 8 lines**, then scrolls inside with
+      `no-scrollbar`. Underneath, still inside the container: 😊 · GIF · 🖼
+      on the left and a **Comment** pill (`bg-primary`) on the right, which
+      shows only when there's content.
+  - **Enter sends; Shift+Enter adds a new line** (owner's choice). On
+    touch keyboards Enter adds a new line and the Comment button sends,
+    since phones have no Shift+Enter. IME composition (`isComposing`) never
+    sends.
+  - Until Phase 6, 😊 · GIF · 🖼 are shown but disabled.
   - Signed out: the field shows "Sign in to comment" and links to sign-in.
   - The same component is reused for replies (smaller, prefilled with
     `@Name`) and for editing.
