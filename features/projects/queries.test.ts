@@ -1,0 +1,192 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { Comments } from "@/db/schema";
+import { closePool, withRollback } from "@/test/db";
+import { seed } from "@/test/fixtures";
+import {
+  insertComment,
+  updateCommentHidden,
+  upsertCommentReaction,
+} from "./lib/comment-writes";
+import {
+  getCommentRepliesPage,
+  getCommentTotal,
+  getProjectCommentsPage,
+  getProjectsPage,
+} from "./queries";
+
+/*
+ * Comment reads as each kind of viewer sees them, against the real
+ * database inside rolled-back transactions.
+ */
+
+const SECRET = "secret text that must not leak";
+
+afterAll(() => closePool());
+
+/** A comment by Alice with replies by Bob (r1) and Alice (r2). */
+async function thread(tx: Parameters<Parameters<typeof withRollback>[0]>[0]) {
+  const s = await seed(tx);
+  const c1 = await insertComment(s.A, {
+    projectId: s.project.id,
+    content: SECRET,
+  });
+  const r1 = await insertComment(s.B, {
+    projectId: s.project.id,
+    parentId: c1.id,
+    content: "bob's reply",
+  });
+  const r2 = await insertComment(s.A, {
+    projectId: s.project.id,
+    parentId: c1.id,
+    content: "alice's reply",
+  });
+  return { ...s, c1, r1, r2 };
+}
+
+describe("hidden comments", () => {
+  it("withhold their text from everyone but the owner and the author", () =>
+    withRollback(async (tx) => {
+      const { project, c1, r1, viewers } = await thread(tx);
+      await updateCommentHidden({ commentId: c1.id, hidden: true });
+      await updateCommentHidden({ commentId: r1.id, hidden: true });
+
+      const readers = {
+        public: { comment: false, reply: false },
+        alice: { comment: true, reply: false },
+        bob: { comment: false, reply: true },
+        owner: { comment: true, reply: true },
+      } as const;
+
+      for (const [who, can] of Object.entries(readers)) {
+        const viewer = viewers[who as keyof typeof viewers];
+        const page = await getProjectCommentsPage(
+          project.id,
+          undefined,
+          viewer,
+        );
+        const comment = page.items.find((c) => c.id === c1.id)!;
+        expect(comment.hidden, who).toBe(true);
+        if (can.comment) {
+          expect(comment.content, who).toBe(SECRET);
+        } else {
+          expect(comment.content, who).toBeNull();
+          // Not anywhere in the response, in any field
+          expect(JSON.stringify(page), who).not.toContain(SECRET);
+        }
+
+        const replies = await getCommentRepliesPage(c1.id, undefined, viewer);
+        const reply = replies.items.find((r) => r.id === r1.id)!;
+        expect(reply.content, who).toBe(can.reply ? "bob's reply" : null);
+      }
+    }));
+
+  it("leave the totals for non-owners, and the feed's latest commenter", () =>
+    withRollback(async (tx) => {
+      const { run, project, c1, r2, viewers } = await thread(tx);
+      await updateCommentHidden({ commentId: c1.id, hidden: true });
+      await updateCommentHidden({ commentId: r2.id, hidden: true });
+
+      expect(await getCommentTotal(project.id, null)).toBe(1);
+      expect(await getCommentTotal(project.id, viewers.bob)).toBe(1);
+      expect(await getCommentTotal(project.id, viewers.owner)).toBe(3);
+
+      const feed = async (viewer: typeof viewers.owner | null) =>
+        (await getProjectsPage({ q: run, limit: 5 }, viewer)).items.find(
+          (p) => p.id === project.id,
+        )!;
+      const publicPost = await feed(null);
+      expect(publicPost.commentsCount).toBe(1);
+      expect(publicPost.latestCommenter?.name).toBe("Test bob");
+      expect((await feed(viewers.owner)).commentsCount).toBe(3);
+    }));
+});
+
+describe("threads", () => {
+  it("carry the reply count, newest reply and the viewer's reaction", () =>
+    withRollback(async (tx) => {
+      const { project, A, B, c1, r2, viewers } = await thread(tx);
+      await upsertCommentReaction(A, { commentId: c1.id, type: "like" });
+      await upsertCommentReaction(B, { commentId: c1.id, type: "love" });
+
+      const page = await getProjectCommentsPage(
+        project.id,
+        undefined,
+        viewers.alice,
+      );
+      expect(page.items).toHaveLength(1);
+      const [comment] = page.items;
+      expect(comment.replyCount).toBe(2);
+      expect(comment.lastReply?.id).toBe(r2.id);
+      expect(comment.reactionsCount).toBe(2);
+      expect(comment.myReaction).toBe("like");
+      expect(comment.author).toMatchObject({
+        name: "Test alice",
+        isOwner: false,
+      });
+
+      const asPublic = await getProjectCommentsPage(
+        project.id,
+        undefined,
+        null,
+      );
+      expect(asPublic.items[0].myReaction).toBeNull();
+    }));
+
+  it("never expose Clerk ids or emails", () =>
+    withRollback(async (tx) => {
+      const { run, project, c1, viewers } = await thread(tx);
+      const json = JSON.stringify([
+        await getProjectCommentsPage(project.id, undefined, viewers.owner),
+        await getCommentRepliesPage(c1.id, undefined, viewers.owner),
+      ]);
+      expect(json).not.toContain(`${run}_`);
+      expect(json).not.toContain("@example.invalid");
+    }));
+});
+
+describe("paging", () => {
+  it("returns every top-level comment once, newest first, ties included", () =>
+    withRollback(async (tx) => {
+      const { project, B, c1 } = await thread(tx);
+      const same = new Date(Date.now() + 1000);
+      const extra = await tx
+        .insert(Comments)
+        .values(
+          [1, 2, 3].map((n) => ({
+            projectId: project.id,
+            userId: B.id,
+            content: `same time ${n}`,
+            createdAt: same,
+          })),
+        )
+        .returning({ id: Comments.id });
+
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await getProjectCommentsPage(project.id, cursor, null, 1);
+        expect(page.items.length).toBeLessThanOrEqual(1);
+        seen.push(...page.items.map((c) => c.id));
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor && seen.length < 20);
+
+      const tied = extra
+        .map((e) => e.id)
+        .sort()
+        .reverse();
+      expect(seen).toEqual([...tied, c1.id]);
+    }));
+
+  it("returns every reply once, oldest first", () =>
+    withRollback(async (tx) => {
+      const { c1, r1, r2 } = await thread(tx);
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await getCommentRepliesPage(c1.id, cursor, null, 1);
+        seen.push(...page.items.map((r) => r.id));
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor && seen.length < 20);
+      expect(seen).toEqual([r1.id, r2.id]);
+    }));
+});

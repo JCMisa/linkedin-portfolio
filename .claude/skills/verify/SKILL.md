@@ -12,7 +12,9 @@ running it.
 1. `npm run typecheck`
 2. `npm run lint` (must be 0 errors and 0 warnings)
 3. `npm run format:check` (if it fails: `npm run format`, then re-check)
-4. `npm run build` (watch for new warnings, not just errors)
+4. `npm test` (Vitest; database tests run against `.env.local`'s database
+   inside rolled-back transactions, so they never leave rows behind)
+5. `npm run build` (watch for new warnings, not just errors)
 
 ## Bundle check
 

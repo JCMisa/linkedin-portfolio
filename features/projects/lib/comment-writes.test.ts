@@ -1,0 +1,267 @@
+import { count, eq } from "drizzle-orm";
+import { afterAll, describe, expect, it } from "vitest";
+import { CommentReactions, Comments, Users } from "@/db/schema";
+import { closePool, committed, withRollback } from "@/test/db";
+import { seed } from "@/test/fixtures";
+import {
+  insertComment,
+  removeComment,
+  updateCommentHidden,
+  updateCommentText,
+  upsertCommentReaction,
+} from "./comment-writes";
+
+/*
+ * The comment rules, against the real database. Each test seeds its own
+ * rows inside a transaction that is rolled back afterwards.
+ */
+
+const NOT_FOUND = "That comment no longer exists.";
+
+afterAll(() => closePool());
+
+describe("creating comments and replies", () => {
+  it("replies stay one level deep", () =>
+    withRollback(async (tx) => {
+      const { project, A, B } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+      expect(c1.parentId).toBeNull();
+
+      const r1 = await insertComment(B, {
+        projectId: project.id,
+        parentId: c1.id,
+        content: "reply",
+      });
+      expect(r1.parentId).toBe(c1.id);
+
+      const r2 = await insertComment(A, {
+        projectId: project.id,
+        parentId: r1.id,
+        content: "reply to a reply",
+      });
+      expect(r2.parentId).toBe(c1.id);
+    }));
+
+  it("refuses replies across projects, to missing comments or projects", () =>
+    withRollback(async (tx) => {
+      const { project, other, A, B } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+
+      await expect(
+        insertComment(B, {
+          projectId: other.id,
+          parentId: c1.id,
+          content: "x",
+        }),
+      ).rejects.toThrow(NOT_FOUND);
+      await expect(
+        insertComment(B, {
+          projectId: project.id,
+          parentId: crypto.randomUUID(),
+          content: "x",
+        }),
+      ).rejects.toThrow(NOT_FOUND);
+      await expect(
+        insertComment(B, { projectId: crypto.randomUUID(), content: "x" }),
+      ).rejects.toThrow("Project not found.");
+    }));
+});
+
+describe("editing", () => {
+  it("only the author may edit, not a stranger or the owner", () =>
+    withRollback(async (tx) => {
+      const { project, A, B, O } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+      const own = "You can only edit your own comments.";
+
+      await expect(
+        updateCommentText(B, { commentId: c1.id, content: "hacked" }),
+      ).rejects.toThrow(own);
+      await expect(
+        updateCommentText(O, { commentId: c1.id, content: "hacked" }),
+      ).rejects.toThrow(own);
+
+      await updateCommentText(A, { commentId: c1.id, content: "hello" });
+      const [row] = await tx
+        .select()
+        .from(Comments)
+        .where(eq(Comments.id, c1.id));
+      expect(row.content).toBe("hello");
+      expect(row.editedAt).not.toBeNull();
+    }));
+
+  it("an unchanged edit isn't marked edited; empty text is refused", () =>
+    withRollback(async (tx) => {
+      const { project, A } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+
+      await updateCommentText(A, { commentId: c1.id, content: "hi" });
+      const [row] = await tx
+        .select()
+        .from(Comments)
+        .where(eq(Comments.id, c1.id));
+      expect(row.editedAt).toBeNull();
+
+      await expect(
+        updateCommentText(A, { commentId: c1.id, content: "" }),
+      ).rejects.toThrow("Comment can't be empty");
+    }));
+});
+
+describe("hiding", () => {
+  it("hiding twice keeps the first time; unhiding clears it", () =>
+    withRollback(async (tx) => {
+      const { project, A } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+      const hiddenAt = async () =>
+        (await tx.select().from(Comments).where(eq(Comments.id, c1.id)))[0]
+          .hiddenAt;
+
+      await updateCommentHidden({ commentId: c1.id, hidden: true });
+      const first = await hiddenAt();
+      expect(first).not.toBeNull();
+      await updateCommentHidden({ commentId: c1.id, hidden: true });
+      expect((await hiddenAt())?.getTime()).toBe(first?.getTime());
+
+      await updateCommentHidden({ commentId: c1.id, hidden: false });
+      expect(await hiddenAt()).toBeNull();
+    }));
+
+  it("refuses a missing comment", () =>
+    withRollback(async () => {
+      await expect(
+        updateCommentHidden({ commentId: crypto.randomUUID(), hidden: true }),
+      ).rejects.toThrow(NOT_FOUND);
+    }));
+});
+
+describe("deleting", () => {
+  it("the author or the owner may delete; a stranger may not", () =>
+    withRollback(async (tx) => {
+      const { project, A, B, O } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+      const r1 = await insertComment(B, {
+        projectId: project.id,
+        parentId: c1.id,
+        content: "reply",
+      });
+
+      await expect(removeComment(B, c1.id)).rejects.toThrow(
+        "You can only delete your own comments.",
+      );
+      expect((await removeComment(O, r1.id)).id).toBe(r1.id);
+      expect((await removeComment(A, c1.id)).id).toBe(c1.id);
+      await expect(removeComment(A, c1.id)).rejects.toThrow(NOT_FOUND);
+    }));
+
+  it("cascades to replies and reactions, and returns their images", () =>
+    withRollback(async (tx) => {
+      const { project, A, B } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+      const r1 = await insertComment(B, {
+        projectId: project.id,
+        parentId: c1.id,
+        content: "reply",
+      });
+      const url = "https://res.cloudinary.com/x/image/upload/v1/comments/a.png";
+      await tx
+        .update(Comments)
+        .set({ imageUrl: url, imagePublicId: "comments/a" })
+        .where(eq(Comments.id, r1.id));
+      await upsertCommentReaction(B, { commentId: c1.id, type: "like" });
+      await upsertCommentReaction(A, { commentId: r1.id, type: "love" });
+
+      const result = await removeComment(A, c1.id);
+      expect(result.imageUrls).toEqual([url]);
+
+      const [replies] = await tx
+        .select({ n: count() })
+        .from(Comments)
+        .where(eq(Comments.parentId, c1.id));
+      const reactionsOn = async (commentId: string) =>
+        (
+          await tx
+            .select({ n: count() })
+            .from(CommentReactions)
+            .where(eq(CommentReactions.commentId, commentId))
+        )[0].n;
+      expect(replies.n).toBe(0);
+      expect(await reactionsOn(c1.id)).toBe(0);
+      expect(await reactionsOn(r1.id)).toBe(0);
+    }));
+});
+
+describe("reactions on comments", () => {
+  it("set, change and remove keep the totals right", () =>
+    withRollback(async (tx) => {
+      const { project, A, B, O } = await seed(tx);
+      const c1 = await insertComment(A, {
+        projectId: project.id,
+        content: "hi",
+      });
+      const react = (who: typeof A, type: "like" | "love" | null) =>
+        upsertCommentReaction(who, { commentId: c1.id, type });
+
+      await react(B, "love");
+      await react(A, "like");
+      let summary = await react(O, "like");
+      expect(summary.total).toBe(3);
+      expect(summary.top).toEqual([
+        { type: "like", count: 2 },
+        { type: "love", count: 1 },
+      ]);
+
+      summary = await react(B, "like");
+      expect(summary.total).toBe(3);
+      expect(summary.top).toEqual([{ type: "like", count: 3 }]);
+
+      summary = await react(B, null);
+      expect(summary).toMatchObject({ total: 2, myReaction: null });
+    }));
+
+  it("refuses a missing comment", () =>
+    withRollback(async (tx) => {
+      const { B } = await seed(tx);
+      await expect(
+        upsertCommentReaction(B, {
+          commentId: crypto.randomUUID(),
+          type: "like",
+        }),
+      ).rejects.toThrow(NOT_FOUND);
+    }));
+});
+
+describe("test isolation", () => {
+  it("rolls back everything a test wrote", async () => {
+    let email = "";
+    await withRollback(async (tx) => {
+      email = (await seed(tx)).users.alice.email;
+    });
+    const rows = await committed
+      .select({ id: Users.id })
+      .from(Users)
+      .where(eq(Users.email, email));
+    expect(rows).toHaveLength(0);
+  });
+});
