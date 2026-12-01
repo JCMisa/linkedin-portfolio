@@ -39,7 +39,7 @@ const ProfileAnalytics = ({
           <ThumbsUpIcon className="size-5" />
           <div className="flex flex-col items-start gap-0.5">
             <p className="text-sm font-bold">
-              {numberOfPostLikes || 0} project likes
+              {numberOfPostLikes || 0} project reactions
             </p>
             <span className="text-xs">
               Check out who&apos;s engaging with my projects.

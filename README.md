@@ -11,7 +11,7 @@ assistant.
 
 ## Features
 
-- **Project feed** with likes, comments, infinite scroll, and search
+- **Project feed** with six reactions, comments, infinite scroll, and search
   and category filters that live in the URL, so filtered views are shareable
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
@@ -245,6 +245,11 @@ step-by-step workflows (`verify`, `visual-check`, `add-page`,
 `server-action`, `db-change`, `upgrade-deps`, `commit-message`).
 `.claude/settings.json` auto-formats edits with Prettier and blocks git
 writes, forced installs and reading `.env` files.
+
+## Credits
+
+- Reaction icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+  by Microsoft (MIT licence), in `public/reactions/`.
 
 ## Roadmap
 

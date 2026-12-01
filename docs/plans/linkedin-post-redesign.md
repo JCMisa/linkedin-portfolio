@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phase 1 done (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phases 1–2 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -185,9 +185,19 @@ is handed to you.
 
 ---
 
-## Phase 2: Post reactions (backend and UI) ☐
+## Phase 2: Post reactions (backend and UI) ☑
 
 **Model: Sonnet · thinking: high**
+
+Notes: done 2026-12-01. `setProjectReaction` is in
+`actions/reactions.ts`; the viewer's state lives in the feed query cache
+(`useProjectReaction`), and `lib/reactions.ts` has `ReactionSummary`.
+`ReactionButton` and `ReactionIcon`/`ReactionChip` are generic, for Phase 5
+to reuse on comments (it may need a small size variant). `sharesCount` is
+already in the feed query and stats row, so Phase 3 only records shares. The
+project page shows reaction badges in its side list; its own reaction button
+is still Phase 8. The Fluent Emoji credit is in the README. Setting,
+changing and removing a reaction while signed in still needs a manual check.
 
 **Backend**
 

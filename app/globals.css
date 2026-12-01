@@ -36,6 +36,11 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-reaction-celebrate: var(--reaction-celebrate);
+  --color-reaction-support: var(--reaction-support);
+  --color-reaction-love: var(--reaction-love);
+  --color-reaction-insightful: var(--reaction-insightful);
+  --color-reaction-funny: var(--reaction-funny);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -122,6 +127,13 @@
   --success: #057642;
   --warning: #915907;
 
+  /* Label color of your own reaction ("Like" follows the accent) */
+  --reaction-celebrate: #44712e;
+  --reaction-support: #715e86;
+  --reaction-love: #b24020;
+  --reaction-insightful: #915907;
+  --reaction-funny: #1a707e;
+
   --border: #e0dfdc;
   --input: #b8b7b4;
   --ring: var(--primary);
@@ -200,6 +212,12 @@
   --destructive-foreground: #000000;
   --success: #7fc15e;
   --warning: #e7a33e;
+
+  --reaction-celebrate: #8fcf6f;
+  --reaction-support: #c3aee0;
+  --reaction-love: #f09177;
+  --reaction-insightful: #e7a33e;
+  --reaction-funny: #6cd0e0;
 
   --border: #38434f;
   --input: #5e6a75;

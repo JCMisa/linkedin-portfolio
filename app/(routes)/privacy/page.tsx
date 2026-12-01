@@ -24,13 +24,13 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /** Bump when the content changes (no Date in render: the page is static). */
-const LAST_UPDATED = "November 30, 2026";
+const LAST_UPDATED = "December 1, 2026";
 
 const SUMMARY: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: EyeIcon,
     title: "Public",
-    text: "Your likes, comments and approved feedback, with your name and photo.",
+    text: "Your reactions, comments and approved feedback, with your name and photo.",
   },
   {
     icon: EyeOffIcon,
@@ -107,9 +107,10 @@ export default function PrivacyPage() {
 
           <Section id="public" title="What other visitors can see">
             <p>
-              <strong>Likes and comments</strong> on projects show your name and
-              photo. <strong>Feedback</strong> appears on the profile, with your
-              name, photo and optional headline, only after John approves it.
+              <strong>Reactions and comments</strong> on projects show your name
+              and photo, including which reaction you picked.{" "}
+              <strong>Feedback</strong> appears on the profile, with your name,
+              photo and optional headline, only after John approves it.
             </p>
           </Section>
 
@@ -167,7 +168,7 @@ export default function PrivacyPage() {
               To delete <strong>everything</strong>, open your account menu
               (your photo in the top bar), choose{" "}
               <strong>Manage account</strong>, open <strong>Security</strong>,
-              then <strong>Delete account</strong>. Your likes, comments,
+              then <strong>Delete account</strong>. Your reactions, comments,
               feedback, messages and voice calls are removed with it. Resume
               view counts stay, without your name.
             </p>

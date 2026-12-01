@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** Shared by server actions (validation) and forms (Phase 5, react-hook-form). */
 
-import { PROJECT_CATEGORIES } from "./constants";
+import { PROJECT_CATEGORIES, REACTION_TYPES } from "./constants";
 
 export { PROJECT_CATEGORIES, type ProjectCategory } from "./constants";
 
@@ -38,6 +38,12 @@ export const updateProjectSchema = projectInputSchema.extend({
 });
 
 export const projectIdSchema = z.object({ projectId: z.uuid() });
+
+/** `type: null` removes the reaction. */
+export const setProjectReactionSchema = z.object({
+  projectId: z.uuid(),
+  type: z.enum(REACTION_TYPES).nullable(),
+});
 
 export const createCommentSchema = z.object({
   projectId: z.uuid(),

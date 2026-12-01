@@ -1,15 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { REACTION_TYPES } from "@/features/projects/constants";
 import { getProjectLikesPage } from "@/features/projects/queries";
 import { keysetPattern, UUID_PATTERN } from "@/lib/keyset";
 
 const querySchema = z.object({
   cursor: z.string().regex(keysetPattern(UUID_PATTERN)).optional(),
+  type: z.enum(REACTION_TYPES).optional(),
 });
 
 /**
- * GET /api/projects/:id/likes?cursor — who liked a project, newest first,
- * 20 per batch. Public profile fields only (name, picture, role label).
+ * GET /api/projects/:id/likes?cursor&type — who reacted to a project, newest
+ * first, 20 per batch; the first batch includes the counts per reaction.
+ * Public profile fields only (name, picture, role label).
  */
 export async function GET(
   req: NextRequest,
@@ -22,5 +25,6 @@ export async function GET(
   if (!z.uuid().safeParse(id).success || !query.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  return NextResponse.json(await getProjectLikesPage(id, query.data.cursor));
+  const { cursor, type } = query.data;
+  return NextResponse.json(await getProjectLikesPage(id, cursor, { type }));
 }

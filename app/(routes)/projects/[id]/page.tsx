@@ -236,7 +236,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
                     size="compact"
                     icon={ThumbsUp}
                     title="No reactions yet"
-                    description="Be the first to like this project."
+                    description="Be the first to react to this project."
                   />
                 ) : null}
               </div>

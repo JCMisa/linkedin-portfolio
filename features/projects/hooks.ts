@@ -1,16 +1,26 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
 import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type InfiniteData,
 } from "@tanstack/react-query";
+import { useRef } from "react";
 import { toast } from "sonner";
 import type { ProjectsType } from "@/db/schema";
 import { getActionError } from "@/lib/action-result";
 import { fetchJson } from "@/lib/fetch-json";
 import { createComment, deleteComment } from "./actions/comments";
+import { setProjectReaction } from "./actions/reactions";
+import type { ReactionType } from "./constants";
+import {
+  applyReaction,
+  type ReactionCount,
+  type ReactionSummary,
+} from "./lib/reactions";
 import type { ProjectCategory } from "./schemas";
 import type { OptimizedProject } from "./types";
 
@@ -49,12 +59,18 @@ export type CommentsPage = {
 
 export type Liker = {
   likeId: string;
+  type: ReactionType;
   userId: number | null;
   userName: string | null;
   userImage: string | null;
   userRole: string | null;
 };
-type LikersPage = { items: Liker[]; nextCursor: string | null };
+type LikersPage = {
+  items: Liker[];
+  nextCursor: string | null;
+  /** Counts per reaction type; only on the first batch. */
+  counts?: ReactionCount[];
+};
 
 /** JSON turns Dates into strings; restore the timestamp fields. */
 function withDates<T extends { createdAt: unknown; updatedAt?: unknown }>(
@@ -171,18 +187,100 @@ export function useProjectComments(
   };
 }
 
-/** Everyone who liked a project, 20 per batch (the "All reactions" dialog). */
-export function useProjectLikers(projectId: string, enabled: boolean) {
+/**
+ * Who reacted to a project, 20 per batch (the reactions dialog). `type`
+ * limits it to one reaction; each tab is its own list.
+ */
+export function useProjectLikers(
+  projectId: string,
+  type: ReactionType | null,
+  enabled: boolean,
+) {
   return useInfiniteQuery({
-    queryKey: projectKeys.likes(projectId),
+    queryKey: [...projectKeys.likes(projectId), type ?? "all"],
     queryFn: ({ pageParam }) => {
-      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
-      return fetchJson<LikersPage>(`/api/projects/${projectId}/likes${qs}`);
+      const params = new URLSearchParams();
+      if (type) params.set("type", type);
+      if (pageParam) params.set("cursor", pageParam);
+      return fetchJson<LikersPage>(
+        `/api/projects/${projectId}/likes?${params}`,
+      );
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
   });
+}
+
+/**
+ * The viewer's reaction on a feed post. The feed cache is the source of truth,
+ * so the change shows at once in every filtered view and survives leaving the
+ * page; it rolls back if the server refuses it.
+ */
+export function useProjectReaction(project: OptimizedProject) {
+  const { user } = useUser();
+  const qc = useQueryClient();
+  const pending = useRef(0);
+  const confirmed = useRef<ReactionSummary>(null);
+
+  const summary: ReactionSummary = {
+    myReaction: project.myReaction,
+    total: project.reactionsCount,
+    top: project.topReactions,
+  };
+
+  const write = (next: ReactionSummary) => {
+    qc.setQueriesData<InfiniteData<FeedPage>>(
+      { queryKey: ["projects", "feed"] },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.map((item) =>
+              item.id === project.id
+                ? {
+                    ...item,
+                    myReaction: next.myReaction,
+                    reactionsCount: next.total,
+                    topReactions: next.top,
+                  }
+                : item,
+            ),
+          })),
+        },
+    );
+  };
+
+  const react = async (type: ReactionType | null) => {
+    if (!user) {
+      toast.info("Sign in to react.");
+      return;
+    }
+    // Server actions run one at a time, so the last answer is the final one
+    if (pending.current === 0) confirmed.current = summary;
+    pending.current += 1;
+    write(applyReaction(summary, type));
+    try {
+      const result = await setProjectReaction({ projectId: project.id, type });
+      if (result?.data) {
+        confirmed.current = result.data;
+        qc.invalidateQueries({ queryKey: projectKeys.likes(project.id) });
+      } else {
+        toast.error(
+          getActionError(result) ?? "Couldn't save your reaction. Try again.",
+        );
+      }
+    } catch (error) {
+      console.error("Error saving reaction:", error);
+      toast.error("Couldn't save your reaction. Try again.");
+    } finally {
+      pending.current -= 1;
+      if (pending.current === 0 && confirmed.current) write(confirmed.current);
+    }
+  };
+
+  return { summary, react };
 }
 
 /** Comment mutations refresh that project's comments and the feed counts. */

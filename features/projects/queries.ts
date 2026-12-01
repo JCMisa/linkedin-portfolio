@@ -13,13 +13,15 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { db } from "@/db";
-import { Comments, Likes, Projects, Users } from "@/db/schema";
+import { Comments, Likes, Projects, ProjectShares, Users } from "@/db/schema";
 import { USERS_TAG } from "@/features/users/queries";
 import {
   afterCursor as afterKeyset,
   cursorTime,
   toPage as toKeysetPage,
 } from "@/lib/keyset";
+import type { ReactionType } from "./constants";
+import { TOP_REACTIONS, type ReactionCount } from "./lib/reactions";
 import type { ProjectsQuery } from "./schemas";
 import type { OptimizedProject } from "./types";
 
@@ -84,56 +86,80 @@ export async function getCommentCount() {
   return row?.value ?? 0;
 }
 
-/** Likers per batch in the "All reactions" dialog. */
+/** People per batch in the reactions dialog. */
 const LIKES_PAGE_SIZE = 20;
 /** Comments per batch under a post ("Load more comments" adds the next). */
 const COMMENTS_PAGE_SIZE = 10;
 
-/** One batch of a project's likers, newest first. */
+/** A project's reaction counts per type, most used first. */
+export async function getReactionCounts(
+  projectId: string,
+): Promise<ReactionCount[]> {
+  return db
+    .select({ type: Likes.type, count: count() })
+    .from(Likes)
+    .where(eq(Likes.projectId, projectId))
+    .groupBy(Likes.type)
+    .orderBy(desc(count()), Likes.type);
+}
+
+/**
+ * One batch of the people who reacted to a project, newest first, optionally
+ * only one reaction type. The first batch also carries the counts per type
+ * (the dialog's tabs).
+ */
 export async function getProjectLikesPage(
   projectId: string,
   cursor?: string,
-  limit = LIKES_PAGE_SIZE,
+  {
+    type,
+    limit = LIKES_PAGE_SIZE,
+  }: { type?: ReactionType; limit?: number } = {},
 ) {
-  const rows = await db
-    .select({
-      likeId: Likes.id,
-      at: cursorTime(Likes.createdAt),
-      userId: Users.id,
-      userName: Users.name,
-      userImage: Users.image,
-      userRole: Users.role,
-    })
-    .from(Likes)
-    .leftJoin(Users, eq(Likes.userId, Users.id))
-    .where(
-      and(
-        eq(Likes.projectId, projectId),
-        afterKeyset(cursor, Likes.createdAt, Likes.id),
-      ),
-    )
-    .orderBy(desc(Likes.createdAt), desc(Likes.id))
-    .limit(limit + 1);
+  const [rows, counts] = await Promise.all([
+    db
+      .select({
+        likeId: Likes.id,
+        type: Likes.type,
+        at: cursorTime(Likes.createdAt),
+        userId: Users.id,
+        userName: Users.name,
+        userImage: Users.image,
+        userRole: Users.role,
+      })
+      .from(Likes)
+      .leftJoin(Users, eq(Likes.userId, Users.id))
+      .where(
+        and(
+          eq(Likes.projectId, projectId),
+          type ? eq(Likes.type, type) : undefined,
+          afterKeyset(cursor, Likes.createdAt, Likes.id),
+        ),
+      )
+      .orderBy(desc(Likes.createdAt), desc(Likes.id))
+      .limit(limit + 1),
+    cursor ? undefined : getReactionCounts(projectId),
+  ]);
   const page = toKeysetPage(rows, limit, (row) => `${row.at}|${row.likeId}`);
   return {
     items: page.items.map(({ at: _at, ...row }) => row),
     nextCursor: page.nextCursor,
+    counts,
   };
 }
 
 /**
- * The project page's reactions card: the newest likers and the total
- * (refreshed when likes or users change). The dialog pages through the rest.
+ * The project page's reactions card: the newest people and the total
+ * (refreshed when reactions or users change). The dialog pages through the
+ * rest.
  */
 export async function getProjectLikesPreview(projectId: string) {
   "use cache";
   cacheTag(LIKES_TAG, USERS_TAG);
   cacheLife("hours");
-  const [page, [total]] = await Promise.all([
-    getProjectLikesPage(projectId, undefined, 5),
-    db.select({ n: count() }).from(Likes).where(eq(Likes.projectId, projectId)),
-  ]);
-  return { top: page.items, total: total?.n ?? 0 };
+  const page = await getProjectLikesPage(projectId, undefined, { limit: 5 });
+  const total = (page.counts ?? []).reduce((sum, r) => sum + r.count, 0);
+  return { top: page.items, total };
 }
 
 /** One batch of a project's comments with their authors, newest first. */
@@ -283,19 +309,13 @@ export async function searchProjectsPage({
 
 /**
  * One page of the home feed with engagement data, in a single SQL query
- * (counts via grouped subqueries, hasLiked + latest commenter via correlated
- * subqueries — previously 2 extra queries per project).
+ * (comment counts via a grouped subquery; reactions, shares, the viewer's
+ * reaction and the latest commenter via correlated subqueries).
  */
 export async function getProjectsPage(
   { q, category, cursor, limit }: ProjectsQuery,
   viewerId: number | null,
 ): Promise<{ items: OptimizedProject[]; nextCursor: string | null }> {
-  const likesSub = db
-    .select({ projectId: Likes.projectId, n: count(Likes.id).as("l_count") })
-    .from(Likes)
-    .groupBy(Likes.projectId)
-    .as("likes_sub");
-
   const commentsSub = db
     .select({
       projectId: Comments.projectId,
@@ -305,9 +325,37 @@ export async function getProjectsPage(
     .groupBy(Comments.projectId)
     .as("comments_sub");
 
-  const hasLiked = viewerId
-    ? sql<boolean>`exists (select 1 from ${Likes} where ${Likes.projectId} = ${Projects.id} and ${Likes.userId} = ${viewerId})`
-    : sql<boolean>`false`;
+  // The outer row's id. Nested so Drizzle keeps the "projects". prefix, which
+  // it drops from top-level columns when a query has no joins.
+  const outerId = sql`${Projects.id}`;
+
+  const reactionsCount = sql<number>`(
+    select count(*)::int from ${Likes} where ${Likes.projectId} = ${outerId}
+  )`;
+
+  const topReactions = sql<ReactionCount[]>`(
+    select coalesce(json_agg(t order by t.count desc, t.type), '[]'::json)
+    from (
+      select ${Likes.type} as type, count(*)::int as count
+      from ${Likes}
+      where ${Likes.projectId} = ${outerId}
+      group by ${Likes.type}
+      order by count desc, type
+      limit ${sql.raw(String(TOP_REACTIONS))}
+    ) t
+  )`;
+
+  const myReaction = viewerId
+    ? sql<ReactionType | null>`(
+        select ${Likes.type} from ${Likes}
+        where ${Likes.projectId} = ${outerId} and ${Likes.userId} = ${viewerId}
+      )`
+    : sql<null>`null`;
+
+  const sharesCount = sql<number>`(
+    select count(*)::int from ${ProjectShares}
+    where ${ProjectShares.projectId} = ${outerId}
+  )`;
 
   const latestCommenter = sql<{ name: string; image: string | null } | null>`(
     select json_build_object('name', ${Users.name}, 'image', ${Users.image})
@@ -322,13 +370,14 @@ export async function getProjectsPage(
   const rows = await db
     .select({
       ...getTableColumns(Projects),
-      likesCount: likesSub.n,
+      reactionsCount,
+      topReactions,
+      myReaction,
       commentsCount: commentsSub.n,
-      hasLiked,
+      sharesCount,
       latestCommenter,
     })
     .from(Projects)
-    .leftJoin(likesSub, eq(Projects.id, likesSub.projectId))
     .leftJoin(commentsSub, eq(Projects.id, commentsSub.projectId))
     .where(and(...conditions, afterCursor(cursor)))
     .orderBy(desc(Projects.createdAt), desc(Projects.id))
@@ -339,9 +388,10 @@ export async function getProjectsPage(
     ...page,
     items: page.items.map((row) => ({
       ...row,
-      likesCount: Number(row.likesCount ?? 0),
+      reactionsCount: Number(row.reactionsCount),
+      myReaction: row.myReaction ?? null,
       commentsCount: Number(row.commentsCount ?? 0),
-      hasLiked: Boolean(row.hasLiked),
+      sharesCount: Number(row.sharesCount),
       latestCommenter: row.latestCommenter ?? null,
     })),
   };

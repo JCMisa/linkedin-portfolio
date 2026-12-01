@@ -10,31 +10,29 @@ import {
   MessageSquareMoreIcon,
   MoreHorizontalIcon,
   SendIcon,
-  ThumbsUpIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { toggleProjectLike } from "@/features/projects/actions/likes";
+import { useProjectReaction } from "@/features/projects/hooks";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import CreateComment from "./CreateComment";
-import { useUser } from "@clerk/nextjs";
 import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
 import { PersonalInfoType } from "@/db/schema";
 import { shareProject } from "../lib/share";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
-import { getActionError } from "@/lib/action-result";
+import { ReactionButton } from "./ReactionButton";
+import { ReactionsStat } from "./Reactions";
 
 /** LinkedIn-style action bar button: icon over label on mobile, side by side from sm. */
 const actionClass =
@@ -61,54 +59,13 @@ const ProjectPostCard = ({
   personalInfo: PersonalInfoType;
   isFirst?: boolean;
 }) => {
-  const { user } = useUser();
-
-  // Initialized from server props; reconciled after each like toggle
   const [isExpanded, setIsExpanded] = useState(false);
   const [showComments, setShowComments] = useState(false);
-  const [isLiked, setIsLiked] = useState(project.hasLiked);
-  const [likesCount, setLikesCount] = useState(project.likesCount);
-  const [isLoading, setIsLoading] = useState(false);
+  const { summary, react } = useProjectReaction(project);
 
   const titleId = `project-${project.id}-title`;
   const commentsId = `project-${project.id}-comments`;
-
-  const handleLikeClick = async () => {
-    if (isLoading) return;
-    if (!user) {
-      toast.info("Sign in to like projects.");
-      return;
-    }
-
-    setIsLoading(true);
-    // Optimistic update
-    const previousIsLiked = isLiked;
-    const previousCount = likesCount;
-
-    setIsLiked(!previousIsLiked);
-    setLikesCount((prev) => (previousIsLiked ? prev - 1 : prev + 1));
-
-    try {
-      const result = await toggleProjectLike({ projectId: project.id });
-      if (result?.data) {
-        // Reconcile with the server's authoritative state
-        setIsLiked(result.data.liked);
-        setLikesCount(result.data.likesCount);
-      } else {
-        setIsLiked(previousIsLiked);
-        setLikesCount(previousCount);
-        toast.error(
-          getActionError(result) ?? "Couldn't update your like. Try again.",
-        );
-      }
-    } catch (error) {
-      console.error("Error toggling like:", error);
-      setIsLiked(previousIsLiked);
-      setLikesCount(previousCount);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { commentsCount, sharesCount } = project;
 
   const externalLinks = [
     { label: "GitHub", href: project.githubLink, primary: false },
@@ -284,42 +241,42 @@ const ProjectPostCard = ({
         />
       </Link>
 
-      {/* Stats */}
-      <div className="flex w-full items-center justify-between gap-2 px-2">
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <span className="flex size-4 items-center justify-center rounded-full bg-primary p-0.75">
-            <ThumbsUpIcon className="size-3 text-primary-foreground" />
-          </span>
-          {likesCount}
-          <span className="sr-only">{likesCount === 1 ? "like" : "likes"}</span>
-        </p>
+      {/* Stats: reactions on the left, comments and shares on the right */}
+      {(summary.total > 0 || commentsCount > 0 || sharesCount > 0) && (
+        <div className="flex w-full items-center justify-between gap-2 px-2 text-xs text-muted-foreground">
+          <ReactionsStat projectId={project.id} summary={summary} />
 
-        <button
-          type="button"
-          onClick={() => setShowComments(!showComments)}
-          aria-expanded={showComments}
-          aria-controls={commentsId}
-          className="cursor-pointer rounded-sm text-xs text-muted-foreground hover:text-primary hover:underline"
-        >
-          {project.commentsCount}{" "}
-          {project.commentsCount === 1 ? "comment" : "comments"}
-        </button>
-      </div>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {commentsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowComments(!showComments)}
+                aria-expanded={showComments}
+                aria-controls={commentsId}
+                className="cursor-pointer rounded-sm hover:text-primary hover:underline"
+              >
+                {commentsCount} {commentsCount === 1 ? "comment" : "comments"}
+              </button>
+            )}
+            {commentsCount > 0 && sharesCount > 0 && <span aria-hidden>·</span>}
+            {sharesCount > 0 && (
+              <span>
+                {sharesCount} {sharesCount === 1 ? "share" : "shares"}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       <Separator />
 
       {/* Actions */}
       <div className="flex w-full items-center gap-1 pb-1">
-        <button
-          type="button"
-          onClick={handleLikeClick}
-          disabled={isLoading}
-          aria-pressed={isLiked}
-          className={cn(actionClass, isLiked && "text-primary")}
-        >
-          <ThumbsUpIcon className={cn("size-5", isLiked && "fill-primary")} />
-          Like
-        </button>
+        <ReactionButton
+          reaction={summary.myReaction}
+          onReact={react}
+          className={actionClass}
+        />
 
         <button
           type="button"
