@@ -3,6 +3,7 @@ import { z } from "zod";
 /** Shared by server actions (validation) and forms (Phase 5, react-hook-form). */
 
 import {
+  COMMENT_MAX_LENGTH,
   PROJECT_CATEGORIES,
   REACTION_TYPES,
   SHARE_CHANNELS,
@@ -54,13 +55,36 @@ export const recordShareSchema = z.object({
   channel: z.enum(SHARE_CHANNELS),
 });
 
+const commentText = z
+  .string()
+  .trim()
+  .max(COMMENT_MAX_LENGTH, "Comment is too long");
+
+/**
+ * A comment, or a reply to `parentId`. Text is required until images and
+ * GIFs can be attached (Phase 6 of the post redesign).
+ */
 export const createCommentSchema = z.object({
   projectId: z.uuid(),
-  content: z
-    .string()
-    .trim()
-    .min(1, "Comment can't be empty")
-    .max(2000, "Comment is too long"),
+  parentId: z.uuid().optional(),
+  content: commentText.min(1, "Comment can't be empty"),
+});
+
+/** May be "" when the comment has an image or GIF (checked by the action). */
+export const editCommentSchema = z.object({
+  commentId: z.uuid(),
+  content: commentText,
+});
+
+export const setCommentHiddenSchema = z.object({
+  commentId: z.uuid(),
+  hidden: z.boolean(),
+});
+
+/** `type: null` removes the reaction. */
+export const setCommentReactionSchema = z.object({
+  commentId: z.uuid(),
+  type: z.enum(REACTION_TYPES).nullable(),
 });
 
 export const commentIdSchema = z.object({ commentId: z.uuid() });

@@ -14,6 +14,9 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
   others: "Others",
 };
 
+/** Longest comment or reply, in characters (server and composer). */
+export const COMMENT_MAX_LENGTH = 2000;
+
 /**
  * The six reactions, in the order the reaction bar shows them. Used for
  * posts (the `likes` table) and comments (`comment_reactions`).

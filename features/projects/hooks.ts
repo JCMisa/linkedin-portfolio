@@ -14,7 +14,13 @@ import { toast } from "sonner";
 import type { ProjectsType } from "@/db/schema";
 import { getActionError } from "@/lib/action-result";
 import { fetchJson } from "@/lib/fetch-json";
-import { createComment, deleteComment } from "./actions/comments";
+import {
+  createComment,
+  deleteComment,
+  editComment,
+  setCommentHidden,
+  setCommentReaction,
+} from "./actions/comments";
 import { setProjectReaction } from "./actions/reactions";
 import { recordShare } from "./actions/shares";
 import type { ReactionType, ShareChannel } from "./constants";
@@ -24,7 +30,8 @@ import {
   type ReactionSummary,
 } from "./lib/reactions";
 import type { ProjectCategory } from "./schemas";
-import type { OptimizedProject } from "./types";
+import type { OptimizedProject, ProjectComment, ThreadComment } from "./types";
+import { useCurrentUser } from "@/features/users/hooks";
 
 type Filters = { q?: string; category?: ProjectCategory | null };
 type FeedPage = { items: OptimizedProject[]; nextCursor: string | null };
@@ -35,29 +42,32 @@ type GridPage = {
   total: number | null;
 };
 
-export type ProjectComment = {
-  id: string;
-  content: string;
-  createdAt: Date;
-  user: { id: number; name: string; image: string | null; role: string } | null;
-};
-
 export const projectKeys = {
   all: ["projects"] as const,
   feed: (f: Filters) =>
     ["projects", "feed", f.q ?? "", f.category ?? null] as const,
   search: (f: Filters) =>
     ["projects", "search", f.q ?? "", f.category ?? null] as const,
+  /** Top-level comments; also the prefix of every reply list below it. */
   comments: (projectId: string) => ["projects", projectId, "comments"] as const,
+  replies: (projectId: string, commentId: string) =>
+    ["projects", projectId, "comments", "replies", commentId] as const,
   likes: (projectId: string) => ["projects", projectId, "likes"] as const,
 };
 
 export type CommentsPage = {
-  items: ProjectComment[];
+  items: ThreadComment[];
   nextCursor: string | null;
-  /** All comments on the project; only on the first batch. */
+  /** Comments and replies the viewer can count; only on the first batch. */
   total?: number;
 };
+export type RepliesPage = {
+  items: ProjectComment[];
+  nextCursor: string | null;
+};
+
+/** Comments posted here but not saved yet have an id starting with this. */
+export const PENDING_COMMENT = "pending-";
 
 export type Liker = {
   likeId: string;
@@ -84,6 +94,24 @@ function withDates<T extends { createdAt: unknown; updatedAt?: unknown }>(
     ...(row.updatedAt !== undefined && {
       updatedAt: new Date(row.updatedAt as string),
     }),
+  };
+}
+
+/** A comment from JSON with its Date fields restored. */
+function reviveComment<T extends ProjectComment>(comment: T): T {
+  const lastReply =
+    "lastReply" in comment && comment.lastReply
+      ? { lastReply: reviveComment(comment.lastReply as ProjectComment) }
+      : {};
+  return {
+    ...comment,
+    ...lastReply,
+    createdAt: new Date(comment.createdAt),
+    editedAt: comment.editedAt && new Date(comment.editedAt),
+    author: {
+      ...comment.author,
+      memberSince: new Date(comment.author.memberSince),
+    },
   };
 }
 
@@ -152,12 +180,13 @@ export function useProjectGrid(filters: Filters, limit = 8) {
 }
 
 /**
- * A project's comments, 10 per batch, newest first; `loadMore` adds the next
- * batch ("Load more comments"). `initialPage` (rendered on the server) shows
- * until the client query loads; it is NOT passed as initialData, because a
- * query that holds data reads Date.now() during render (staleness), which
- * Cache Components rejects in prerendered pages. The first batch fetches on
- * mount; comment mutations refetch every loaded batch.
+ * A project's top-level comments, 10 per batch, newest first, each with its
+ * reply count and newest reply; `loadMore` adds the next batch.
+ * `initialPage` (rendered on the server) shows until the client query
+ * loads; it is NOT passed as initialData, because a query that holds data
+ * reads Date.now() during render (staleness), which Cache Components rejects
+ * in prerendered pages. The first batch fetches on mount, as the viewer
+ * sees it (their reactions, hidden comments for the owner).
  */
 export function useProjectComments(
   projectId: string,
@@ -170,7 +199,7 @@ export function useProjectComments(
       const page = await fetchJson<CommentsPage>(
         `/api/projects/${projectId}/comments${qs}`,
       );
-      return { ...page, items: page.items.map(withDates) };
+      return { ...page, items: page.items.map(reviveComment) };
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
@@ -179,6 +208,8 @@ export function useProjectComments(
   const pages = query.data?.pages ?? (initialPage ? [initialPage] : []);
   return {
     comments: pages.flatMap((page) => page.items),
+    /** Comments and replies, from the first batch. */
+    total: pages[0]?.total ?? 0,
     isLoading: query.isLoading && !initialPage,
     hasMore: loaded ? query.hasNextPage : !!initialPage?.nextCursor,
     /** False until the first batch has loaded in the browser. */
@@ -187,6 +218,30 @@ export function useProjectComments(
     loadMoreFailed: query.isFetchNextPageError,
     loadMore: () => query.fetchNextPage(),
   };
+}
+
+/**
+ * A comment's replies, oldest first, 10 per batch ("See previous replies").
+ * Nothing loads until `enabled` (the thread is opened).
+ */
+export function useCommentReplies(
+  projectId: string,
+  commentId: string,
+  enabled: boolean,
+) {
+  return useInfiniteQuery({
+    queryKey: projectKeys.replies(projectId, commentId),
+    queryFn: async ({ pageParam }) => {
+      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
+      const page = await fetchJson<RepliesPage>(
+        `/api/comments/${commentId}/replies${qs}`,
+      );
+      return { ...page, items: page.items.map(reviveComment) };
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+  });
 }
 
 /**
@@ -254,43 +309,35 @@ export function useRecordShare(projectId: string) {
 }
 
 /**
- * The viewer's reaction on a feed post. The feed cache is the source of truth,
- * so the change shows at once in every filtered view and survives leaving the
- * page; it rolls back if the server refuses it.
+ * Shows a reaction change at once (`write`), saves it, and settles on the
+ * server's answer, or rolls back if it refuses. Server actions run one at
+ * a time, so after quick repeated clicks the last answer is the final one.
  */
-export function useProjectReaction(project: OptimizedProject) {
+function useReactionSync(
+  current: ReactionSummary,
+  write: (next: ReactionSummary) => void,
+  save: (
+    type: ReactionType | null,
+  ) => Promise<{ data?: ReactionSummary } | undefined>,
+  onSaved?: () => void,
+) {
   const { user } = useUser();
-  const qc = useQueryClient();
   const pending = useRef(0);
   const confirmed = useRef<ReactionSummary>(null);
 
-  const summary: ReactionSummary = {
-    myReaction: project.myReaction,
-    total: project.reactionsCount,
-    top: project.topReactions,
-  };
-
-  const write = (next: ReactionSummary) =>
-    patchFeedProject(qc, project.id, () => ({
-      myReaction: next.myReaction,
-      reactionsCount: next.total,
-      topReactions: next.top,
-    }));
-
-  const react = async (type: ReactionType | null) => {
+  return async (type: ReactionType | null) => {
     if (!user) {
       toast.info("Sign in to react.");
       return;
     }
-    // Server actions run one at a time, so the last answer is the final one
-    if (pending.current === 0) confirmed.current = summary;
+    if (pending.current === 0) confirmed.current = current;
     pending.current += 1;
-    write(applyReaction(summary, type));
+    write(applyReaction(current, type));
     try {
-      const result = await setProjectReaction({ projectId: project.id, type });
+      const result = await save(type);
       if (result?.data) {
         confirmed.current = result.data;
-        qc.invalidateQueries({ queryKey: projectKeys.likes(project.id) });
+        onSaved?.();
       } else {
         toast.error(
           getActionError(result) ?? "Couldn't save your reaction. Try again.",
@@ -304,37 +351,234 @@ export function useProjectReaction(project: OptimizedProject) {
       if (pending.current === 0 && confirmed.current) write(confirmed.current);
     }
   };
+}
 
+/**
+ * The viewer's reaction on a feed post. The feed cache is the source of truth,
+ * so the change shows at once in every filtered view and survives leaving the
+ * page; it rolls back if the server refuses it.
+ */
+export function useProjectReaction(project: OptimizedProject) {
+  const qc = useQueryClient();
+  const summary: ReactionSummary = {
+    myReaction: project.myReaction,
+    total: project.reactionsCount,
+    top: project.topReactions,
+  };
+  const react = useReactionSync(
+    summary,
+    (next) =>
+      patchFeedProject(qc, project.id, () => ({
+        myReaction: next.myReaction,
+        reactionsCount: next.total,
+        topReactions: next.top,
+      })),
+    (type) => setProjectReaction({ projectId: project.id, type }),
+    () => qc.invalidateQueries({ queryKey: projectKeys.likes(project.id) }),
+  );
   return { summary, react };
 }
 
-/** Comment mutations refresh that project's comments and the feed counts. */
-function useCommentMutation<TInput>(
+type CommentPages = InfiniteData<{ items: (ProjectComment | ThreadComment)[] }>;
+
+/**
+ * Changes one comment wherever it is cached for the project: the top-level
+ * list (also as a thread's newest reply) and any loaded reply list.
+ */
+function patchComment(
+  qc: QueryClient,
   projectId: string,
-  action: (input: TInput) => Promise<Parameters<typeof getActionError>[0]>,
+  commentId: string,
+  patch: (comment: ProjectComment) => Partial<ProjectComment>,
+) {
+  const one = <T extends ProjectComment | ThreadComment>(item: T): T => {
+    if (item.id === commentId) return { ...item, ...patch(item) };
+    if ("lastReply" in item && item.lastReply?.id === commentId) {
+      return {
+        ...item,
+        lastReply: { ...item.lastReply, ...patch(item.lastReply) },
+      };
+    }
+    return item;
+  };
+  qc.setQueriesData<CommentPages>(
+    { queryKey: projectKeys.comments(projectId) },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          items: page.items.map(one),
+        })),
+      },
+  );
+}
+
+/** The viewer's reaction on a comment or reply, shown at once. */
+export function useCommentReaction(projectId: string, comment: ProjectComment) {
+  const qc = useQueryClient();
+  const summary: ReactionSummary = {
+    myReaction: comment.myReaction,
+    total: comment.reactionsCount,
+    top: comment.topReactions,
+  };
+  const react = useReactionSync(
+    summary,
+    (next) =>
+      patchComment(qc, projectId, comment.id, () => ({
+        myReaction: next.myReaction,
+        reactionsCount: next.total,
+        topReactions: next.top,
+      })),
+    (type) => setCommentReaction({ commentId: comment.id, type }),
+  );
+  return { summary, react };
+}
+
+/** Throws the action's error message so useMutation's onError gets it. */
+async function run<T>(result: Promise<{ data?: T } | undefined>): Promise<T> {
+  const settled = await result;
+  const error = getActionError(settled);
+  if (error || !settled?.data)
+    throw new Error(error ?? "Something went wrong.");
+  return settled.data;
+}
+
+/**
+ * Posts a comment, or a reply when `parentId` (a top-level comment) is set.
+ * It shows at once: a comment at the top of the list, a reply at the end of
+ * its thread. It's removed again if the server refuses it.
+ */
+export function useCreateComment(projectId: string) {
+  const qc = useQueryClient();
+  const { user: me } = useCurrentUser();
+  const key = projectKeys.comments(projectId);
+
+  return useMutation({
+    mutationFn: (input: { content: string; parentId?: string }) =>
+      run(createComment({ projectId, ...input })),
+    onMutate: async ({ content, parentId }) => {
+      if (!me) return;
+      await qc.cancelQueries({ queryKey: key });
+      const snapshot = qc.getQueriesData({ queryKey: key });
+
+      const draft: ProjectComment = {
+        id: `${PENDING_COMMENT}${crypto.randomUUID()}`,
+        parentId: parentId ?? null,
+        content,
+        imageUrl: null,
+        gifUrl: null,
+        hidden: false,
+        editedAt: null,
+        createdAt: new Date(),
+        author: {
+          id: me.id,
+          name: me.name,
+          image: me.image,
+          isOwner: me.isOwner,
+          memberSince: new Date(),
+        },
+        reactionsCount: 0,
+        topReactions: [],
+        myReaction: null,
+      };
+
+      qc.setQueryData<InfiniteData<CommentsPage>>(
+        key,
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page, i) => ({
+              ...page,
+              total: page.total === undefined ? undefined : page.total + 1,
+              items:
+                i === 0 && !parentId
+                  ? [
+                      { ...draft, replyCount: 0, lastReply: null },
+                      ...page.items,
+                    ]
+                  : page.items.map((item) =>
+                      item.id === parentId
+                        ? {
+                            ...item,
+                            replyCount: item.replyCount + 1,
+                            lastReply: draft,
+                          }
+                        : item,
+                    ),
+            })),
+          },
+      );
+      if (parentId) {
+        qc.setQueryData<InfiniteData<RepliesPage>>(
+          projectKeys.replies(projectId, parentId),
+          (data) =>
+            data && {
+              ...data,
+              pages: data.pages.map((page, i) =>
+                i === data.pages.length - 1
+                  ? { ...page, items: [...page.items, draft] }
+                  : page,
+              ),
+            },
+        );
+      }
+      return { snapshot };
+    },
+    onError: (error, _input, context) => {
+      context?.snapshot.forEach(([k, data]) => qc.setQueryData(k, data));
+      toast.error(error.message);
+    },
+    onSuccess: () =>
+      patchFeedProject(qc, projectId, (item) => ({
+        commentsCount: item.commentsCount + 1,
+      })),
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
+ * Edits, hides and deletes refresh the project's comments (and reply
+ * lists); hiding and deleting also change the feed's comment counts.
+ */
+function useCommentChange<TInput>(
+  projectId: string,
+  action: (input: TInput) => Promise<{ data?: unknown } | undefined>,
+  { countsChange }: { countsChange: boolean },
 ) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: TInput) => {
-      const result = await action(input);
-      const error = getActionError(result);
-      if (error) throw new Error(error);
-      return result;
-    },
-    onError: (err) => toast.error(err.message),
+    mutationFn: (input: TInput) => run(action(input)),
+    onError: (error) => toast.error(error.message),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: projectKeys.comments(projectId) });
-      qc.invalidateQueries({ queryKey: ["projects", "feed"] });
+      if (countsChange) {
+        qc.invalidateQueries({ queryKey: ["projects", "feed"] });
+      }
     },
   });
 }
 
-export const useCreateComment = (projectId: string) =>
-  useCommentMutation(projectId, (content: string) =>
-    createComment({ projectId, content }),
+/** The author edits their comment's text. */
+export const useEditComment = (projectId: string) =>
+  useCommentChange(
+    projectId,
+    (input: { commentId: string; content: string }) => editComment(input),
+    { countsChange: false },
   );
 
+/** The owner hides or shows a comment. */
+export const useSetCommentHidden = (projectId: string) =>
+  useCommentChange(
+    projectId,
+    (input: { commentId: string; hidden: boolean }) => setCommentHidden(input),
+    { countsChange: true },
+  );
+
+/** Deletes a comment with its replies (author or owner). */
 export const useDeleteComment = (projectId: string) =>
-  useCommentMutation(projectId, (commentId: string) =>
-    deleteComment({ commentId }),
+  useCommentChange(
+    projectId,
+    (commentId: string) => deleteComment({ commentId }),
+    { countsChange: true },
   );

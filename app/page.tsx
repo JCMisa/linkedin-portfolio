@@ -11,7 +11,7 @@ import { MarketNewsWidget } from "@/components/shared/MarketNewsWidget";
 import { getPersonalInfo } from "@/features/profile/queries";
 import { PersonalInfoType } from "@/db/schema";
 
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, toViewer } from "@/lib/auth";
 import { Suspense } from "react";
 import ProjectCardSkeleton from "@/features/projects/components/ProjectCardSkeleton";
 
@@ -72,7 +72,10 @@ export default async function Home() {
  */
 async function HomeFeed({ personalInfo }: { personalInfo: PersonalInfoType }) {
   const viewer = await getSessionUser();
-  const initialPage = await getProjectsPage({ limit: 5 }, viewer?.id ?? null);
+  const initialPage = await getProjectsPage(
+    { limit: 5 },
+    viewer && toViewer(viewer),
+  );
   return <ProjectsFeed initialPage={initialPage} personalInfo={personalInfo} />;
 }
 

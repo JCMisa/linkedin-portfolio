@@ -112,6 +112,11 @@ export default function PrivacyPage() {
               <strong>Feedback</strong> appears on the profile, with your name,
               photo and optional headline, only after John approves it.
             </p>
+            <p>
+              John can <strong>hide a comment</strong> on his projects. It stays
+              saved, and only you and John can still read it; others see that a
+              comment was hidden. You can still edit or delete it.
+            </p>
           </Section>
 
           <Section id="private" title="What only you and John can see">

@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phases 1–3 done (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phases 1–4 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -284,9 +284,37 @@ copy works, the share count goes up, and it's checked on a phone width.
 
 ---
 
-## Phase 4: Comment threads backend ☐
+## Phase 4: Comment threads backend ☑
 
 **Model: Opus · thinking: high** (authorization and pagination edge cases)
+
+Notes: done 2026-12-01.
+
+- The rules live in `lib/comment-writes.ts` (server-only, not "use server"),
+  taking an `Actor` from the session; `actions/comments.ts` only adds auth,
+  rate limits, tags and Cloudinary cleanup. Tested against the real database
+  inside a rolled-back transaction (65 checks: permissions, re-pointed
+  replies, hidden text, totals, cascades, paging at batch size 1 with tied
+  timestamps).
+- **Hidden text is readable by the owner and the comment's author**
+  (not only the owner), so authors can still edit or delete it. Others get
+  `content/imageUrl/gifUrl: null` from SQL. Hidden rows still appear (as
+  placeholders) and count in `replyCount`; only "N comments" totals and the
+  feed's count leave them out for non-owners.
+- Types are in `types.ts`: `ProjectComment`, `ThreadComment`
+  (`replyCount`, `lastReply`), `CommentViewer`. Readers: signed-out
+  visitors share the cached first batch; signed-in ones get an uncached,
+  viewer-aware one. `getProjectsPage` now takes a viewer, not an id.
+- Hooks for Phase 5: `useProjectComments` (now also `total`),
+  `useCommentReplies(projectId, commentId, enabled)`, `useCreateComment`
+  (`{ content, parentId? }`, optimistic; pending ids start with
+  `PENDING_COMMENT`), `useEditComment`, `useSetCommentHidden`,
+  `useDeleteComment`, `useCommentReaction(projectId, comment)`.
+- `CreateComment.tsx` got only the changes needed to keep working (top-level
+  comments, hidden placeholder); Phase 5 replaces it.
+- **Moved to Phase 6:** `image?`/`gif?` on `createComment` (they need the
+  URL checks) and the privacy text about images and GIFs. Hidden comments
+  are already on the privacy page.
 
 - **Reads:**
   - `getProjectCommentsPage(projectId, cursor?)` returns **top-level
@@ -320,8 +348,6 @@ copy works, the share count goes up, and it's checked on a phone width.
   - `useProjectComments` (top level) and `useCommentReplies(commentId)`.
   - Optimistic insert of your own comment or reply at the top or bottom.
   - Invalidate on edit, hide and delete.
-- `privacy/page.tsx`: comment images, GIFs (GIPHY sees search terms, never
-  who you are). Share events are already covered (Phase 3).
 
 **Done when** each action is checked by hand against the rules (a stranger
 can't edit, hide or delete someone else's comment; a hidden comment's text
@@ -441,6 +467,11 @@ Then:
     `comments/` folder before saving.
   - Edit can remove the image; delete removes it from Cloudinary.
   - `next.config.ts` remotePatterns already allows our cloud.
+- `createComment` gains `image?` and `gif?` (deferred from Phase 4), and
+  text becomes optional when one is attached (`createCommentSchema` still
+  requires it). `removeComment` already returns image URLs to delete.
+- `privacy/page.tsx`: comment images (Cloudinary) and GIFs (GIPHY sees
+  search terms, never who you are).
 - Update `.claude/rules/security.md`: members can now upload, but only
   through `getCommentUploadSignature`.
 

@@ -32,8 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EmptyState } from "@/components/shared/EmptyState";
 
-/** Matches the server-side limit in createCommentSchema. */
-const COMMENT_MAX = 2000;
+import { COMMENT_MAX_LENGTH as COMMENT_MAX } from "../constants";
 
 const CreateComment = ({
   projectId,
@@ -55,8 +54,7 @@ const CreateComment = ({
   const deleteMutation = useDeleteComment(projectId);
   const isSubmitting = createMutation.isPending || deleteMutation.isPending;
 
-  // Comments whose author was deleted have no user row; skip them
-  const comments = thread.comments.filter((c) => c.user) as CommentType[];
+  const comments = thread.comments;
 
   const handleSubmit = () => {
     if (!isLoaded || !user) {
@@ -64,7 +62,10 @@ const CreateComment = ({
       return;
     }
     if (!content.trim() || isSubmitting) return;
-    createMutation.mutate(content.trim(), { onSuccess: () => setContent("") });
+    createMutation.mutate(
+      { content: content.trim() },
+      { onSuccess: () => setContent("") },
+    );
   };
 
   const handleDelete = (commentId: string) => {
@@ -143,7 +144,7 @@ const CreateComment = ({
           {comments && comments.length > 0 ? (
             comments.map((comment) => {
               const isCommentOwner =
-                user && (comment.user.id === currentUser?.id || isAdmin)
+                user && (comment.author.id === currentUser?.id || isAdmin)
                   ? true
                   : false;
 
@@ -156,7 +157,7 @@ const CreateComment = ({
                       )}
                     >
                       <Image
-                        src={comment.user.image || "/empty-img.webp"}
+                        src={comment.author.image || "/empty-img.webp"}
                         alt=""
                         width={1000}
                         height={1000}
@@ -166,14 +167,14 @@ const CreateComment = ({
                         <div className="rounded-lg px-2">
                           <div className="flex items-center justify-between">
                             <p className="text-xs font-semibold">
-                              {comment.user.name}
+                              {comment.author.name}
                             </p>
                             <div className="flex items-center gap-2">
                               <span className="text-[10px] text-muted-foreground">
                                 {formatDate(comment.createdAt)}
                               </span>
                               {/* {user &&
-                          (comment.user.id === currentUser?.id ||
+                          (comment.author.id === currentUser?.id ||
                             isAdmin) && (
                             <button
                               onClick={() => handleDelete(comment.id)}
@@ -190,7 +191,11 @@ const CreateComment = ({
                             </div>
                           </div>
                           <p className="mt-1 text-xs whitespace-pre-wrap">
-                            {comment.content}
+                            {comment.content ?? (
+                              <span className="text-muted-foreground italic">
+                                This comment was hidden by the author.
+                              </span>
+                            )}
                           </p>
                         </div>
                       </div>
@@ -222,7 +227,7 @@ const CreateComment = ({
                   className={cn("group flex items-start gap-2 rounded-lg p-2")}
                 >
                   <Image
-                    src={comment.user.image || "/empty-img.webp"}
+                    src={comment.author.image || "/empty-img.webp"}
                     alt=""
                     width={1000}
                     height={1000}
@@ -232,7 +237,7 @@ const CreateComment = ({
                     <div className="rounded-lg px-2">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold">
-                          {comment.user.name}
+                          {comment.author.name}
                         </p>
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] text-muted-foreground">
@@ -241,7 +246,11 @@ const CreateComment = ({
                         </div>
                       </div>
                       <p className="mt-1 text-xs whitespace-pre-wrap">
-                        {comment.content}
+                        {comment.content ?? (
+                          <span className="text-muted-foreground italic">
+                            This comment was hidden by the author.
+                          </span>
+                        )}
                       </p>
                     </div>
                   </div>

@@ -12,3 +12,38 @@ export interface OptimizedProject extends ProjectsType {
   sharesCount: number;
   latestCommenter: { name: string; image: string | null } | null;
 }
+
+/** Who is reading comments; decides hidden text and "my reaction". */
+export type CommentViewer = { id: number; isOwner: boolean } | null;
+
+/** A comment or reply as one viewer may see it. */
+export type ProjectComment = {
+  id: string;
+  /** The top-level comment this replies to (null = top level). */
+  parentId: string | null;
+  /** Null when the comment is hidden and the viewer may not read it. */
+  content: string | null;
+  imageUrl: string | null;
+  gifUrl: string | null;
+  /** Hidden by the owner (the text is null unless the viewer may read it). */
+  hidden: boolean;
+  editedAt: Date | null;
+  createdAt: Date;
+  author: {
+    id: number;
+    name: string;
+    image: string | null;
+    isOwner: boolean;
+    memberSince: Date;
+  };
+  reactionsCount: number;
+  topReactions: ReactionCount[];
+  myReaction: ReactionType | null;
+};
+
+/** A top-level comment with its thread summary. */
+export type ThreadComment = ProjectComment & {
+  replyCount: number;
+  /** The newest reply, shown under the comment until the thread opens. */
+  lastReply: ProjectComment | null;
+};

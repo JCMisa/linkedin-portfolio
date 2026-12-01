@@ -2,19 +2,31 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import {
   and,
+  asc,
   count,
   desc,
   eq,
   getTableColumns,
   ilike,
+  inArray,
+  isNull,
   lt,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { Comments, Likes, Projects, ProjectShares, Users } from "@/db/schema";
+import {
+  CommentReactions,
+  Comments,
+  Likes,
+  Projects,
+  ProjectShares,
+  Users,
+} from "@/db/schema";
 import { USERS_TAG } from "@/features/users/queries";
+import { env } from "@/lib/env";
 import {
   afterCursor as afterKeyset,
   cursorTime,
@@ -23,7 +35,12 @@ import {
 import type { ReactionType } from "./constants";
 import { TOP_REACTIONS, type ReactionCount } from "./lib/reactions";
 import type { ProjectsQuery } from "./schemas";
-import type { OptimizedProject } from "./types";
+import type {
+  CommentViewer,
+  OptimizedProject,
+  ProjectComment,
+  ThreadComment,
+} from "./types";
 
 /**
  * Cache tags for the "use cache" reads below. Mutations expire them with
@@ -89,8 +106,10 @@ export async function getCommentCount() {
 
 /** People per batch in the reactions dialog. */
 const LIKES_PAGE_SIZE = 20;
-/** Comments per batch under a post ("Load more comments" adds the next). */
+/** Top-level comments per batch under a post ("See more comments"). */
 const COMMENTS_PAGE_SIZE = 10;
+/** Replies per batch under a comment ("See previous replies"). */
+const REPLIES_PAGE_SIZE = 10;
 
 /** A project's reaction counts per type, most used first. */
 export async function getReactionCounts(
@@ -163,61 +182,228 @@ export async function getProjectLikesPreview(projectId: string) {
   return { top: page.items, total };
 }
 
-/** One batch of a project's comments with their authors, newest first. */
-export async function getProjectCommentsPage(
-  projectId: string,
-  cursor?: string,
+/**
+ * A reaction table's numbers for the row `target` points at: the total, the
+ * most used types and the viewer's own reaction, as correlated subqueries.
+ */
+function reactionStats(
+  t: {
+    table: PgTable;
+    target: AnyPgColumn;
+    type: AnyPgColumn;
+    user: AnyPgColumn;
+  },
+  outerId: SQL | AnyPgColumn,
+  viewerId: number | null | undefined,
 ) {
-  const rows = await db
-    .select({
-      id: Comments.id,
-      content: Comments.content,
-      createdAt: Comments.createdAt,
-      at: cursorTime(Comments.createdAt),
-      user: {
-        id: Users.id,
-        name: Users.name,
-        image: Users.image,
-        role: Users.role,
-      },
-    })
-    .from(Comments)
-    .leftJoin(Users, eq(Comments.userId, Users.id))
-    .where(
-      and(
-        eq(Comments.projectId, projectId),
-        afterKeyset(cursor, Comments.createdAt, Comments.id),
-      ),
-    )
-    .orderBy(desc(Comments.createdAt), desc(Comments.id))
-    .limit(COMMENTS_PAGE_SIZE + 1);
-  const page = toKeysetPage(
-    rows,
-    COMMENTS_PAGE_SIZE,
-    (row) => `${row.at}|${row.id}`,
-  );
   return {
-    items: page.items.map(({ at: _at, ...comment }) => comment),
-    nextCursor: page.nextCursor,
+    reactionsCount: sql<number>`(
+      select count(*)::int from ${t.table} where ${t.target} = ${outerId}
+    )`,
+    topReactions: sql<ReactionCount[]>`(
+      select coalesce(json_agg(r order by r.count desc, r.type), '[]'::json)
+      from (
+        select ${t.type} as type, count(*)::int as count
+        from ${t.table}
+        where ${t.target} = ${outerId}
+        group by ${t.type}
+        order by count desc, type
+        limit ${sql.raw(String(TOP_REACTIONS))}
+      ) r
+    )`,
+    myReaction: viewerId
+      ? sql<ReactionType | null>`(
+          select ${t.type} from ${t.table}
+          where ${t.target} = ${outerId} and ${t.user} = ${viewerId}
+        )`
+      : sql<ReactionType | null>`null`,
   };
 }
 
 /**
- * The first batch of a project's comments plus the total (refreshed when
- * comments or users change). Later batches come from getProjectCommentsPage.
+ * Whether the viewer may read a comment's text and attachments. Hidden
+ * comments are readable only by the owner and the comment's author; for
+ * everyone else the columns come back null, so the text never leaves the
+ * database.
+ */
+function canRead(viewer: CommentViewer) {
+  if (viewer?.isOwner) return sql`true`;
+  if (viewer) {
+    return sql`(${Comments.hiddenAt} is null or ${Comments.userId} = ${viewer.id})`;
+  }
+  return sql`${Comments.hiddenAt} is null`;
+}
+
+/** The columns of a comment row as the viewer may see it. */
+function commentFields(viewer: CommentViewer) {
+  const readable = canRead(viewer);
+  return {
+    id: Comments.id,
+    parentId: Comments.parentId,
+    content: sql<
+      string | null
+    >`case when ${readable} then ${Comments.content} end`,
+    imageUrl: sql<
+      string | null
+    >`case when ${readable} then ${Comments.imageUrl} end`,
+    gifUrl: sql<
+      string | null
+    >`case when ${readable} then ${Comments.gifUrl} end`,
+    hidden: sql<boolean>`${Comments.hiddenAt} is not null`,
+    editedAt: Comments.editedAt,
+    createdAt: Comments.createdAt,
+    at: cursorTime(Comments.createdAt),
+    author: {
+      id: Users.id,
+      name: Users.name,
+      image: Users.image,
+      isOwner: sql<boolean>`${Users.userId} = ${env.OWNER_CLERK_USER_ID}`,
+      memberSince: Users.createdAt,
+    },
+    ...reactionStats(
+      {
+        table: CommentReactions,
+        target: CommentReactions.commentId,
+        type: CommentReactions.type,
+        user: CommentReactions.userId,
+      },
+      Comments.id,
+      viewer?.id,
+    ),
+  };
+}
+
+type CommentRow = ProjectComment & { at: string };
+const cursorOf = (row: CommentRow) => `${row.at}|${row.id}`;
+const withoutCursor = ({ at: _at, ...row }: CommentRow): ProjectComment => ({
+  ...row,
+  reactionsCount: Number(row.reactionsCount),
+  myReaction: row.myReaction ?? null,
+});
+
+/**
+ * One batch of a project's top-level comments, newest first. Each comment
+ * carries its reply count and its newest reply (shown under it until the
+ * thread is opened).
+ */
+export async function getProjectCommentsPage(
+  projectId: string,
+  cursor: string | undefined,
+  viewer: CommentViewer,
+  limit = COMMENTS_PAGE_SIZE,
+): Promise<{ items: ThreadComment[]; nextCursor: string | null }> {
+  const rows = await db
+    .select({
+      ...commentFields(viewer),
+      // Inner table aliased so "comments"."id" means the outer row. (Drizzle's
+      // alias() renders only the alias inside sql``, without the table.)
+      replyCount: sql<number>`(
+        select count(*)::int from ${Comments} reply
+        where reply.${sql.identifier(Comments.parentId.name)} = ${Comments.id}
+      )`,
+    })
+    .from(Comments)
+    .innerJoin(Users, eq(Comments.userId, Users.id))
+    .where(
+      and(
+        eq(Comments.projectId, projectId),
+        isNull(Comments.parentId),
+        afterKeyset(cursor, Comments.createdAt, Comments.id),
+      ),
+    )
+    .orderBy(desc(Comments.createdAt), desc(Comments.id))
+    .limit(limit + 1);
+  const page = toKeysetPage(rows, limit, cursorOf);
+
+  // The newest reply of each comment that has any, in one more query
+  const threadIds = page.items.filter((c) => c.replyCount > 0).map((c) => c.id);
+  const lastReplies = threadIds.length
+    ? await db
+        .selectDistinctOn([Comments.parentId], commentFields(viewer))
+        .from(Comments)
+        .innerJoin(Users, eq(Comments.userId, Users.id))
+        .where(inArray(Comments.parentId, threadIds))
+        .orderBy(Comments.parentId, desc(Comments.createdAt), desc(Comments.id))
+    : [];
+  const lastReplyOf = new Map(
+    lastReplies.map((r) => [r.parentId, withoutCursor(r)]),
+  );
+
+  return {
+    items: page.items.map(({ replyCount, ...row }) => ({
+      ...withoutCursor(row),
+      replyCount: Number(replyCount),
+      lastReply: lastReplyOf.get(row.id) ?? null,
+    })),
+    nextCursor: page.nextCursor,
+  };
+}
+
+/** One batch of a comment's replies, oldest first. */
+export async function getCommentRepliesPage(
+  commentId: string,
+  cursor: string | undefined,
+  viewer: CommentViewer,
+  limit = REPLIES_PAGE_SIZE,
+): Promise<{ items: ProjectComment[]; nextCursor: string | null }> {
+  const rows = await db
+    .select(commentFields(viewer))
+    .from(Comments)
+    .innerJoin(Users, eq(Comments.userId, Users.id))
+    .where(
+      and(
+        eq(Comments.parentId, commentId),
+        afterKeyset(cursor, Comments.createdAt, Comments.id, { dir: "asc" }),
+      ),
+    )
+    .orderBy(asc(Comments.createdAt), asc(Comments.id))
+    .limit(limit + 1);
+  const page = toKeysetPage(rows, limit, cursorOf);
+  return { items: page.items.map(withoutCursor), nextCursor: page.nextCursor };
+}
+
+/**
+ * How many comments and replies a project has, as the viewer sees it:
+ * hidden ones count only for the owner.
+ */
+export async function getCommentTotal(
+  projectId: string,
+  viewer: CommentViewer,
+) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(Comments)
+    .where(
+      and(
+        eq(Comments.projectId, projectId),
+        viewer?.isOwner ? undefined : isNull(Comments.hiddenAt),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/** The first batch and the total, for any viewer (uncached). */
+export async function getProjectCommentsFirstPage(
+  projectId: string,
+  viewer: CommentViewer,
+) {
+  const [page, total] = await Promise.all([
+    getProjectCommentsPage(projectId, undefined, viewer),
+    getCommentTotal(projectId, viewer),
+  ]);
+  return { ...page, total };
+}
+
+/**
+ * The first batch and total as a signed-out visitor sees them, shared by
+ * everyone and cached (the prerendered project page; signed-in visitors
+ * fetch their own view on top).
  */
 export async function getProjectComments(projectId: string) {
   "use cache";
   cacheTag(COMMENTS_TAG, USERS_TAG);
   cacheLife("hours");
-  const [page, [total]] = await Promise.all([
-    getProjectCommentsPage(projectId),
-    db
-      .select({ n: count() })
-      .from(Comments)
-      .where(eq(Comments.projectId, projectId)),
-  ]);
-  return { ...page, total: total?.n ?? 0 };
+  return getProjectCommentsFirstPage(projectId, null);
 }
 
 /** Typed % and _ are literal characters, not LIKE wildcards. */
@@ -315,14 +501,16 @@ export async function searchProjectsPage({
  */
 export async function getProjectsPage(
   { q, category, cursor, limit }: ProjectsQuery,
-  viewerId: number | null,
+  viewer: CommentViewer,
 ): Promise<{ items: OptimizedProject[]; nextCursor: string | null }> {
+  // Comments and replies; hidden ones count only for the owner
   const commentsSub = db
     .select({
       projectId: Comments.projectId,
       n: count(Comments.id).as("c_count"),
     })
     .from(Comments)
+    .where(viewer?.isOwner ? undefined : isNull(Comments.hiddenAt))
     .groupBy(Comments.projectId)
     .as("comments_sub");
 
@@ -330,28 +518,16 @@ export async function getProjectsPage(
   // it drops from top-level columns when a query has no joins.
   const outerId = sql`${Projects.id}`;
 
-  const reactionsCount = sql<number>`(
-    select count(*)::int from ${Likes} where ${Likes.projectId} = ${outerId}
-  )`;
-
-  const topReactions = sql<ReactionCount[]>`(
-    select coalesce(json_agg(t order by t.count desc, t.type), '[]'::json)
-    from (
-      select ${Likes.type} as type, count(*)::int as count
-      from ${Likes}
-      where ${Likes.projectId} = ${outerId}
-      group by ${Likes.type}
-      order by count desc, type
-      limit ${sql.raw(String(TOP_REACTIONS))}
-    ) t
-  )`;
-
-  const myReaction = viewerId
-    ? sql<ReactionType | null>`(
-        select ${Likes.type} from ${Likes}
-        where ${Likes.projectId} = ${outerId} and ${Likes.userId} = ${viewerId}
-      )`
-    : sql<null>`null`;
+  const { reactionsCount, topReactions, myReaction } = reactionStats(
+    {
+      table: Likes,
+      target: Likes.projectId,
+      type: Likes.type,
+      user: Likes.userId,
+    },
+    outerId,
+    viewer?.id,
+  );
 
   const sharesCount = sql<number>`(
     select count(*)::int from ${ProjectShares}
@@ -361,7 +537,7 @@ export async function getProjectsPage(
   const latestCommenter = sql<{ name: string; image: string | null } | null>`(
     select json_build_object('name', ${Users.name}, 'image', ${Users.image})
     from ${Comments} inner join ${Users} on ${Comments.userId} = ${Users.id}
-    where ${Comments.projectId} = ${Projects.id}
+    where ${Comments.projectId} = ${Projects.id} and ${Comments.hiddenAt} is null
     order by ${Comments.createdAt} desc
     limit 1
   )`;
