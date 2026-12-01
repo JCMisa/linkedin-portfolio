@@ -9,7 +9,6 @@ import {
   EyeIcon,
   MessageSquareMoreIcon,
   MoreHorizontalIcon,
-  SendIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,11 +27,11 @@ import {
 import CreateComment from "./CreateComment";
 import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
 import { PersonalInfoType } from "@/db/schema";
-import { shareProject } from "../lib/share";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
 import { ReactionButton } from "./ReactionButton";
 import { ReactionsStat } from "./Reactions";
+import { ShareMenu } from "./ShareMenu";
 
 /** LinkedIn-style action bar button: icon over label on mobile, side by side from sm. */
 const actionClass =
@@ -289,14 +288,7 @@ const ProjectPostCard = ({
           Comment
         </button>
 
-        <button
-          type="button"
-          onClick={() => shareProject(project)}
-          className={actionClass}
-        >
-          <SendIcon className="size-5" />
-          Share
-        </button>
+        <ShareMenu project={project} className={actionClass} />
 
         <Link href={`/projects/${project.id}`} className={actionClass}>
           <EyeIcon className="size-5" />

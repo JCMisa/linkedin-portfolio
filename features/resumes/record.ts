@@ -1,11 +1,11 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { ResumeDownloads, Users } from "@/db/schema";
 import { checkLimit } from "@/lib/rate-limit";
+import { visitorHash } from "@/lib/visitor";
 
 // Link previews, crawlers and scripts shouldn't count
 const BOT_UA =
@@ -25,11 +25,9 @@ export async function recordResumeEvent(
   try {
     if (BOT_UA.test(req.headers.get("user-agent") ?? "")) return;
 
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-    const visitor = createHash("sha256").update(ip).digest("hex").slice(0, 32);
     const { allowed } = await checkLimit(
       "resumeEvent",
-      `${action}:${resumeId}:${visitor}`,
+      `${action}:${resumeId}:${visitorHash(req.headers)}`,
     );
     if (!allowed) return;
 

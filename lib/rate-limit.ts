@@ -81,6 +81,16 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(30, "1 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /**
+   * Counting shares, keyed by hashed IP (visitors needn't be signed in).
+   * Over the limit, the share still happens; it just isn't counted.
+   */
+  share: new Ratelimit({
+    redis,
+    prefix: "rl:share",
+    limiter: Ratelimit.slidingWindow(10, "10 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
 };
 
 export type RateLimitName = keyof typeof limiters;

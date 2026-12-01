@@ -6,7 +6,11 @@ import { Users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { USERS_TAG } from "@/features/users/queries";
-import { COMMENTS_TAG, LIKES_TAG } from "@/features/projects/queries";
+import {
+  COMMENTS_TAG,
+  LIKES_TAG,
+  SHARES_TAG,
+} from "@/features/projects/queries";
 import { FEEDBACK_TAG } from "@/features/feedback/queries";
 import { CONCERNS_TAG } from "@/features/concerns/queries";
 
@@ -114,6 +118,7 @@ export async function POST(req: Request) {
         revalidateTag(USERS_TAG, "max");
         revalidateTag(LIKES_TAG, "max");
         revalidateTag(COMMENTS_TAG, "max");
+        revalidateTag(SHARES_TAG, "max");
         revalidateTag(FEEDBACK_TAG, "max");
         revalidateTag(CONCERNS_TAG, "max");
         console.log(`🗑️ User ${id} deleted from database`);

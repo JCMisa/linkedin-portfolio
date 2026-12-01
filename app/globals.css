@@ -41,6 +41,10 @@
   --color-reaction-love: var(--reaction-love);
   --color-reaction-insightful: var(--reaction-insightful);
   --color-reaction-funny: var(--reaction-funny);
+  --color-brand-linkedin: var(--brand-linkedin);
+  --color-brand-facebook: var(--brand-facebook);
+  --color-brand-whatsapp: var(--brand-whatsapp);
+  --color-brand-telegram: var(--brand-telegram);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -133,6 +137,12 @@
   --reaction-love: #b24020;
   --reaction-insightful: #915907;
   --reaction-funny: #1a707e;
+
+  /* Other companies' colors: only for their icons in the share menu */
+  --brand-linkedin: #0a66c2;
+  --brand-facebook: #0866ff;
+  --brand-whatsapp: #25d366;
+  --brand-telegram: #26a5e4;
 
   --border: #e0dfdc;
   --input: #b8b7b4;

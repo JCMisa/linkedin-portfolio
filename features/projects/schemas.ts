@@ -2,7 +2,11 @@ import { z } from "zod";
 
 /** Shared by server actions (validation) and forms (Phase 5, react-hook-form). */
 
-import { PROJECT_CATEGORIES, REACTION_TYPES } from "./constants";
+import {
+  PROJECT_CATEGORIES,
+  REACTION_TYPES,
+  SHARE_CHANNELS,
+} from "./constants";
 
 export { PROJECT_CATEGORIES, type ProjectCategory } from "./constants";
 
@@ -43,6 +47,11 @@ export const projectIdSchema = z.object({ projectId: z.uuid() });
 export const setProjectReactionSchema = z.object({
   projectId: z.uuid(),
   type: z.enum(REACTION_TYPES).nullable(),
+});
+
+export const recordShareSchema = z.object({
+  projectId: z.uuid(),
+  channel: z.enum(SHARE_CHANNELS),
 });
 
 export const createCommentSchema = z.object({

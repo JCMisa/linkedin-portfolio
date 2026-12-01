@@ -7,6 +7,7 @@ import {
   useMutation,
   useQueryClient,
   type InfiniteData,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { toast } from "sonner";
@@ -15,7 +16,8 @@ import { getActionError } from "@/lib/action-result";
 import { fetchJson } from "@/lib/fetch-json";
 import { createComment, deleteComment } from "./actions/comments";
 import { setProjectReaction } from "./actions/reactions";
-import type { ReactionType } from "./constants";
+import { recordShare } from "./actions/shares";
+import type { ReactionType, ShareChannel } from "./constants";
 import {
   applyReaction,
   type ReactionCount,
@@ -212,6 +214,45 @@ export function useProjectLikers(
   });
 }
 
+/** Changes one project in every cached feed list (all filters). */
+function patchFeedProject(
+  qc: QueryClient,
+  projectId: string,
+  patch: (item: OptimizedProject) => Partial<OptimizedProject>,
+) {
+  qc.setQueriesData<InfiniteData<FeedPage>>(
+    { queryKey: ["projects", "feed"] },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          items: page.items.map((item) =>
+            item.id === projectId ? { ...item, ...patch(item) } : item,
+          ),
+        })),
+      },
+  );
+}
+
+/**
+ * Counts a share in the background. A failure is only logged: it must never
+ * get in the way of the share itself.
+ */
+export function useRecordShare(projectId: string) {
+  const qc = useQueryClient();
+  return (channel: ShareChannel) => {
+    recordShare({ projectId, channel })
+      .then((result) => {
+        if (!result?.data?.recorded) return;
+        patchFeedProject(qc, projectId, (item) => ({
+          sharesCount: item.sharesCount + 1,
+        }));
+      })
+      .catch((error) => console.error("Error recording share:", error));
+  };
+}
+
 /**
  * The viewer's reaction on a feed post. The feed cache is the source of truth,
  * so the change shows at once in every filtered view and survives leaving the
@@ -229,28 +270,12 @@ export function useProjectReaction(project: OptimizedProject) {
     top: project.topReactions,
   };
 
-  const write = (next: ReactionSummary) => {
-    qc.setQueriesData<InfiniteData<FeedPage>>(
-      { queryKey: ["projects", "feed"] },
-      (data) =>
-        data && {
-          ...data,
-          pages: data.pages.map((page) => ({
-            ...page,
-            items: page.items.map((item) =>
-              item.id === project.id
-                ? {
-                    ...item,
-                    myReaction: next.myReaction,
-                    reactionsCount: next.total,
-                    topReactions: next.top,
-                  }
-                : item,
-            ),
-          })),
-        },
-    );
-  };
+  const write = (next: ReactionSummary) =>
+    patchFeedProject(qc, project.id, () => ({
+      myReaction: next.myReaction,
+      reactionsCount: next.total,
+      topReactions: next.top,
+    }));
 
   const react = async (type: ReactionType | null) => {
     if (!user) {

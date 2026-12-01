@@ -34,6 +34,7 @@ export const PROJECTS_TAG = "projects";
 export const projectTag = (projectId: string) => `project:${projectId}`;
 export const LIKES_TAG = "likes";
 export const COMMENTS_TAG = "comments";
+export const SHARES_TAG = "shares";
 
 export async function getLatestProjects(limit: number) {
   "use cache";

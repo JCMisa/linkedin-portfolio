@@ -146,6 +146,17 @@ export default function PrivacyPage() {
             </p>
           </Section>
 
+          <Section id="shares" title="Sharing a project">
+            <p>
+              Using a project&apos;s <strong>Share</strong> menu is counted,
+              with the option you picked (such as copy link or WhatsApp). If
+              you&apos;re signed in, the share is linked to your account and
+              your name may appear on that post. To limit repeated counting, the
+              rate limiter briefly keeps a one-way hash of your IP address. The
+              other site only receives the project&apos;s link and title.
+            </p>
+          </Section>
+
           <Section id="services" title="Services this site uses">
             <p>
               Vercel (hosting), Neon (database, Singapore), Upstash (rate
@@ -169,8 +180,8 @@ export default function PrivacyPage() {
               (your photo in the top bar), choose{" "}
               <strong>Manage account</strong>, open <strong>Security</strong>,
               then <strong>Delete account</strong>. Your reactions, comments,
-              feedback, messages and voice calls are removed with it. Resume
-              view counts stay, without your name.
+              shares, feedback, messages and voice calls are removed with it.
+              Resume view counts stay, without your name.
             </p>
           </Section>
 

@@ -19,6 +19,8 @@ paths:
   the readable text color on `bg-primary` in both modes.
 - New colors go into `app/globals.css` as variables for **both** `:root` and
   `.dark`, checked for WCAG AA contrast (4.5:1 for text).
+- Third-party brand colors (`--brand-*` tokens) are only the fill of that
+  company's icon in the share menu, never text, backgrounds or borders.
 - Allowed exceptions: dialog scrims/photo viewers (`bg-black/80`) and code that
   can't read CSS variables (OG images in `lib/og-image.tsx`, `<meta
 theme-color>` in `lib/seo.ts`), which mirror the tokens with a comment.

@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phases 1–2 done (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phases 1–3 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -242,9 +242,18 @@ checked at 390 and 1280 in light and dark.
 
 ---
 
-## Phase 3: Sharing ☐
+## Phase 3: Sharing ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-01. `ShareMenu` takes `{ project: { id, title },
+className }` (reuse it in Phases 7 and 8); its list is lazy-loaded from
+`ShareOptions`. `recordShare` is in `actions/shares.ts`, limited to 10 per
+10 minutes per hashed IP (`lib/visitor.ts`); over the limit the share works
+but isn't counted. Icons come from `react-icons` (LinkedIn's from Font
+Awesome, since Simple Icons dropped it). The privacy page already covers
+share events, so Phase 4 doesn't need to. No `utm_source`. Recording a share
+against the database still needs a manual check.
 
 - `ShareMenu.tsx` (popover on desktop, bottom sheet on phones) contains:
   - **Copy link**, with a ✓ "Link copied" state;
@@ -312,7 +321,7 @@ copy works, the share count goes up, and it's checked on a phone width.
   - Optimistic insert of your own comment or reply at the top or bottom.
   - Invalidate on edit, hide and delete.
 - `privacy/page.tsx`: comment images, GIFs (GIPHY sees search terms, never
-  who you are) and share events.
+  who you are). Share events are already covered (Phase 3).
 
 **Done when** each action is checked by hand against the rules (a stranger
 can't edit, hide or delete someone else's comment; a hidden comment's text

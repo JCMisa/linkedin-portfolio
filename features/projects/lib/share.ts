@@ -1,23 +1,22 @@
-import { toast } from "sonner";
+/** Public share URLs of the networks in the share menu (no SDKs). */
+import type { ShareChannel } from "../constants";
 
-/** Opens the native share sheet, or copies the project link as a fallback. */
-export async function shareProject(project: { id: string; title: string }) {
-  const url = `${window.location.origin}/projects/${project.id}`;
+export type LinkChannel = Exclude<ShareChannel, "copy" | "native">;
 
-  try {
-    if (navigator.share) {
-      await navigator.share({
-        title: project.title,
-        text: `Check out this project: ${project.title}`,
-        url,
-      });
-    } else {
-      await navigator.clipboard.writeText(url);
-      toast.success("Link copied.");
-    }
-  } catch (error) {
-    // AbortError = the user closed the share sheet; not a real failure
-    if (error instanceof DOMException && error.name === "AbortError") return;
-    toast.error("Couldn't share this project.");
-  }
+export const shareText = (title: string) => `Check out this project: ${title}`;
+
+export function shareLinks(
+  url: string,
+  title: string,
+): Record<LinkChannel, string> {
+  const u = encodeURIComponent(url);
+  const text = encodeURIComponent(shareText(title));
+  return {
+    linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+    x: `https://x.com/intent/post?url=${u}&text=${text}`,
+    whatsapp: `https://wa.me/?text=${text}%20${u}`,
+    telegram: `https://t.me/share/url?url=${u}&text=${text}`,
+    email: `mailto:?subject=${encodeURIComponent(title)}&body=${text}%0A%0A${u}`,
+  };
 }

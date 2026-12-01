@@ -7,7 +7,7 @@ import { Projects } from "@/db/schema";
 import { deleteImage, deleteReplacedImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
 import { adminActionClient } from "@/lib/safe-action";
-import { COMMENTS_TAG, LIKES_TAG, PROJECTS_TAG } from "../queries";
+import { COMMENTS_TAG, LIKES_TAG, PROJECTS_TAG, SHARES_TAG } from "../queries";
 import {
   projectIdSchema,
   projectInputSchema,
@@ -78,5 +78,6 @@ export const deleteProject = adminActionClient
     updateTag(PROJECTS_TAG);
     updateTag(LIKES_TAG);
     updateTag(COMMENTS_TAG);
+    updateTag(SHARES_TAG);
     return { id: deleted.id };
   });
