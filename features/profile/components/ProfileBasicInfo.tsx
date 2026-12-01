@@ -121,7 +121,7 @@ const ProfileBasicInfo = ({
   return (
     <section
       aria-labelledby="profile-name"
-      className="relative flex h-full w-full flex-col items-center rounded-lg border bg-card lg:h-100"
+      className="relative flex h-full w-full flex-col items-center rounded-lg bg-card lg:h-100"
     >
       {/* cover photo */}
       <div className="relative h-[35%] w-full">

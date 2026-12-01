@@ -72,7 +72,7 @@ export function MyConcerns() {
   return (
     <section
       aria-labelledby="my-concerns-heading"
-      className="space-y-4 rounded-lg border bg-card p-5 sm:p-6"
+      className="space-y-4 rounded-lg bg-card p-5 sm:p-6"
     >
       <div>
         <h2 id="my-concerns-heading" className="text-base font-semibold">

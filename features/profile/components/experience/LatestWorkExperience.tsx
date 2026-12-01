@@ -31,7 +31,7 @@ const LatestWorkExperience = ({
   if (!latestExp) return null;
 
   return (
-    <div className="flex w-full flex-col items-start gap-4 rounded-lg border bg-card p-4">
+    <div className="flex w-full flex-col items-start gap-4 rounded-lg bg-card p-4">
       <div className="flex w-full items-center justify-between">
         <h2 className="text-sm font-bold tracking-tight text-foreground">
           Latest work experience

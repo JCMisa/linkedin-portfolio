@@ -155,7 +155,7 @@ const AIChatbot = () => {
   );
   const botAvatar = (
     <Avatar className="h-6 w-6">
-      <AvatarImage src="/logo.png" />
+      <AvatarImage src="/logo.svg" />
       <AvatarFallback className="bg-primary text-[10px] text-primary-foreground">
         B
       </AvatarFallback>

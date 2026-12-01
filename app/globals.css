@@ -39,6 +39,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-logo: var(--logo);
+  --color-logo-foreground: var(--logo-foreground);
 
   /* Brand tints/shades derived from the single accent variable */
   --color-primary-hover: var(--primary-hover);
@@ -123,6 +125,11 @@
   --border: #e0dfdc;
   --input: #b8b7b4;
   --ring: var(--primary);
+
+  /* "JC" logo (components/shared/Logo.tsx): accent square, white letters.
+     Static icons (public/logo.svg) use the default LinkedIn blue. */
+  --logo: var(--primary);
+  --logo-foreground: #ffffff;
 }
 
 /* --------------------------------------------------------------------------
@@ -196,6 +203,10 @@
 
   --border: #38434f;
   --input: #5e6a75;
+
+  /* Like LinkedIn's dark navbar: a white square with dark letters */
+  --logo: #ffffff;
+  --logo-foreground: var(--card);
 }
 
 @layer base {

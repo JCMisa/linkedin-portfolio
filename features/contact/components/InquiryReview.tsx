@@ -56,7 +56,7 @@ const InquiryReview = ({ data, onCancel, onSave }: InquiryReviewProps) => {
   });
 
   return (
-    <Card className="relative flex w-full animate-in flex-col gap-0 rounded-lg border bg-card p-4 shadow-none duration-300 fade-in sm:p-6">
+    <Card className="relative flex w-full animate-in flex-col gap-0 rounded-lg bg-card p-4 shadow-none duration-300 fade-in sm:p-6">
       {/* Header */}
       <div className="mb-6 flex shrink-0 flex-col items-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success/10 ring-4 ring-success/5">

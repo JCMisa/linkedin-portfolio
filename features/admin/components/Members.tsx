@@ -176,7 +176,7 @@ export function MembersTable({
 }) {
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={UsersIcon}
           title={filtered ? "No members match" : "No members yet"}
@@ -191,7 +191,7 @@ export function MembersTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden rounded-lg bg-card">
       <table className="w-full table-fixed text-sm">
         <caption className="sr-only">
           Members, their activity and remaining voice calls
@@ -299,7 +299,7 @@ export function CommentsList({
 }) {
   if (comments.length === 0) {
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={MessageCircleIcon}
           title={filtered ? "No comments match" : "No comments yet"}
@@ -314,7 +314,7 @@ export function CommentsList({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden rounded-lg bg-card">
       <ul className="divide-y">
         {comments.map((c) => (
           <li key={c.id}>
@@ -373,7 +373,7 @@ export function UsersSkeleton() {
         <Skeleton className="h-7 w-24" />
       </div>
       <Skeleton className="h-9 w-full rounded-full sm:max-w-sm" />
-      <div className="rounded-lg border bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         {[1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="mb-3 h-14 w-full last:mb-0" />
         ))}

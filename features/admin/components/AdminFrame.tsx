@@ -21,7 +21,7 @@ export async function AdminFrame({ children }: { children: ReactNode }) {
   return (
     <div className={GRID}>
       <aside aria-label="Admin" className={ASIDE}>
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <div className="overflow-hidden rounded-lg bg-card">
           <div className="flex items-center gap-3 border-b p-4">
             <PersonAvatar name={owner.name} src={owner.image} />
             <div className="min-w-0">
@@ -65,7 +65,7 @@ export function AdminFrameSkeleton({ children }: { children?: ReactNode }) {
   return (
     <div className={GRID}>
       <div className={ASIDE}>
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-lg bg-card">
           <div className="flex items-center gap-3 border-b p-4">
             <Skeleton className="size-10 rounded-full" />
             <div className="flex-1 space-y-2">

@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "@/components/shared/Logo";
 import { cacheLife } from "next/cache";
 
 // Real destinations only (the old LinkedIn-style labels went nowhere)
@@ -37,13 +37,7 @@ const Footer = async () => {
       </nav>
 
       <p className="flex items-center gap-1 text-xs font-bold">
-        <Image
-          src="/logo.png"
-          alt=""
-          width={16}
-          height={16}
-          className="size-4 rounded-xs"
-        />
+        <Logo className="size-4" />
         JCM Portfolio © {new Date().getFullYear()}
       </p>
     </footer>

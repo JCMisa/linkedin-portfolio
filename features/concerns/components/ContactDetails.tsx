@@ -40,7 +40,7 @@ export function ContactDetails({ info }: { info: PersonalInfoType }) {
   return (
     <section
       aria-labelledby="direct-contact-heading"
-      className="overflow-hidden rounded-lg border bg-card"
+      className="overflow-hidden rounded-lg bg-card"
     >
       <div className="space-y-4 p-5">
         <h2 id="direct-contact-heading" className="text-base font-semibold">

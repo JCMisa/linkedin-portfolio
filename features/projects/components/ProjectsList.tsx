@@ -141,7 +141,7 @@ export default function ProjectsList({
             icon={SearchXIcon}
             title="No matching projects"
             description="Try a different search term or category."
-            className="rounded-lg border bg-card"
+            className="rounded-lg bg-card"
           />
         )}
       </div>

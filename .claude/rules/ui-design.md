@@ -25,8 +25,12 @@ theme-color>` in `lib/seo.ts`), which mirror the tokens with a comment.
 
 ## LinkedIn components
 
-- **Card surface:** `rounded-lg border bg-card`, flat (no `shadow-*`). Inner
-  padding `p-4 sm:p-6` for sections, `px-3 py-2` for feed posts.
+- **Card surface:** `rounded-lg bg-card`, no border and no `shadow-*`, like
+  LinkedIn (the page `bg-background` sets cards apart). A card nested inside
+  another card keeps `border` so it stays visible. Inner padding
+  `p-4 sm:p-6` for sections, `px-3 py-2` for feed posts.
+- **Logo:** render `<Logo>` (`components/shared/Logo.tsx`), never an image
+  file: it follows the accent in light mode and turns white in dark mode.
 - **Section title:** `<h2 className="text-xl font-semibold">`, sentence case.
   Small card titles: `text-base font-semibold`. No uppercase eyebrow headings.
 - **Buttons** (`components/ui/button.tsx`, pill-shaped): `default` = primary

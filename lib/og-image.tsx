@@ -27,7 +27,7 @@ const palette = {
 async function getLogoDataUri() {
   "use cache";
   cacheLife("max");
-  const logo = await readFile(join(process.cwd(), "public/jcm-logo.svg"));
+  const logo = await readFile(join(process.cwd(), "public/logo.svg"));
   return `data:image/svg+xml;base64,${logo.toString("base64")}`;
 }
 
@@ -68,7 +68,7 @@ export async function renderOgImage() {
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori needs <img> */}
-          <img src={logoSrc} width={330} height={211} alt="" />
+          <img src={logoSrc} width={240} height={240} alt="" />
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div
               style={{

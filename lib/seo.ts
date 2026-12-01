@@ -30,8 +30,8 @@ export const siteConfig = {
     light: "#ffffff",
     dark: "#1b1f23",
     background: "#f4f2ee",
-    /** Logo color, used by the generated OG image. */
-    brand: "#f43f5e",
+    /** Logo color (public/logo.svg, the default accent), used by the OG image. */
+    brand: "#0a66c2",
   },
 } as const;
 

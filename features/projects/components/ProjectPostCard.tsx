@@ -118,7 +118,7 @@ const ProjectPostCard = ({
   return (
     <article
       aria-labelledby={titleId}
-      className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-lg border bg-card px-3 py-2"
+      className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
     >
       {/* Header: latest commenter */}
       <div className="flex w-full items-center justify-between gap-2">

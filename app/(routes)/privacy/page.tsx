@@ -69,7 +69,7 @@ export default function PrivacyPage() {
   return (
     <main id="main-content" className="px-4 pt-19.25 pb-16">
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
-        <article className="space-y-6 rounded-lg border bg-card p-5 sm:p-8">
+        <article className="space-y-6 rounded-lg bg-card p-5 sm:p-8">
           <header className="space-y-2">
             <p className="flex items-center gap-2 text-sm font-semibold text-primary">
               <ShieldCheckIcon className="size-4" aria-hidden />

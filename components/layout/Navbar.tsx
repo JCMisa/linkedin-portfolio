@@ -1,22 +1,23 @@
 "use client";
 
 import { Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { Separator } from "@/components/ui/separator";
 import { usePathname } from "next/navigation";
 import {
   ActivityIcon,
   BriefcaseBusinessIcon,
+  ChevronDownIcon,
   GalleryVerticalEndIcon,
   HomeIcon,
   LaptopMinimalIcon,
-  MenuIcon,
   LayoutDashboardIcon,
+  MenuIcon,
   PhoneIcon,
   UserIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { UserButton, useUser } from "@clerk/nextjs";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -26,42 +27,98 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/shared/Logo";
+import { useCurrentUser } from "@/features/users/hooks";
+import { cn } from "@/lib/utils";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
-import { useCurrentUser } from "@/features/users/hooks";
 
-const menuItems = [
+type NavLink = { title: string; icon: LucideIcon; path: string };
+
+const menuItems: NavLink[] = [
+  { title: "Home", icon: HomeIcon, path: "/" },
+  { title: "Projects", icon: LaptopMinimalIcon, path: "/projects" },
+  { title: "Experience", icon: BriefcaseBusinessIcon, path: "/experiences" },
   {
-    id: 1,
-    title: "Home",
-    icon: HomeIcon,
-    path: "/",
-  },
-  {
-    id: 2,
-    title: "Projects",
-    icon: LaptopMinimalIcon,
-    path: "/projects",
-  },
-  {
-    id: 3,
-    title: "Experience",
-    icon: BriefcaseBusinessIcon,
-    path: "/experiences",
-  },
-  {
-    id: 4,
     title: "Certificates",
     icon: GalleryVerticalEndIcon,
     path: "/certificates",
   },
-  {
-    id: 5,
-    title: "Skills",
-    icon: ActivityIcon,
-    path: "/profile/#skills",
-  },
+  { title: "Skills", icon: ActivityIcon, path: "/profile#skills" },
 ];
+
+/** Right of the divider, like LinkedIn's "For Business" and "Premium". */
+const secondaryItems: NavLink[] = [
+  { title: "About me", icon: UserIcon, path: "/profile" },
+  { title: "Contact me", icon: PhoneIcon, path: "/contact" },
+];
+const adminItem: NavLink = {
+  title: "Admin",
+  icon: LayoutDashboardIcon,
+  path: "/admin",
+};
+
+/**
+ * LinkedIn nav item: 24px icon over a 12px label, underlined when active.
+ * Below xl there's no room for labels, so (like LinkedIn) only icons show;
+ * the label stays as the accessible name.
+ */
+const navItemClass =
+  "relative flex h-13 w-14 shrink-0 flex-col items-center justify-center gap-1 transition-colors xl:w-20";
+const navLabelClass = "sr-only text-xs leading-none xl:not-sr-only";
+
+function DesktopNavLink({
+  item,
+  active = false,
+}: {
+  item: NavLink;
+  active?: boolean;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.path}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        navItemClass,
+        active
+          ? "text-foreground"
+          : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      <Icon className="size-6" aria-hidden />
+      <span className={navLabelClass}>{item.title}</span>
+      {active && (
+        <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />
+      )}
+    </Link>
+  );
+}
+
+function MobileNavLink({
+  item,
+  active = false,
+}: {
+  item: NavLink;
+  active?: boolean;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.path}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex items-center gap-4 rounded-lg p-2 transition-colors",
+        active
+          ? "bg-accent text-accent-foreground"
+          : "hover:bg-accent hover:text-accent-foreground",
+      )}
+    >
+      <Icon className="size-5" aria-hidden />
+      <span className="text-base">{item.title}</span>
+    </Link>
+  );
+}
 
 type NavVariant = "desktop" | "mobile";
 
@@ -73,62 +130,10 @@ function NavItems({
   variant: NavVariant;
   pathname: string | null;
 }) {
-  return variant === "desktop" ? (
-    <>
-      {menuItems.map((item) => {
-        const isActive = pathname === item.path;
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.id}
-            href={item.path}
-            aria-current={isActive ? "page" : undefined}
-            className={
-              "flex h-13 w-16 flex-col items-center justify-center border-b lg:w-20 " +
-              (isActive
-                ? "border-b-2 border-b-foreground text-foreground"
-                : "border-b-transparent text-muted-foreground")
-            }
-          >
-            <Icon
-              className={"size-5 " + (isActive ? "" : "text-muted-foreground")}
-            />
-            <span
-              className={
-                "mt-1 text-[12px] leading-none " +
-                (isActive ? "" : "text-muted-foreground")
-              }
-            >
-              {item.title}
-            </span>
-          </Link>
-        );
-      })}
-    </>
-  ) : (
-    <>
-      {menuItems.map((item) => {
-        const isActive = pathname === item.path;
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.id}
-            href={item.path}
-            aria-current={isActive ? "page" : undefined}
-            className={
-              "flex items-center gap-4 rounded-lg p-2 transition-colors " +
-              (isActive
-                ? "bg-accent text-accent-foreground"
-                : "hover:bg-accent hover:text-accent-foreground")
-            }
-          >
-            <Icon className="size-5" />
-            <span className="text-base">{item.title}</span>
-          </Link>
-        );
-      })}
-    </>
-  );
+  const ItemLink = variant === "desktop" ? DesktopNavLink : MobileNavLink;
+  return menuItems.map((item) => (
+    <ItemLink key={item.path} item={item} active={pathname === item.path} />
+  ));
 }
 
 // usePathname() is request data under Cache Components, so the active state
@@ -145,145 +150,112 @@ function MainNavItems({ variant }: { variant: NavVariant }) {
   );
 }
 
+/** LinkedIn's "Me ▾": the avatar opens the account menu. */
+function MeItem() {
+  return (
+    <div className={cn(navItemClass, "text-muted-foreground")}>
+      <UserButton
+        appearance={{
+          elements: { avatarBox: "size-6", userButtonTrigger: "rounded-full" },
+        }}
+      />
+      <span
+        aria-hidden
+        className="hidden items-center text-xs leading-none xl:flex"
+      >
+        Me
+        <ChevronDownIcon className="size-3.5" />
+      </span>
+    </div>
+  );
+}
+
 const Navbar = () => {
   const { user } = useUser();
   // UI only: /admin checks the owner on the server and 404s for everyone else
   const { isAdmin } = useCurrentUser();
 
   return (
-    <header className="fixed top-0 z-50 flex h-13.25 w-full items-center border-b bg-card px-4 lg:pr-6 lg:pl-20">
-      <div className="flex w-full items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link href="/" aria-label="JCM Portfolio home" className="shrink-0">
-            <Image
-              src={"/logo.png"}
-              alt=""
-              width={34}
-              height={31}
-              className="rounded-[3px]"
-              preload
-            />
+    <header className="fixed top-0 z-50 h-13.25 w-full border-b bg-card px-4 md:px-10 lg:px-16">
+      <div className="mx-auto flex h-full max-w-7xl items-center gap-2">
+        {/* Left: logo + search (fills the row on phones) */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Link
+            href="/"
+            aria-label="JCM Portfolio home"
+            className="shrink-0 rounded-sm"
+          >
+            <Logo />
           </Link>
-          <SearchDialog />
+          <SearchDialog className="w-full md:w-48 lg:w-60 xl:w-70" />
         </div>
 
-        {/* menu items - large screen */}
+        {/* Desktop: LinkedIn icon row */}
         <nav aria-label="Main" className="hidden items-center md:flex">
           <MainNavItems variant="desktop" />
+          <ModeToggle variant="nav" />
+          {user ? (
+            <MeItem />
+          ) : (
+            <Button variant="outline" size="sm" className="mx-2" asChild>
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          )}
         </nav>
 
-        {/* menu items - small screen */}
-        <Sheet>
-          <SheetTrigger
-            aria-label="Open menu"
-            className="mr-2 block cursor-pointer rounded-sm md:hidden"
-          >
-            <MenuIcon aria-hidden />
-          </SheetTrigger>
-          <SheetContent side="left" className="w-75 bg-card sm:w-100">
-            <SheetHeader className="space-y-4">
-              <SheetTitle className="text-left text-lg font-bold">
-                Explore my portfolio
-              </SheetTitle>
-              <SheetDescription className="sr-only">
-                Navigate through pages and view more about me.
-              </SheetDescription>
-              <div className="flex flex-col gap-4">
-                <SearchDialog
-                  forMobile={true}
-                  additionalClassName="w-full!"
-                  contentClassName="w-full! border border-border"
-                />
+        <div
+          aria-hidden
+          className="hidden h-full w-px shrink-0 bg-border lg:block"
+        />
 
-                <Separator />
+        <nav aria-label="More" className="hidden items-center lg:flex">
+          {secondaryItems.map((item) => (
+            <DesktopNavLink key={item.path} item={item} />
+          ))}
+          {isAdmin && <DesktopNavLink item={adminItem} />}
+        </nav>
 
-                {/* Menu Items */}
-                <nav aria-label="Mobile" className="mt-2 space-y-4">
+        {/* Phones: theme, account and the menu sheet */}
+        <div className="flex shrink-0 items-center gap-1 md:hidden">
+          <ModeToggle />
+          {user ? (
+            <div className="flex size-9 items-center justify-center">
+              <UserButton appearance={{ elements: { avatarBox: "size-7" } }} />
+            </div>
+          ) : (
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/sign-in">Sign in</Link>
+            </Button>
+          )}
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Open menu">
+                <MenuIcon className="size-6" aria-hidden />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-75 bg-card sm:w-100">
+              <SheetHeader className="space-y-4">
+                <SheetTitle className="flex items-center gap-2 text-left text-lg font-bold">
+                  <Logo className="size-7" />
+                  Explore my portfolio
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Navigate through pages and view more about me.
+                </SheetDescription>
+                <nav aria-label="Mobile" className="space-y-2">
                   <MainNavItems variant="mobile" />
                 </nav>
-
-                <Separator className="my-4" />
-
-                {/* Additional Menu Items */}
-                <div className="space-y-4">
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-4 rounded-lg p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
-                  >
-                    <UserIcon className="size-5" />
-                    <span className="text-base">About Me</span>
-                  </Link>
-                  <Link
-                    href="/contact"
-                    className="flex items-center gap-4 rounded-lg p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
-                  >
-                    <PhoneIcon className="size-5" />
-                    <span className="text-base">Contact Me</span>
-                  </Link>
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      className="flex items-center gap-4 rounded-lg p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <LayoutDashboardIcon className="size-5" />
-                      <span className="text-base">Admin</span>
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </SheetHeader>
-          </SheetContent>
-        </Sheet>
-      </div>
-
-      {/* theme toggler */}
-      <div className="ml-1 block md:hidden lg:block">
-        <ModeToggle />
-      </div>
-
-      {/* user icon */}
-      {user ? (
-        <div className="mx-2 flex h-13 w-13 flex-col items-start justify-center">
-          <UserButton />
+                <Separator />
+                <nav aria-label="More pages" className="space-y-2">
+                  {secondaryItems.map((item) => (
+                    <MobileNavLink key={item.path} item={item} />
+                  ))}
+                  {isAdmin && <MobileNavLink item={adminItem} />}
+                </nav>
+              </SheetHeader>
+            </SheetContent>
+          </Sheet>
         </div>
-      ) : (
-        <Button variant="outline" size="sm" className="mx-2" asChild>
-          <Link href="/sign-in">Sign in</Link>
-        </Button>
-      )}
-
-      <Separator orientation="vertical" className="hidden lg:block" />
-
-      <div className="hidden w-[20%] items-center lg:flex">
-        <Link
-          href={"/profile"}
-          className={
-            "flex h-13 w-20 flex-col items-center justify-center border-b"
-          }
-        >
-          <UserIcon className={"size-5"} />
-          <span className={"mt-1 text-[12px] leading-none"}>About Me</span>
-        </Link>
-
-        <Link
-          href={"/contact"}
-          className={
-            "flex h-13 w-20 flex-col items-center justify-center border-b"
-          }
-        >
-          <PhoneIcon className={"size-5"} />
-          <span className={"mt-1 text-[12px] leading-none"}>Contact Me</span>
-        </Link>
-
-        {isAdmin && (
-          <Link
-            href="/admin"
-            className="flex h-13 w-20 flex-col items-center justify-center border-b text-primary"
-          >
-            <LayoutDashboardIcon className="size-5" />
-            <span className="mt-1 text-[12px] leading-none">Admin</span>
-          </Link>
-        )}
       </div>
     </header>
   );

@@ -53,7 +53,7 @@ const ProjectsFeedList = ({
               icon={FolderOpenIcon}
               title="No projects yet"
               description="New projects will show up here once they're posted."
-              className="rounded-lg border bg-card"
+              className="rounded-lg bg-card"
             />
           )}
         </div>

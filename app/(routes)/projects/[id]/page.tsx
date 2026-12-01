@@ -99,7 +99,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
           {/* LEFT COLUMN: Main Content */}
           <div className="flex flex-col gap-6 lg:col-span-2">
             {/* Project Cover & Basic Info Card */}
-            <section className="overflow-hidden rounded-lg border bg-card">
+            <section className="overflow-hidden rounded-lg bg-card">
               <div className="relative aspect-video w-full bg-muted">
                 <Image
                   src={project.image || "/empty-img.webp"}
@@ -146,7 +146,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
             </section>
 
             {/* Comments Section Card */}
-            <section className="rounded-lg border bg-card p-6">
+            <section className="rounded-lg bg-card p-6">
               <div className="mb-6 flex items-center gap-2">
                 <MessageSquare className="size-5 text-primary" />
                 <h2 className="text-xl font-semibold">
@@ -161,7 +161,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
           {/* RIGHT COLUMN: Sidebar Details */}
           <div className="flex flex-col gap-6">
             {/* Actions & Links Card */}
-            <section className="rounded-lg border bg-card p-6">
+            <section className="rounded-lg bg-card p-6">
               <h2 className="mb-4 text-base font-semibold text-foreground">
                 Project links
               </h2>
@@ -192,7 +192,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
             </section>
 
             {/* Tech Stack Card */}
-            <section className="rounded-lg border bg-card p-6">
+            <section className="rounded-lg bg-card p-6">
               <h2 className="mb-4 text-base font-semibold text-foreground">
                 Tech stack
               </h2>
@@ -209,7 +209,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
             </section>
 
             {/* People who liked this project */}
-            <section className="rounded-lg border bg-card p-6">
+            <section className="rounded-lg bg-card p-6">
               <div className="mb-4 flex items-center gap-2">
                 <div className="rounded-full bg-primary/10 p-1.5">
                   <ThumbsUp className="size-4 fill-primary text-primary" />

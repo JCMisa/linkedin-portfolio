@@ -19,7 +19,7 @@ import { FaGithub } from "react-icons/fa";
 const ProjectGridCard = memo(({ project }: { project: ProjectType }) => {
   return (
     <div className="inter-var h-full">
-      <article className="group/card relative flex h-full w-full flex-col rounded-lg border bg-card p-6">
+      <article className="group/card relative flex h-full w-full flex-col rounded-lg bg-card p-6">
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
           <h2

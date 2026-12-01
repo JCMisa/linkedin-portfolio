@@ -76,7 +76,7 @@ const CertificatesList = ({
           icon={AwardIcon}
           title="No certificates yet"
           description="Certifications will appear here as they're earned."
-          className="h-fit rounded-lg border bg-card"
+          className="h-fit rounded-lg bg-card"
         />
       )}
     </div>

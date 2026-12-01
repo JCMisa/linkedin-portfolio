@@ -39,12 +39,7 @@ export function CardSkeleton({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "w-full overflow-hidden rounded-lg border bg-card",
-        className,
-      )}
-    >
+    <div className={cn("w-full overflow-hidden rounded-lg bg-card", className)}>
       {children}
     </div>
   );

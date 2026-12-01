@@ -101,7 +101,7 @@ function ReviewCard({ row }: { row: ReviewFeedbackRow }) {
       : `${row.status === "approved" ? "Published" : "Rejected"} ${dateFormat.format(row.reviewedAt)}`;
 
   return (
-    <article className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 sm:p-5">
+    <article className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-4 sm:p-5">
       <header className="flex items-start gap-3">
         <PersonAvatar name={row.name} src={row.image} className="size-12" />
         <div className="min-w-0 flex-1">
@@ -135,7 +135,7 @@ export function FeedbackReviewList({
   if (rows.length === 0) {
     const empty = EMPTY[status];
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={empty.icon}
           title={empty.title}

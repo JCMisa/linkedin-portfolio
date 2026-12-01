@@ -108,7 +108,7 @@ export function TrendChart({
   return (
     <section
       aria-labelledby="trend-heading"
-      className="rounded-lg border bg-card p-4 sm:p-6"
+      className="rounded-lg bg-card p-4 sm:p-6"
     >
       <div className="mb-4 space-y-3">
         <h2 id="trend-heading" className="text-base font-semibold">

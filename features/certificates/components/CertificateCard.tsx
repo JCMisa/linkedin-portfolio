@@ -17,7 +17,7 @@ import { EyeIcon } from "lucide-react";
 
 const CertificateCard = memo(({ cert }: { cert: CertificateType }) => {
   return (
-    <article className="flex h-full w-full flex-col space-y-4 rounded-lg border bg-card p-4">
+    <article className="flex h-full w-full flex-col space-y-4 rounded-lg bg-card p-4">
       {/* header view and actions */}
       <div className="flex w-full items-center justify-between gap-4">
         <Dialog>

@@ -54,7 +54,7 @@ export default async function ResumePage({ params }: ResumePageProps) {
   return (
     <main id="main-content" className="px-4 pt-16 pb-4 md:px-10 lg:px-16">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-3">
-        <header className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="flex flex-col gap-3 rounded-lg bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <Button variant="ghost" size="icon" asChild>
               <Link href="/profile" aria-label="Back to profile">
@@ -103,7 +103,7 @@ export default async function ResumePage({ params }: ResumePageProps) {
         <section
           aria-label={`${resume.title} (PDF)`}
           // A fixed height: the viewer sizes itself once, when it mounts
-          className="h-[max(480px,calc(100dvh-13rem))] overflow-hidden rounded-lg border bg-card"
+          className="h-[max(480px,calc(100dvh-13rem))] overflow-hidden rounded-lg bg-card"
         >
           <ResumeViewer src={resume.url} />
         </section>

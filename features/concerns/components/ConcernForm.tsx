@@ -77,7 +77,7 @@ export function ConcernForm() {
   return (
     <section
       aria-labelledby="contact-form-heading"
-      className="space-y-5 rounded-lg border bg-card p-5 sm:p-6"
+      className="space-y-5 rounded-lg bg-card p-5 sm:p-6"
     >
       <div className="space-y-1">
         <h2 id="contact-form-heading" className="text-xl font-semibold">

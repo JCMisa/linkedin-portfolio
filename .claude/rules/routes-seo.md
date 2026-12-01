@@ -64,10 +64,12 @@ static shell, and anything that reads the request streams in behind
 - Absolute URLs come from `metadataBase` (`NEXT_PUBLIC_SITE_URL`); use paths.
 - Structured data: render `<JsonLd data={...} />` (escapes `<`). Person
   schema comes from `personJsonLd()`.
-- Brand images: the browser-tab icon (`app/icon.png`, `favicon.ico`) is
-  generated from `public/logo.png`, the same "JC" logo as the navbar,
-  footer and loader. `apple-icon.png`, `public/icons/*` and the OG card
-  (`lib/og-image.tsx`) use the `public/jcm-logo.svg` brand mark.
+- Brand images: `public/logo.svg` (the "JC" mark in LinkedIn's shape and
+  blue) is the source for every static icon. After changing it, run
+  `node scripts/generate-icons.mjs` to rebuild `app/icon.png`,
+  `app/favicon.ico`, `app/apple-icon.png`, `public/icons/*` and
+  `public/logo.png`. The OG card (`lib/og-image.tsx`) reads the SVG directly.
+  `public/jcm-logo.svg` is only the "JCM Mocha" manifesto mark on the profile.
 
 ## proxy.ts (Clerk middleware)
 

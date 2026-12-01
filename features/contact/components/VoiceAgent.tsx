@@ -443,7 +443,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
   return (
     <section
       aria-label="Voice call with JCM Assistant"
-      className="flex flex-col overflow-hidden rounded-lg border bg-card"
+      className="flex flex-col overflow-hidden rounded-lg bg-card"
     >
       {/* Who is on the call, its state and the time left */}
       <header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">

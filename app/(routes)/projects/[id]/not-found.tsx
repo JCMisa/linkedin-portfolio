@@ -9,7 +9,7 @@ export default function ProjectNotFound() {
       id="main-content"
       className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4 pt-14"
     >
-      <div className="w-full max-w-md rounded-lg border bg-card">
+      <div className="w-full max-w-md rounded-lg bg-card">
         <EmptyState
           titleAs="h1"
           icon={FolderXIcon}

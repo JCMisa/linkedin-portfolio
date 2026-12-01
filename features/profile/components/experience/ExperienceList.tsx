@@ -95,7 +95,11 @@ const ExperienceItem = ({
   const shouldTruncate = descLines.length > 150;
 
   return (
-    <div className="group relative flex gap-3 sm:gap-4">
+    <div
+      // Navbar search results link here (/experiences#experience-<id>)
+      id={`experience-${experience.id}`}
+      className="group relative flex scroll-mt-20 gap-3 sm:gap-4"
+    >
       <div className="absolute top-1.25 right-1.25">
         <ExperienceContentWrapper
           experience={experience}
@@ -262,7 +266,7 @@ const ExperienceList = ({ initialExperiences }: ExperienceListProps) => {
   };
 
   return (
-    <div className="rounded-lg border bg-card">
+    <div className="rounded-lg bg-card">
       {/* Section header */}
       <div className="flex items-center justify-between p-4 pb-0 sm:p-6 sm:pb-0">
         <div className="flex items-center gap-2">

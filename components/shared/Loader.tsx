@@ -1,5 +1,4 @@
-import Image from "next/image";
-import React from "react";
+import { Logo } from "@/components/shared/Logo";
 
 const Loader = () => {
   return (
@@ -8,17 +7,11 @@ const Loader = () => {
       className="mt-40 flex flex-col items-center justify-center gap-8"
     >
       <span className="sr-only">Loading…</span>
-      <div className="flex items-center justify-center">
+      <div className="flex items-center justify-center gap-1">
         <p aria-hidden className="text-6xl font-bold tracking-wider">
           JCM
         </p>
-        <Image
-          src={"/logo.png"}
-          alt=""
-          width={80}
-          height={73}
-          className="rounded-[3px]"
-        />
+        <Logo className="size-16" />
       </div>
 
       <span className="loader h-0.75 w-[50%] rounded-full bg-muted lg:w-[10%]"></span>

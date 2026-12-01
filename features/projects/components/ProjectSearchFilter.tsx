@@ -50,7 +50,7 @@ export default function ProjectSearchFilter({
   personalInfo,
 }: Props) {
   return (
-    <div className="flex w-full flex-col items-start gap-4 rounded-lg border bg-card px-5 py-3">
+    <div className="flex w-full flex-col items-start gap-4 rounded-lg bg-card px-5 py-3">
       {/* Search */}
       <div className="flex w-full items-center gap-2">
         {personalInfo?.profileImg ? (

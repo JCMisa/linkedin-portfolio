@@ -153,7 +153,7 @@ const ProfileTestimonials = async () => {
     .slice(0, 10);
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-lg border bg-card p-2.5 px-5 pb-5">
+    <div className="flex w-full flex-col overflow-hidden rounded-lg bg-card p-2.5 px-5 pb-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Top Voices</h2>
         <AdminOnly>

@@ -11,7 +11,7 @@ const CertificatesPreview = async () => {
   const latestCertificates = await getLatestCertificates(3);
 
   return (
-    <div className="no-scrollbar flex max-h-98.5 w-full flex-col items-start gap-4 overflow-x-hidden overflow-y-auto rounded-lg border bg-card p-3">
+    <div className="no-scrollbar flex max-h-98.5 w-full flex-col items-start gap-4 overflow-x-hidden overflow-y-auto rounded-lg bg-card p-3">
       {/* header */}
       <div className="flex w-full items-center justify-between gap-2">
         <h2 className="text-md font-bold">Proof in Paper</h2>

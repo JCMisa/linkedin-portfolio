@@ -1,6 +1,6 @@
 const ProjectCardSkeleton = () => {
   return (
-    <div className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-lg border bg-card px-3 py-2">
+    <div className="flex w-full flex-col items-start gap-3 overflow-hidden rounded-lg bg-card px-3 py-2">
       {/* header skeleton */}
       <div className="flex w-full items-center justify-between gap-2">
         <div className="flex items-center gap-2">

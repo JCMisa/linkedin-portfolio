@@ -168,7 +168,7 @@ export function InboxItems({
   if (list.items.length === 0) {
     const filtered = params.status !== "all" || params.type !== "all";
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={InboxIcon}
           title={filtered ? "Nothing matches" : "Your inbox is empty"}
@@ -190,7 +190,7 @@ export function InboxItems({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden rounded-lg bg-card">
       <ul className="divide-y">
         {list.items.map((item) => {
           const selected =
@@ -349,7 +349,7 @@ export function InboxDetailPanel({
     return (
       <div className="flex flex-col gap-3">
         {params.item && <BackLink params={params} />}
-        <div className="rounded-lg border bg-card py-10">
+        <div className="rounded-lg bg-card py-10">
           <EmptyState
             icon={MailOpenIcon}
             title={
@@ -373,7 +373,7 @@ export function InboxDetailPanel({
       <BackLink params={params} />
       <article
         aria-labelledby="inbox-detail-title"
-        className="overflow-hidden rounded-lg border bg-card"
+        className="overflow-hidden rounded-lg bg-card"
       >
         <header className="space-y-4 p-4 sm:p-5">
           <div className="flex items-start gap-3">
@@ -537,7 +537,7 @@ export function InboxSkeleton() {
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="space-y-px overflow-hidden rounded-lg border bg-card p-3">
+        <div className="space-y-px overflow-hidden rounded-lg bg-card p-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="mb-3 h-20 w-full" />
           ))}

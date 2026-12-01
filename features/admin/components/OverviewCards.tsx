@@ -49,7 +49,7 @@ export function Panel({
   return (
     <section
       aria-labelledby={id}
-      className={cn("rounded-lg border bg-card p-4 sm:p-6", className)}
+      className={cn("rounded-lg bg-card p-4 sm:p-6", className)}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -140,7 +140,7 @@ export function StatTile({
   range: AdminRange;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-4">
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="truncate text-sm text-muted-foreground">{label}</p>
         <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">

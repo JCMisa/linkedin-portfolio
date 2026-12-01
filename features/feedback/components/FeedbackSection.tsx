@@ -26,7 +26,7 @@ export default async function FeedbackSection() {
     <section
       id="feedback"
       aria-labelledby="feedback-heading"
-      className="flex w-full scroll-mt-20 flex-col rounded-lg border bg-card p-2.5 px-5"
+      className="flex w-full scroll-mt-20 flex-col rounded-lg bg-card p-2.5 px-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
