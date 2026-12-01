@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import { parseFeedbackTab } from "@/features/admin/constants";
 import { assertOwner } from "@/features/admin/guard";
 import { getFeedbackForReview } from "@/features/admin/queries";
-import {
-  FeedbackReviewList,
-  FeedbackTabs,
-} from "@/features/admin/components/FeedbackReview";
+import { FeedbackList } from "@/features/admin/components/AdminLists";
+import { FeedbackTabs } from "@/features/admin/components/FeedbackReview";
 
 export const metadata: Metadata = {
   title: "Feedback review",
@@ -18,7 +16,7 @@ export default async function AdminFeedbackPage({
   // Its own check: the layout's runs in parallel and can't protect this data
   await assertOwner();
   const status = parseFeedbackTab((await searchParams).status);
-  const { rows, counts } = await getFeedbackForReview(status);
+  const { items, nextCursor, counts } = await getFeedbackForReview(status);
 
   return (
     <>
@@ -29,8 +27,15 @@ export default async function AdminFeedbackPage({
           Edits by the author send it back to pending.
         </p>
       </div>
-      <FeedbackTabs active={status} counts={counts} />
-      <FeedbackReviewList status={status} rows={rows} />
+      <FeedbackTabs
+        active={status}
+        counts={counts ?? { pending: 0, approved: 0, rejected: 0 }}
+      />
+      <FeedbackList
+        key={status}
+        status={status}
+        firstPage={{ items, nextCursor }}
+      />
     </>
   );
 }

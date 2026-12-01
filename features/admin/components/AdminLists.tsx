@@ -1,0 +1,173 @@
+"use client";
+
+import { ListEnd } from "@/components/shared/ListEnd";
+import { useMorePages, type Page } from "@/hooks/use-more-pages";
+import { fetchJson } from "@/lib/fetch-json";
+import type { FeedbackStatus } from "@/features/feedback/constants";
+import type { InboxParams, UsersParams } from "../constants";
+import { adminKeys } from "../hooks";
+import type { InboxItem } from "../inbox-queries";
+import type { ReviewFeedbackRow } from "../queries";
+import type { AdminComment, Member } from "../users-queries";
+import { FeedbackReviewList } from "./FeedbackReview";
+import { InboxItems } from "./Inbox";
+import { CommentsList, MembersTable } from "./Members";
+
+/*
+ * The admin lists: the page renders the first batch on the server, and these
+ * wrappers load the rest from /api/admin/* as the owner scrolls. Pages give
+ * each one a `key` per filter, so changing filters starts fresh.
+ */
+
+/** Fetches one batch and turns the named date fields back into Dates. */
+async function fetchBatch<T>(
+  path: string,
+  query: Record<string, string>,
+  dateFields: (keyof T)[],
+): Promise<Page<T>> {
+  const page = await fetchJson<Page<T>>(
+    `/api/admin/${path}?${new URLSearchParams(query)}`,
+  );
+  return {
+    ...page,
+    items: page.items.map((item) => {
+      const copy = { ...item };
+      for (const field of dateFields) {
+        const value = copy[field];
+        if (typeof value === "string") {
+          copy[field] = new Date(value) as T[keyof T];
+        }
+      }
+      return copy;
+    }),
+  };
+}
+
+export function MembersList({
+  params,
+  firstPage,
+}: {
+  params: UsersParams;
+  firstPage: Page<Member>;
+}) {
+  const { q, filter } = params;
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.members(q, filter),
+    firstPage,
+    itemKey: (member) => String(member.id),
+    fetchPage: (cursor) =>
+      fetchBatch<Member>("members", { q, filter, cursor }, ["joinedAt"]),
+  });
+  return (
+    <MembersTable
+      members={items}
+      filtered={q !== "" || filter !== "all"}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="members"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function AdminCommentsList({
+  q,
+  firstPage,
+  total,
+}: {
+  q: string;
+  firstPage: Page<AdminComment>;
+  total: number;
+}) {
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.comments(q),
+    firstPage,
+    itemKey: (comment) => comment.id,
+    fetchPage: (cursor) =>
+      fetchBatch<AdminComment>("comments", { q, cursor }, ["createdAt"]),
+  });
+  return (
+    <CommentsList
+      comments={items}
+      total={total}
+      filtered={q !== ""}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="comments"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function InboxList({
+  params,
+  firstPage,
+}: {
+  params: InboxParams;
+  firstPage: Page<InboxItem>;
+}) {
+  const { status, type } = params;
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.inbox(status, type),
+    firstPage,
+    itemKey: (item) => `${item.source}-${item.id}`,
+    fetchPage: (cursor) =>
+      fetchBatch<InboxItem>("inbox", { status, type, cursor }, ["createdAt"]),
+  });
+  return (
+    <InboxItems
+      params={params}
+      items={items}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="items"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function FeedbackList({
+  status,
+  firstPage,
+}: {
+  status: FeedbackStatus;
+  firstPage: Page<ReviewFeedbackRow>;
+}) {
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.feedback(status),
+    firstPage,
+    itemKey: (row) => row.id,
+    fetchPage: (cursor) =>
+      fetchBatch<ReviewFeedbackRow>("feedback", { status, cursor }, [
+        "createdAt",
+        "updatedAt",
+        "reviewedAt",
+      ]),
+  });
+  return (
+    <FeedbackReviewList
+      status={status}
+      rows={items}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="entries"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}

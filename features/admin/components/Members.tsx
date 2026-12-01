@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Form from "next/form";
 import Link from "next/link";
 import { MessageCircleIcon, SearchIcon, UsersIcon } from "lucide-react";
@@ -167,12 +168,13 @@ function activityText(m: Member) {
 
 export function MembersTable({
   members,
-  truncated,
   filtered,
+  end,
 }: {
   members: Member[];
-  truncated: boolean;
   filtered: boolean;
+  /** Below the table: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
   if (members.length === 0) {
     return (
@@ -191,95 +193,98 @@ export function MembersTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-card">
-      <table className="w-full table-fixed text-sm">
-        <caption className="sr-only">
-          Members, their activity and remaining voice calls
-        </caption>
-        <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium sm:px-4">
-              Member
-            </th>
-            <th
-              scope="col"
-              className="hidden w-32 px-3 py-2 font-medium 2xl:table-cell"
-            >
-              Joined
-            </th>
-            <th
-              scope="col"
-              className="hidden w-[34%] px-3 py-2 font-medium md:table-cell"
-            >
-              Activity
-            </th>
-            <th scope="col" className="w-16 px-2 py-2 text-center font-medium">
-              Calls
-            </th>
-            <th scope="col" className="w-16 px-3 py-2 sm:w-40 sm:px-4">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {members.map((m) => (
-            <tr key={m.id}>
-              <td className="px-3 py-3 sm:px-4">
-                <div className="flex items-center gap-3">
-                  <PersonAvatar
-                    name={m.name}
-                    src={m.image}
-                    className="hidden sm:flex"
-                  />
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2">
-                      <span className="truncate font-semibold">{m.name}</span>
-                      {m.isOwner && (
-                        <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
-                          You
-                        </span>
-                      )}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {m.email}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground 2xl:hidden">
-                      Joined {dateFormat.format(m.joinedAt)}
-                    </p>
-                    <p className="text-xs text-muted-foreground md:hidden">
-                      {activityText(m)}
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground 2xl:table-cell">
-                {dateFormat.format(m.joinedAt)}
-              </td>
-              <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
-                {activityText(m)}
-              </td>
-              <td className="px-2 py-3 text-center">
-                <span
-                  className={cn(
-                    "inline-block min-w-7 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-                    m.callsLeft > 0 ? "bg-muted" : "bg-warning/15 text-warning",
-                  )}
-                >
-                  {m.callsLeft}
-                </span>
-              </td>
-              <td className="px-3 py-3 text-right sm:px-4">
-                <GrantCalls userId={m.id} name={m.name} />
-              </td>
+    <div>
+      <div className="overflow-hidden rounded-lg bg-card">
+        <table className="w-full table-fixed text-sm">
+          <caption className="sr-only">
+            Members, their activity and remaining voice calls
+          </caption>
+          <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium sm:px-4">
+                Member
+              </th>
+              <th
+                scope="col"
+                className="hidden w-32 px-3 py-2 font-medium 2xl:table-cell"
+              >
+                Joined
+              </th>
+              <th
+                scope="col"
+                className="hidden w-[34%] px-3 py-2 font-medium md:table-cell"
+              >
+                Activity
+              </th>
+              <th
+                scope="col"
+                className="w-16 px-2 py-2 text-center font-medium"
+              >
+                Calls
+              </th>
+              <th scope="col" className="w-16 px-3 py-2 sm:w-40 sm:px-4">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {truncated && (
-        <p className="border-t p-3 text-center text-xs text-muted-foreground">
-          Showing the newest {members.length}. Search to find anyone else.
-        </p>
-      )}
+          </thead>
+          <tbody className="divide-y">
+            {members.map((m) => (
+              <tr key={m.id}>
+                <td className="px-3 py-3 sm:px-4">
+                  <div className="flex items-center gap-3">
+                    <PersonAvatar
+                      name={m.name}
+                      src={m.image}
+                      className="hidden sm:flex"
+                    />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2">
+                        <span className="truncate font-semibold">{m.name}</span>
+                        {m.isOwner && (
+                          <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
+                            You
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {m.email}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground 2xl:hidden">
+                        Joined {dateFormat.format(m.joinedAt)}
+                      </p>
+                      <p className="text-xs text-muted-foreground md:hidden">
+                        {activityText(m)}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground 2xl:table-cell">
+                  {dateFormat.format(m.joinedAt)}
+                </td>
+                <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
+                  {activityText(m)}
+                </td>
+                <td className="px-2 py-3 text-center">
+                  <span
+                    className={cn(
+                      "inline-block min-w-7 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                      m.callsLeft > 0
+                        ? "bg-muted"
+                        : "bg-warning/15 text-warning",
+                    )}
+                  >
+                    {m.callsLeft}
+                  </span>
+                </td>
+                <td className="px-3 py-3 text-right sm:px-4">
+                  <GrantCalls userId={m.id} name={m.name} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {end}
     </div>
   );
 }
@@ -292,10 +297,14 @@ export function CommentsList({
   comments,
   total,
   filtered,
+  end,
 }: {
   comments: AdminComment[];
+  /** How many comments match in all (not just the batches shown). */
   total: number;
   filtered: boolean;
+  /** Below the list: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
   if (comments.length === 0) {
     return (
@@ -314,45 +323,49 @@ export function CommentsList({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-card">
-      <ul className="divide-y">
-        {comments.map((c) => (
-          <li key={c.id}>
-            <article className="flex items-start gap-3 p-3 sm:p-4">
-              <PersonAvatar name={c.name} src={c.image} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  <span className="font-semibold wrap-break-word">
-                    {c.name}
-                  </span>{" "}
-                  <span className="text-muted-foreground">on </span>
-                  <Link
-                    href={`/projects/${c.projectId}`}
-                    className="font-semibold wrap-break-word hover:text-primary hover:underline"
-                  >
-                    {c.projectTitle}
-                  </Link>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  <time dateTime={c.createdAt.toISOString()}>
-                    {dateFormat.format(c.createdAt)}
-                  </time>
-                </p>
-                <p className="mt-1 text-sm wrap-break-word whitespace-pre-line">
-                  {c.content}
-                </p>
-              </div>
-              <CommentDeleteButton commentId={c.id} name={c.name} />
-            </article>
-          </li>
-        ))}
-      </ul>
-      {total > comments.length && (
-        <p className="border-t p-3 text-center text-xs text-muted-foreground">
-          Showing the newest {comments.length} of {total}. Search to find older
-          ones.
-        </p>
-      )}
+    <div className="flex flex-col gap-2">
+      <p className="px-1 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground tabular-nums">
+          {total.toLocaleString()}
+        </span>{" "}
+        {filtered ? "matching " : ""}
+        {total === 1 ? "comment" : "comments"}, newest first
+      </p>
+      <div className="overflow-hidden rounded-lg bg-card">
+        <ul className="divide-y">
+          {comments.map((c) => (
+            <li key={c.id}>
+              <article className="flex items-start gap-3 p-3 sm:p-4">
+                <PersonAvatar name={c.name} src={c.image} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm">
+                    <span className="font-semibold wrap-break-word">
+                      {c.name}
+                    </span>{" "}
+                    <span className="text-muted-foreground">on </span>
+                    <Link
+                      href={`/projects/${c.projectId}`}
+                      className="font-semibold wrap-break-word hover:text-primary hover:underline"
+                    >
+                      {c.projectTitle}
+                    </Link>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    <time dateTime={c.createdAt.toISOString()}>
+                      {dateFormat.format(c.createdAt)}
+                    </time>
+                  </p>
+                  <p className="mt-1 text-sm wrap-break-word whitespace-pre-line">
+                    {c.content}
+                  </p>
+                </div>
+                <CommentDeleteButton commentId={c.id} name={c.name} />
+              </article>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {end}
     </div>
   );
 }

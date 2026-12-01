@@ -1,0 +1,65 @@
+import { z } from "zod";
+import {
+  FEEDBACK_TABS,
+  INBOX_STATUS_TABS,
+  INBOX_TYPES,
+  MEMBER_FILTERS,
+  type FeedbackTabStatus,
+  type InboxStatusFilter,
+  type InboxType,
+  type MemberFilter,
+} from "./constants";
+
+/*
+ * Query strings of the owner-only /api/admin/* list routes (the batches
+ * after each admin page's first one). Cursors are "<timestamp>|<key>" with
+ * microsecond precision; anything else is rejected.
+ */
+
+const TIME = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}`;
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const cursor = (key: string) =>
+  z.string().regex(new RegExp(`^${TIME}\\|${key}$`, "i"), "Invalid cursor");
+const search = z.string().trim().max(100).default("");
+
+export const adminMembersQuerySchema = z.object({
+  q: search,
+  filter: z
+    .enum(
+      MEMBER_FILTERS.map((f) => f.value) as [MemberFilter, ...MemberFilter[]],
+    )
+    .default("all"),
+  cursor: cursor(String.raw`\d{1,10}`),
+});
+
+export const adminCommentsQuerySchema = z.object({
+  q: search,
+  cursor: cursor(UUID),
+});
+
+export const adminInboxQuerySchema = z.object({
+  status: z
+    .enum(
+      INBOX_STATUS_TABS.map((t) => t.value) as [
+        InboxStatusFilter,
+        ...InboxStatusFilter[],
+      ],
+    )
+    .default("all"),
+  type: z
+    .enum(INBOX_TYPES.map((t) => t.value) as [InboxType, ...InboxType[]])
+    .default("all"),
+  cursor: cursor(`(message|voice)\\|${UUID}`),
+});
+
+export const adminFeedbackQuerySchema = z.object({
+  status: z
+    .enum(
+      FEEDBACK_TABS.map((t) => t.status) as [
+        FeedbackTabStatus,
+        ...FeedbackTabStatus[],
+      ],
+    )
+    .default("pending"),
+  cursor: cursor(UUID),
+});

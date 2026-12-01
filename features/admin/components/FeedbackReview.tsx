@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   CheckCircle2Icon,
@@ -128,9 +129,12 @@ function ReviewCard({ row }: { row: ReviewFeedbackRow }) {
 export function FeedbackReviewList({
   status,
   rows,
+  end,
 }: {
   status: FeedbackStatus;
   rows: ReviewFeedbackRow[];
+  /** Below the cards: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
   if (rows.length === 0) {
     const empty = EMPTY[status];
@@ -145,10 +149,13 @@ export function FeedbackReviewList({
     );
   }
   return (
-    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-      {rows.map((row) => (
-        <ReviewCard key={row.id} row={row} />
-      ))}
+    <div>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        {rows.map((row) => (
+          <ReviewCard key={row.id} row={row} />
+        ))}
+      </div>
+      {end}
     </div>
   );
 }

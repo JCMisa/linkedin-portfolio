@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import { LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -38,6 +39,7 @@ export function InboxDeleteButton({
   backHref: string;
 }) {
   const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const voice = source === "voice";
@@ -52,7 +54,7 @@ export function InboxDeleteButton({
       }
       toast.success(voice ? "Voice call deleted." : "Message deleted.");
       router.replace(backHref, { scroll: false });
-      router.refresh();
+      refreshAdmin();
     });
 
   return (

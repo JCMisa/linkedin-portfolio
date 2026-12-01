@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import {
   CheckIcon,
   EyeOffIcon,
@@ -74,7 +74,7 @@ export function FeedbackReviewActions({
   name: string;
   status: FeedbackStatus;
 }) {
-  const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const [isPending, startTransition] = useTransition();
 
   const move = (to: FeedbackStatus, done: string) =>
@@ -93,11 +93,11 @@ export function FeedbackReviewActions({
               await reviewFeedback({ id, status }),
             );
             if (undoError) toast.error(undoError);
-            router.refresh();
+            refreshAdmin();
           },
         },
       });
-      router.refresh();
+      refreshAdmin();
     });
 
   return (

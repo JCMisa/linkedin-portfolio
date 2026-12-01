@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { connection } from "next/server";
 import { db } from "@/db";
@@ -19,6 +19,7 @@ import type {
   ConcernTopic,
 } from "@/features/concerns/constants";
 import type { FeedbackStatus } from "@/features/feedback/constants";
+import { afterCursor, cursorTime, toPage } from "./cursor";
 import { assertOwner } from "./guard";
 import { ADMIN_TIME_ZONE, type AdminRange, type MetricKey } from "./constants";
 
@@ -489,13 +490,25 @@ export async function getAdminBadges() {
   } as Record<string, number>;
 }
 
+const FEEDBACK_PAGE_SIZE = 20;
+
 /**
- * One moderation tab of /admin/feedback plus the count for every tab.
- * Pending is oldest first (review in order); the others newest first.
+ * One batch of a moderation tab of /admin/feedback. Pending is oldest first
+ * (review in order); the others newest first. The first batch (no cursor)
+ * also returns the count for every tab.
  */
-export async function getFeedbackForReview(status: FeedbackStatus) {
+export async function getFeedbackForReview(
+  status: FeedbackStatus,
+  cursor?: string,
+) {
   await assertOwner();
-  const [rows, counts] = await db.batch([
+  const pending = status === "pending";
+  const sortTime = pending
+    ? sql`${Feedback.updatedAt}`
+    : sql`coalesce(${Feedback.reviewedAt}, ${Feedback.updatedAt})`;
+  const dir = pending ? asc : desc;
+
+  const [rows, counts] = await Promise.all([
     db
       .select({
         id: Feedback.id,
@@ -506,35 +519,50 @@ export async function getFeedbackForReview(status: FeedbackStatus) {
         createdAt: Feedback.createdAt,
         updatedAt: Feedback.updatedAt,
         reviewedAt: Feedback.reviewedAt,
+        sortKey: cursorTime(sortTime),
         name: Users.name,
         image: Users.image,
       })
       .from(Feedback)
       .innerJoin(Users, eq(Users.id, Feedback.userId))
-      .where(eq(Feedback.status, status))
-      .orderBy(
-        status === "pending"
-          ? Feedback.updatedAt
-          : desc(sql`coalesce(${Feedback.reviewedAt}, ${Feedback.updatedAt})`),
+      .where(
+        and(
+          eq(Feedback.status, status),
+          afterCursor(cursor, sortTime, Feedback.id, {
+            dir: pending ? "asc" : "desc",
+          }),
+        ),
       )
-      .limit(200),
-    db
-      .select({ status: Feedback.status, n: count() })
-      .from(Feedback)
-      .groupBy(Feedback.status),
+      .orderBy(dir(sortTime), dir(Feedback.id))
+      .limit(FEEDBACK_PAGE_SIZE + 1),
+    cursor
+      ? null
+      : db
+          .select({ status: Feedback.status, n: count() })
+          .from(Feedback)
+          .groupBy(Feedback.status)
+          .then((rows) => {
+            const countOf = (s: FeedbackStatus) =>
+              rows.find((c) => c.status === s)?.n ?? 0;
+            return {
+              pending: countOf("pending"),
+              approved: countOf("approved"),
+              rejected: countOf("rejected"),
+            } satisfies Record<FeedbackStatus, number>;
+          }),
   ]);
 
-  const countOf = (s: FeedbackStatus) =>
-    counts.find((c) => c.status === s)?.n ?? 0;
-  return {
+  const page = toPage(
     rows,
-    counts: {
-      pending: countOf("pending"),
-      approved: countOf("approved"),
-      rejected: countOf("rejected"),
-    } satisfies Record<FeedbackStatus, number>,
+    FEEDBACK_PAGE_SIZE,
+    (row) => `${row.sortKey}|${row.id}`,
+  );
+  return {
+    items: page.items.map(({ sortKey: _key, ...row }) => row),
+    nextCursor: page.nextCursor,
+    counts,
   };
 }
 export type ReviewFeedbackRow = Awaited<
   ReturnType<typeof getFeedbackForReview>
->["rows"][number];
+>["items"][number];

@@ -26,7 +26,7 @@ import {
   inboxHref,
   type InboxParams,
 } from "../constants";
-import type { InboxDetail, InboxList } from "../inbox-queries";
+import type { InboxDetail, InboxItem, InboxList } from "../inbox-queries";
 import { InboxDeleteButton } from "./InboxDeleteButton";
 import { InboxStatusControl } from "./InboxStatusControl";
 
@@ -87,7 +87,7 @@ export function InboxFilters({
   counts,
 }: {
   params: InboxParams;
-  counts: InboxList["counts"];
+  counts: NonNullable<InboxList["counts"]>;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -160,12 +160,15 @@ export function InboxFilters({
 
 export function InboxItems({
   params,
-  list,
+  items,
+  end,
 }: {
   params: InboxParams;
-  list: InboxList;
+  items: InboxItem[];
+  /** Below the list: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
-  if (list.items.length === 0) {
+  if (items.length === 0) {
     const filtered = params.status !== "all" || params.type !== "all";
     return (
       <div className="rounded-lg bg-card">
@@ -190,79 +193,79 @@ export function InboxItems({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg bg-card">
-      <ul className="divide-y">
-        {list.items.map((item) => {
-          const selected =
-            params.item?.source === item.source && params.item.id === item.id;
-          const isNew = item.status === "new";
-          return (
-            <li key={`${item.source}-${item.id}`}>
-              <Link
-                href={inboxHref({
-                  status: params.status,
-                  type: params.type,
-                  item: { source: item.source, id: item.id },
-                })}
-                aria-current={selected ? "true" : undefined}
-                className={cn(
-                  "flex gap-3 border-l-2 p-3 transition-colors",
-                  selected
-                    ? "border-l-primary bg-primary-soft"
-                    : "border-l-transparent hover:bg-accent",
-                )}
-              >
-                <PersonAvatar name={item.name} src={item.image} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
+    <div>
+      <div className="overflow-hidden rounded-lg bg-card">
+        <ul className="divide-y">
+          {items.map((item) => {
+            const selected =
+              params.item?.source === item.source && params.item.id === item.id;
+            const isNew = item.status === "new";
+            return (
+              <li key={`${item.source}-${item.id}`}>
+                <Link
+                  href={inboxHref({
+                    status: params.status,
+                    type: params.type,
+                    item: { source: item.source, id: item.id },
+                  })}
+                  aria-current={selected ? "true" : undefined}
+                  className={cn(
+                    "flex gap-3 border-l-2 p-3 transition-colors",
+                    selected
+                      ? "border-l-primary bg-primary-soft"
+                      : "border-l-transparent hover:bg-accent",
+                  )}
+                >
+                  <PersonAvatar name={item.name} src={item.image} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p
+                        className={cn(
+                          "truncate text-sm",
+                          isNew ? "font-semibold" : "font-medium",
+                        )}
+                      >
+                        {item.name}
+                      </p>
+                      <time
+                        dateTime={item.createdAt.toISOString()}
+                        className="shrink-0 text-xs text-muted-foreground"
+                      >
+                        {shortDate.format(item.createdAt)}
+                      </time>
+                    </div>
                     <p
                       className={cn(
                         "truncate text-sm",
-                        isNew ? "font-semibold" : "font-medium",
+                        isNew && "font-semibold",
                       )}
                     >
-                      {item.name}
+                      {item.title}
                     </p>
-                    <time
-                      dateTime={item.createdAt.toISOString()}
-                      className="shrink-0 text-xs text-muted-foreground"
-                    >
-                      {shortDate.format(item.createdAt)}
-                    </time>
-                  </div>
-                  <p
-                    className={cn("truncate text-sm", isNew && "font-semibold")}
-                  >
-                    {item.title}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {item.preview}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <StatusLabel status={item.status} />
-                    <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                      {item.source === "voice" ? (
-                        <BotIcon className="size-3.5 shrink-0" aria-hidden />
-                      ) : (
-                        <MailIcon className="size-3.5 shrink-0" aria-hidden />
-                      )}
-                      <span className="truncate">
-                        {item.topic ? topicLabel(item.topic) : "Voice call"}
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.preview}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <StatusLabel status={item.status} />
+                      <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                        {item.source === "voice" ? (
+                          <BotIcon className="size-3.5 shrink-0" aria-hidden />
+                        ) : (
+                          <MailIcon className="size-3.5 shrink-0" aria-hidden />
+                        )}
+                        <span className="truncate">
+                          {item.topic ? topicLabel(item.topic) : "Voice call"}
+                        </span>
                       </span>
-                    </span>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      {list.truncated && (
-        <p className="border-t p-3 text-center text-xs text-muted-foreground">
-          Showing the latest {list.items.length}. Use the filters to narrow it
-          down.
-        </p>
-      )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {end}
     </div>
   );
 }

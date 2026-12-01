@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import { LoaderCircleIcon, PhoneCallIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ const plural = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
  * server re-checks that the caller is the owner (adminActionClient).
  */
 export function GrantCalls({ userId, name }: { userId: number; name: string }) {
-  const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
@@ -55,11 +55,11 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
           label: "Undo",
           onClick: async () => {
             await adjust(-amount);
-            router.refresh();
+            refreshAdmin();
           },
         },
       });
-      router.refresh();
+      refreshAdmin();
     });
 
   return (

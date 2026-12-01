@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ export function CommentDeleteButton({
   commentId: string;
   name: string;
 }) {
-  const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -46,7 +46,7 @@ export function CommentDeleteButton({
       toast.success("Comment deleted.");
       // This browser may still hold the project's comments and feed counts
       queryClient.invalidateQueries({ queryKey: ["projects"] });
-      router.refresh();
+      refreshAdmin();
     });
 
   return (

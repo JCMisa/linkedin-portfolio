@@ -47,9 +47,10 @@ theme-color>` in `lib/seo.ts`), which mirror the tokens with a comment.
   them with `<ListEnd>` (`components/shared/ListEnd.tsx`): the next batch
   loads automatically near the bottom, so no "Load more" buttons (except
   comments inside a post). Lists scroll with the page, never inside a
-  fixed-height box. On a prerendered page, follow
-  `features/certificates/hooks.ts` (first batch from the server, the query
-  only covers later batches).
+  fixed-height box. When the server renders the first batch (prerendered
+  pages, admin pages), use `useMorePages` (`hooks/use-more-pages.ts`) for the
+  rest; admin actions refresh with `useRefreshAdmin()` so loaded batches
+  update too.
 
 ## Responsive
 

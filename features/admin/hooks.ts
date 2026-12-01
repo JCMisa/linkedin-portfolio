@@ -1,0 +1,27 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+
+/** TanStack keys of the admin lists' later batches (see AdminLists.tsx). */
+export const adminKeys = {
+  all: ["admin"] as const,
+  members: (q: string, filter: string) => ["admin", "members", q, filter],
+  comments: (q: string) => ["admin", "comments", q],
+  inbox: (status: string, type: string) => ["admin", "inbox", status, type],
+  feedback: (status: string) => ["admin", "feedback", status],
+};
+
+/**
+ * After an admin change: re-render the page (first batch, counts, badges)
+ * and refetch the batches loaded while scrolling, which the page refresh
+ * doesn't touch.
+ */
+export function useRefreshAdmin() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  return () => {
+    router.refresh();
+    void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+  };
+}
