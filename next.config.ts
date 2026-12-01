@@ -23,8 +23,6 @@ const nextConfig: NextConfig = {
       },
       // Clerk user avatars (comments, likes)
       { protocol: "https", hostname: "img.clerk.com" },
-      // Older project images hosted on ImgBB
-      { protocol: "https", hostname: "i.ibb.co" },
     ],
   },
   // Server actions keep Next's default 1 MB body limit: image files upload

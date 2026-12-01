@@ -42,7 +42,8 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
   formats restricted). Replacing an image deletes the old one
   (`deleteReplacedImage`). Never accept arbitrary folders or URLs.
 - **Remote images:** `next.config.ts` `images.remotePatterns` is an allowlist
-  (own Cloudinary cloud, Clerk, i.ibb.co). Don't add wildcards.
+  (own Cloudinary cloud, Clerk). Every stored image lives in our Cloudinary
+  (the old ImgBB images were moved in Dec 2026). Don't add wildcards.
 - **Webhooks:** verify signatures on the raw body (`await req.text()`)
   before parsing; reject on failure with 400.
 - **Data exposure:** public APIs return only public fields (no emails, roles
