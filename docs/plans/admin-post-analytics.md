@@ -1,0 +1,168 @@
+# Admin post analytics: implementation plan
+
+Status: **not started** (plan written 2026-12-01). Tick each phase and add a
+"Notes" line as it lands, so a fresh session can pick up from here.
+
+Goal: the owner can see how each project post performs (reactions by type,
+comments, replies and shares over time, and who engages most) and can
+moderate hidden comments, all inside `/admin`.
+
+How to start a phase in a new session: _"Read
+docs/plans/admin-post-analytics.md and do Phase N."_
+
+---
+
+## Where things stand today
+
+- **Overview** (`app/admin/page.tsx`, `getAdminOverview` in
+  `features/admin/queries.ts`): six stat tiles, a daily `TrendChart`, and
+  `TopProjects` ranked by likes + comments in the window.
+  - The tile says **"Likes"** but counts every reaction type.
+  - **Comments** counts replies too, and hidden ones.
+  - **Shares** aren't shown anywhere in `/admin`.
+- **Ranges:** 7, 30 or 90 days (`?range=`). Days are bucketed in
+  `Asia/Manila` (`ADMIN_TIME_ZONE`, the `localDate()` helpers).
+- **Admin reads** are never cached, and every page and query calls
+  `assertOwner()` itself.
+- **Charts** are hand-rolled SVG (`TrendChart.tsx`, one series at a time in
+  the accent colour). There's no chart library, and none should be added.
+- **Comment moderation today:** `/admin/users` lists recent comments
+  (`getRecentComments`, `AdminCommentsList`) with a delete button. It has no
+  hide state and no filter.
+- **Indexes that help:** `likes (projectId, type)`, `comments (projectId,
+parentId, created_at)`, `project_shares (projectId, created_at)`.
+- **Timestamps:** `likes.created_at` is when someone first reacted. Changing
+  a reaction only moves `updated_at`, so "reactions over time" means new
+  reactors.
+
+---
+
+## Decisions (change them before starting if you disagree)
+
+1. **A new "Posts" section,** `/admin/posts`, holds a list of projects. Each
+   project opens `/admin/posts/[id]` for its details. The overview gets only
+   small fixes.
+2. **Counts include everyone, the owner too.** The owner has several test
+   accounts that can't be told apart, so filtering out "the owner" would only
+   partly work. Anonymous shares count.
+3. **Hidden comments count** in admin numbers and are marked as hidden.
+4. **Reactions by type** are horizontal bars in one hue, with the emoji as
+   each row's label. Six reaction colours would add nothing.
+5. **Shares by channel** use the same bar style.
+6. **Over time** reuses `TrendChart` with the series Reactions, Comments,
+   Replies and Shares (one at a time, as today).
+7. **No new tables.** Everything comes from existing rows. Post impressions
+   are a separate backlog task.
+8. **Use the `dataviz` skill** before writing chart code. Colours stay
+   semantic tokens.
+
+---
+
+## Phase 1: Overview fixes ☐
+
+**Model: Sonnet · thinking: medium**
+
+- Rename the "Likes" metric to **"Reactions"**: the label and unit in
+  `METRICS`. Keep the key or rename it everywhere; don't leave both.
+- Add a **"Shares"** metric: totals, daily series and a tile. The grid
+  becomes 7 tiles, so check its columns at 390, 768 and 1280.
+- `TopProjects`: rank by reactions + comments + shares, show the three
+  numbers, and link each row to `/admin/posts/[id]` (Phase 3; until then,
+  to the public project page).
+- `RecentActivity`: include reactions and shares, with the same verbs as the
+  feed's activity line (`activityVerb` in `features/projects/lib/post.ts`).
+
+**Done when** the tiles and chart show reactions and shares correctly, the
+numbers match a manual `count(*)` for one range, and `verify` passes.
+
+---
+
+## Phase 2: Posts list (`/admin/posts`) ☐
+
+**Model: Sonnet · thinking: medium**
+
+- Add an `ADMIN_SECTIONS` entry and an `AdminNav` icon. Add
+  `app/admin/posts/page.tsx` and a `loading.tsx` (follow the `add-page`
+  skill's admin parts: no sitemap, `robots: noindex`).
+- Query: `getPostsAnalytics(range)` in a new
+  `features/admin/posts-queries.ts`, one SQL query.
+  - Per project: reactions, comments (top level), replies and shares in the
+    window, each with the previous window for a ▲/▼ change.
+  - Also: all-time totals, hidden comment count, last activity time.
+  - Use grouped subqueries joined to `projects`, like
+    `getProjectsPage`. Never N+1.
+- UI: a table on desktop and stacked cards below `md`.
+  - Sort by any column: `?sort=` in the URL via nuqs, defaulting to the
+    total in the window.
+  - Range tabs shared with the overview (`RangeTabs`).
+  - Each row links to `/admin/posts/[id]`.
+- Empty state for "no activity in this range".
+
+**Done when** sorting and ranges work, numbers match the overview for the
+same range, it reads well at 390 and 1280 in light and dark, and `verify`
+passes.
+
+---
+
+## Phase 3: Post detail (`/admin/posts/[id]`) ☐
+
+**Model: Opus · thinking: medium** (several new charts; the SQL needs care)
+
+- `app/admin/posts/[id]/page.tsx`: validate the id (`z.uuid()`), call
+  `assertOwner()`, `notFound()` for an unknown project.
+- Query: `getPostAnalytics(projectId, range)`:
+  - header totals (window and all time) for reactions, comments, replies,
+    shares;
+  - daily series of the same four (a zero-filled day list, as in the
+    overview);
+  - reactions by type (window and all time);
+  - shares by channel, with anonymous and signed-in split;
+  - **top engagers:** the 10 people with the most reactions + comments +
+    replies + shares on this post in the window, with a breakdown per
+    person.
+- UI:
+  - Header: thumbnail, title, links to the public page and to edit the
+    project.
+  - Stat tiles, then `TrendChart` over the four series.
+  - "Reactions by type" and "Shares by channel" bar cards (Decision 4).
+  - "Top engagers" list: avatar, name, and the breakdown as small counts.
+  - Range tabs.
+- If `TrendChart` needs changes to take other metric keys, make it generic
+  (series passed in) rather than copying it.
+
+**Done when** a post with activity shows every card correctly, a post with
+none shows empty states (not zero-height charts), charts work with the
+keyboard, and it's checked at 390 and 1280 in light and dark.
+
+---
+
+## Phase 4: Hidden comments moderation ☐
+
+**Model: Sonnet · thinking: medium**
+
+- On `/admin/posts`, add a **"Hidden comments"** card or tab listing every
+  hidden comment, newest first, paged with `useMorePages`.
+  - Each row: author, project, text, when it was hidden, and Unhide and
+    Delete buttons.
+  - Reuse `setCommentHidden` and `deleteComment`, and `useRefreshAdmin()`
+    after each.
+- Show the hidden count as a badge on the Posts nav item (`getAdminBadges`).
+- `/admin/users` comment list: show a "Hidden" tag on hidden comments.
+
+**Done when** unhide and delete work from the list, the badge follows, and
+`verify` passes.
+
+---
+
+## Phase 5: Verification and docs ☐
+
+**Model: Sonnet · thinking: low**
+
+- Run `verify`, including first-load JS for `/admin` and `/admin/posts`
+  (admin chunks must not reach public pages; check `/` is unchanged).
+- Run `visual-check` on `/admin`, `/admin/posts` and one `/admin/posts/[id]`.
+  These need a signed-in owner session, so if headless Chrome can't sign in,
+  hand the owner a checklist instead.
+- README: mention post analytics under "Owner dashboard".
+- Move this plan's open items to `project-posts-backlog.md` and delete this
+  file, as was done for the redesign.
