@@ -21,7 +21,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { applyActionResult } from "@/lib/form-errors";
 import { showConfetti } from "@/lib/confetti";
+import { useQueryClient } from "@tanstack/react-query";
 import { addCertificate, updateCertificate } from "../actions";
+import { certificateKeys } from "../hooks";
 import { certificateInputSchema, type CertificateInput } from "../schemas";
 
 type CertificateOutput = z.output<typeof certificateInputSchema>;
@@ -41,6 +43,7 @@ export default function CertificateFormDialog({
   certificate?: CertificateType;
 }) {
   const isEdit = !!certificate;
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -65,6 +68,8 @@ export default function CertificateFormDialog({
     toast.success(`${values.title} ${isEdit ? "updated" : "added"}.`);
     showConfetti();
     setOpen(false);
+    // Batches loaded while scrolling refetch with the change
+    void queryClient.invalidateQueries({ queryKey: certificateKeys.all });
   });
 
   return (

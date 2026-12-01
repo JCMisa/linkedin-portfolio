@@ -11,7 +11,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useQueryClient } from "@tanstack/react-query";
 import { deleteProject } from "@/features/projects/actions/projects";
+import { projectKeys } from "@/features/projects/hooks";
 import { showConfetti } from "@/lib/confetti";
 import { LoaderCircleIcon, TrashIcon } from "lucide-react";
 import { useState } from "react";
@@ -19,6 +21,7 @@ import { toast } from "sonner";
 import { getActionError } from "@/lib/action-result";
 
 const DeleteProject = ({ project }: { project: ProjectType }) => {
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -33,6 +36,7 @@ const DeleteProject = ({ project }: { project: ProjectType }) => {
         showConfetti();
         setOpen(false);
         toast.success("Project deleted.");
+        void queryClient.invalidateQueries({ queryKey: projectKeys.all });
       }
     } catch (error) {
       console.log("Error deleting project: ", error);

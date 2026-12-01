@@ -28,7 +28,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { applyActionResult } from "@/lib/form-errors";
 import { showConfetti } from "@/lib/confetti";
+import { useQueryClient } from "@tanstack/react-query";
 import { addProject, updateProject } from "../actions/projects";
+import { projectKeys } from "../hooks";
 import {
   PROJECT_CATEGORIES,
   projectInputSchema,
@@ -62,6 +64,7 @@ export default function ProjectFormDialog({
   project?: ProjectType;
 }) {
   const isEdit = !!project;
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -86,6 +89,8 @@ export default function ProjectFormDialog({
     toast.success(`${values.title} ${isEdit ? "updated" : "added"}.`);
     showConfetti();
     setOpen(false);
+    // Already-loaded feed and grid batches refetch with the change
+    void queryClient.invalidateQueries({ queryKey: projectKeys.all });
   });
 
   return (

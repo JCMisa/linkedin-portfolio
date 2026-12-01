@@ -17,6 +17,12 @@ import type { OptimizedProject } from "./types";
 
 type Filters = { q?: string; category?: ProjectCategory | null };
 type FeedPage = { items: OptimizedProject[]; nextCursor: string | null };
+type GridPage = {
+  items: ProjectsType[];
+  nextCursor: string | null;
+  /** Matches in total; only on the first page. */
+  total: number | null;
+};
 
 export type ProjectComment = {
   id: string;
@@ -90,17 +96,24 @@ export function useProjectsFeed(
   });
 }
 
-/** Every project matching the filters (the /projects grid). */
-export function useProjectSearch(filters: Filters) {
-  return useQuery({
+/**
+ * The /projects grid: batches of `limit` projects matching the filters,
+ * loaded as the user scrolls. The first page carries the total match count.
+ */
+export function useProjectGrid(filters: Filters, limit = 8) {
+  return useInfiniteQuery({
     queryKey: projectKeys.search(filters),
-    queryFn: async () =>
-      (
-        await fetchJson<ProjectsType[]>(
-          `/api/projects/search?${toSearchParams(filters)}`,
-        )
-      ).map(withDates),
+    queryFn: async ({ pageParam }) => {
+      const page = await fetchJson<GridPage>(
+        `/api/projects/search?${toSearchParams({ ...filters, cursor: pageParam, limit })}`,
+      );
+      return { ...page, items: page.items.map(withDates) };
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 }
 

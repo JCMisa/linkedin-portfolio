@@ -31,7 +31,8 @@ const ProjectsPage = async () => {
     <main id="main-content" className="relative px-6 py-18 md:px-10 lg:px-16">
       <h1 className="sr-only">Projects</h1>
       <div className="relative mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
-        {/* projects list: filters live in the URL, so it streams in */}
+        {/* filters live in the URL, so the list renders in the browser and
+            loads its projects in batches as the page scrolls */}
         <Suspense fallback={<ProjectsGridSkeleton />}>
           <ProjectsList personalInfo={personalInfo as PersonalInfoType} />
         </Suspense>

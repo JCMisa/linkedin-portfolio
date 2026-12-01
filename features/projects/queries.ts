@@ -151,19 +151,68 @@ function searchConditions({
   return conditions;
 }
 
-/** All projects matching a search (used by the /projects grid). */
-export const searchProjects = (params: Pick<ProjectsQuery, "q" | "category">) =>
-  db
-    .select()
-    .from(Projects)
-    .where(and(...searchConditions(params)))
-    .orderBy(desc(Projects.createdAt));
+/** Cursor = "<createdAt ISO>|<id>" of the last project on the previous page. */
+function afterCursor(cursor: string | undefined): SQL | undefined {
+  if (!cursor) return undefined;
+  const [ts, id] = cursor.split("|");
+  const at = new Date(ts);
+  if (Number.isNaN(at.getTime()) || !id) return undefined;
+  return or(
+    lt(Projects.createdAt, at),
+    and(eq(Projects.createdAt, at), lt(Projects.id, id)),
+  );
+}
+
+/** Fetch `limit + 1` rows; the extra one only tells whether more exist. */
+function toPage<T extends { createdAt: Date; id: string }>(
+  rows: T[],
+  limit: number,
+) {
+  const items = rows.slice(0, limit);
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor:
+      rows.length > limit && last
+        ? `${last.createdAt.toISOString()}|${last.id}`
+        : null,
+  };
+}
+
+/**
+ * One page of the /projects grid. The first page (no cursor) also returns
+ * how many projects match in total, for the "Showing N projects" line.
+ */
+export async function searchProjectsPage({
+  q,
+  category,
+  cursor,
+  limit,
+}: ProjectsQuery) {
+  const filters = searchConditions({ q, category });
+  const where = and(...filters, afterCursor(cursor));
+  const [rows, total] = await Promise.all([
+    db
+      .select()
+      .from(Projects)
+      .where(where)
+      .orderBy(desc(Projects.createdAt), desc(Projects.id))
+      .limit(limit + 1),
+    cursor
+      ? null
+      : db
+          .select({ value: count() })
+          .from(Projects)
+          .where(and(...filters))
+          .then(([row]) => row?.value ?? 0),
+  ]);
+  return { ...toPage(rows, limit), total };
+}
 
 /**
  * One page of the home feed with engagement data, in a single SQL query
  * (counts via grouped subqueries, hasLiked + latest commenter via correlated
  * subqueries — previously 2 extra queries per project).
- * Cursor format: "<createdAt ISO>|<id>".
  */
 export async function getProjectsPage(
   { q, category, cursor, limit }: ProjectsQuery,
@@ -197,18 +246,6 @@ export async function getProjectsPage(
   )`;
 
   const conditions = searchConditions({ q, category });
-  if (cursor) {
-    const [ts, id] = cursor.split("|");
-    const at = new Date(ts);
-    if (!Number.isNaN(at.getTime()) && id) {
-      conditions.push(
-        or(
-          lt(Projects.createdAt, at),
-          and(eq(Projects.createdAt, at), lt(Projects.id, id)),
-        )!,
-      );
-    }
-  }
 
   const rows = await db
     .select({
@@ -221,23 +258,19 @@ export async function getProjectsPage(
     .from(Projects)
     .leftJoin(likesSub, eq(Projects.id, likesSub.projectId))
     .leftJoin(commentsSub, eq(Projects.id, commentsSub.projectId))
-    .where(and(...conditions))
+    .where(and(...conditions, afterCursor(cursor)))
     .orderBy(desc(Projects.createdAt), desc(Projects.id))
     .limit(limit + 1);
 
-  const hasMore = rows.length > limit;
-  const items = rows.slice(0, limit).map((row) => ({
-    ...row,
-    likesCount: Number(row.likesCount ?? 0),
-    commentsCount: Number(row.commentsCount ?? 0),
-    hasLiked: Boolean(row.hasLiked),
-    latestCommenter: row.latestCommenter ?? null,
-  }));
-
-  const last = items.at(-1);
+  const page = toPage(rows, limit);
   return {
-    items,
-    nextCursor:
-      hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null,
+    ...page,
+    items: page.items.map((row) => ({
+      ...row,
+      likesCount: Number(row.likesCount ?? 0),
+      commentsCount: Number(row.commentsCount ?? 0),
+      hasLiked: Boolean(row.hasLiked),
+      latestCommenter: row.latestCommenter ?? null,
+    })),
   };
 }

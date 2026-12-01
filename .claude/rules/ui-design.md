@@ -43,6 +43,13 @@ theme-color>` in `lib/seo.ts`), which mirror the tokens with a comment.
   data that is already known to be empty.
 - **Loading:** every route has a `loading.tsx` built from
   `components/shared/skeletons.tsx` that mirrors the real layout.
+- **Long lists:** load in cursor batches with `useInfiniteQuery` and end
+  them with `<ListEnd>` (`components/shared/ListEnd.tsx`): the next batch
+  loads automatically near the bottom, so no "Load more" buttons (except
+  comments inside a post). Lists scroll with the page, never inside a
+  fixed-height box. On a prerendered page, follow
+  `features/certificates/hooks.ts` (first batch from the server, the query
+  only covers later batches).
 
 ## Responsive
 

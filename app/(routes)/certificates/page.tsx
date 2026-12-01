@@ -7,7 +7,8 @@ import type { Metadata } from "next";
 import { PersonalInfoType } from "@/db/schema";
 import { getPersonalInfo } from "@/features/profile/queries";
 
-import { getAllCertificates } from "@/features/certificates/queries";
+import { getFirstCertificatesPage } from "@/features/certificates/queries";
+
 export const metadata: Metadata = pageMetadata({
   title: "Certificates",
   description:
@@ -23,8 +24,8 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const CertificatesPage = async () => {
-  const [certificates, personalInfo] = await Promise.all([
-    getAllCertificates(),
+  const [firstPage, personalInfo] = await Promise.all([
+    getFirstCertificatesPage(),
     getPersonalInfo(),
   ]);
 
@@ -47,8 +48,8 @@ const CertificatesPage = async () => {
           </div>
         </aside>
 
-        {/* certificates list */}
-        <CertificatesList certificates={certificates ? certificates : []} />
+        {/* first batch here, the rest load as the page scrolls */}
+        <CertificatesList firstPage={firstPage} />
       </div>
     </main>
   );
