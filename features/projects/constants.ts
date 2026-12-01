@@ -4,3 +4,10 @@
  */
 export const PROJECT_CATEGORIES = ["software", "virtual", "others"] as const;
 export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number];
+
+/** Display names for the categories (filters, result summaries). */
+export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
+  software: "Software & AI",
+  virtual: "Design & Assistance",
+  others: "Others",
+};

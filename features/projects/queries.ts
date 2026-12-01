@@ -121,15 +121,30 @@ export async function getProjectComments(projectId: string) {
     .orderBy(desc(Comments.createdAt));
 }
 
+/** Typed % and _ are literal characters, not LIKE wildcards. */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
+
+/** Up to 6 words; each must appear in the title, description or tech stack. */
+const MAX_SEARCH_WORDS = 6;
+
 function searchConditions({
   q,
   category,
 }: Pick<ProjectsQuery, "q" | "category">) {
   const conditions: SQL[] = [];
-  if (q) {
-    const like = `%${q}%`;
+  const words = (q ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, MAX_SEARCH_WORDS);
+  for (const word of words) {
+    const like = `%${escapeLike(word)}%`;
     conditions.push(
-      or(ilike(Projects.title, like), ilike(Projects.description, like))!,
+      or(
+        ilike(Projects.title, like),
+        ilike(Projects.description, like),
+        // "react" matches a project tagged "React Vite"
+        sql`array_to_string(${Projects.techStacks}, ' ') ilike ${like}`,
+      )!,
     );
   }
   if (category) conditions.push(eq(Projects.category, category));
