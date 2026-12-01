@@ -1,4 +1,5 @@
-import Loader from "@/components/shared/Loader";
+import type { ComponentProps } from "react";
+import { ListEnd } from "@/components/shared/ListEnd";
 import ProjectPostCard from "./ProjectPostCard";
 import ProjectCardSkeleton from "./ProjectCardSkeleton";
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,8 @@ const ProjectsFeedList = ({
   projects,
   isLoading,
   isUpdating,
-  isFetchingMore,
-  hasMore,
-  loadMore,
+  query,
+  showEnd,
   filtered,
   onClearFilters,
   personalInfo,
@@ -24,9 +24,10 @@ const ProjectsFeedList = ({
   isLoading: boolean;
   /** Filters changed; the old results stay (dimmed) until the new ones land. */
   isUpdating: boolean;
-  isFetchingMore: boolean;
-  hasMore: boolean;
-  loadMore: () => void;
+  /** The infinite query; its next batches load as the user scrolls. */
+  query: ComponentProps<typeof ListEnd>["query"];
+  /** Show "You're all caught up" at the end (not for one short batch). */
+  showEnd: boolean;
   /** A search or category is active (changes the empty state). */
   filtered: boolean;
   onClearFilters: () => void;
@@ -77,12 +78,13 @@ const ProjectsFeedList = ({
           isFirst={i === 0}
         />
       ))}
-      {isFetchingMore && <Loader />}
-      {!isFetchingMore && hasMore && (
-        <Button onClick={loadMore} variant="outline" className="mx-auto w-max">
-          Load more
-        </Button>
-      )}
+      <ListEnd
+        query={query}
+        itemCount={projects.length}
+        noun="projects"
+        showEnd={showEnd}
+        paused={isUpdating}
+      />
     </div>
   );
 };

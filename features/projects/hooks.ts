@@ -58,7 +58,8 @@ function toSearchParams(f: Filters & { cursor?: string; limit?: number }) {
 
 /**
  * Infinite home feed. The first page is rendered on the server and passed as
- * `initialPage` (used only for the unfiltered view).
+ * `initialPage` (used only for the unfiltered view); later batches load as
+ * the user scrolls (`<ListEnd>`).
  */
 export function useProjectsFeed(
   filters: Filters,
@@ -81,6 +82,11 @@ export function useProjectsFeed(
         ? { pages: [initialPage], pageParams: [undefined] }
         : undefined,
     placeholderData: keepPreviousData,
+    // Loaded batches survive leaving the page: Next keeps the last few pages
+    // alive (Activity), and this cache covers the rest, so coming back shows
+    // them at once. Likes and comments refresh the feed themselves.
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
   });
 }
 

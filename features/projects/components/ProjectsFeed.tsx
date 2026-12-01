@@ -83,11 +83,8 @@ export default function ProjectsFeed({
         projects={projects}
         isLoading={feed.isPending}
         isUpdating={feed.isPlaceholderData && feed.isFetching}
-        isFetchingMore={feed.isFetchingNextPage}
-        hasMore={!!feed.hasNextPage}
-        loadMore={() => {
-          if (!feed.isFetchingNextPage) feed.fetchNextPage();
-        }}
+        query={feed}
+        showEnd={(feed.data?.pages.length ?? 0) > 1}
         filtered={filtered}
         onClearFilters={reset}
         personalInfo={personalInfo}

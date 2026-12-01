@@ -11,7 +11,7 @@ assistant.
 
 ## Features
 
-- **Project feed** with likes, comments, "Load more" pagination, and search
+- **Project feed** with likes, comments, infinite scroll, and search
   and category filters that live in the URL, so filtered views are shareable
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
