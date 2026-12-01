@@ -11,7 +11,7 @@ import {
 } from "@/features/concerns/constants";
 import type { InboxItemRef, InboxParams, InboxSource } from "./constants";
 import { voiceCallStatus } from "@/features/contact/queries";
-import { cursorTime, splitCursor, toPage } from "./cursor";
+import { cursorTime, splitCursor, toPage } from "@/lib/keyset";
 import { assertOwner } from "./guard";
 
 /*

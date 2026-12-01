@@ -12,7 +12,7 @@ import {
 } from "@/db/schema";
 import { env } from "@/lib/env";
 import type { UsersParams } from "./constants";
-import { afterCursor, cursorTime, toPage } from "./cursor";
+import { afterCursor, cursorTime, toPage } from "@/lib/keyset";
 import { assertOwner } from "./guard";
 
 /*

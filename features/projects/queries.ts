@@ -15,6 +15,11 @@ import {
 import { db } from "@/db";
 import { Comments, Likes, Projects, Users } from "@/db/schema";
 import { USERS_TAG } from "@/features/users/queries";
+import {
+  afterCursor as afterKeyset,
+  cursorTime,
+  toPage as toKeysetPage,
+} from "@/lib/keyset";
 import type { ProjectsQuery } from "./schemas";
 import type { OptimizedProject } from "./types";
 
@@ -79,35 +84,69 @@ export async function getCommentCount() {
   return row?.value ?? 0;
 }
 
-/** Likers with their profile (refreshed when likes or users change). */
-export async function getProjectLikes(projectId: string) {
-  "use cache";
-  cacheTag(LIKES_TAG, USERS_TAG);
-  cacheLife("hours");
-  return db
+/** Likers per batch in the "All reactions" dialog. */
+const LIKES_PAGE_SIZE = 20;
+/** Comments per batch under a post ("Load more comments" adds the next). */
+const COMMENTS_PAGE_SIZE = 10;
+
+/** One batch of a project's likers, newest first. */
+export async function getProjectLikesPage(
+  projectId: string,
+  cursor?: string,
+  limit = LIKES_PAGE_SIZE,
+) {
+  const rows = await db
     .select({
+      likeId: Likes.id,
+      at: cursorTime(Likes.createdAt),
       userId: Users.id,
       userName: Users.name,
       userImage: Users.image,
       userRole: Users.role,
-      likedAt: Likes.createdAt,
     })
     .from(Likes)
     .leftJoin(Users, eq(Likes.userId, Users.id))
-    .where(eq(Likes.projectId, projectId))
-    .orderBy(desc(Likes.createdAt));
+    .where(
+      and(
+        eq(Likes.projectId, projectId),
+        afterKeyset(cursor, Likes.createdAt, Likes.id),
+      ),
+    )
+    .orderBy(desc(Likes.createdAt), desc(Likes.id))
+    .limit(limit + 1);
+  const page = toKeysetPage(rows, limit, (row) => `${row.at}|${row.likeId}`);
+  return {
+    items: page.items.map(({ at: _at, ...row }) => row),
+    nextCursor: page.nextCursor,
+  };
 }
 
-/** Comments with their authors (refreshed when comments or users change). */
-export async function getProjectComments(projectId: string) {
+/**
+ * The project page's reactions card: the newest likers and the total
+ * (refreshed when likes or users change). The dialog pages through the rest.
+ */
+export async function getProjectLikesPreview(projectId: string) {
   "use cache";
-  cacheTag(COMMENTS_TAG, USERS_TAG);
+  cacheTag(LIKES_TAG, USERS_TAG);
   cacheLife("hours");
-  return db
+  const [page, [total]] = await Promise.all([
+    getProjectLikesPage(projectId, undefined, 5),
+    db.select({ n: count() }).from(Likes).where(eq(Likes.projectId, projectId)),
+  ]);
+  return { top: page.items, total: total?.n ?? 0 };
+}
+
+/** One batch of a project's comments with their authors, newest first. */
+export async function getProjectCommentsPage(
+  projectId: string,
+  cursor?: string,
+) {
+  const rows = await db
     .select({
       id: Comments.id,
       content: Comments.content,
       createdAt: Comments.createdAt,
+      at: cursorTime(Comments.createdAt),
       user: {
         id: Users.id,
         name: Users.name,
@@ -117,8 +156,41 @@ export async function getProjectComments(projectId: string) {
     })
     .from(Comments)
     .leftJoin(Users, eq(Comments.userId, Users.id))
-    .where(eq(Comments.projectId, projectId))
-    .orderBy(desc(Comments.createdAt));
+    .where(
+      and(
+        eq(Comments.projectId, projectId),
+        afterKeyset(cursor, Comments.createdAt, Comments.id),
+      ),
+    )
+    .orderBy(desc(Comments.createdAt), desc(Comments.id))
+    .limit(COMMENTS_PAGE_SIZE + 1);
+  const page = toKeysetPage(
+    rows,
+    COMMENTS_PAGE_SIZE,
+    (row) => `${row.at}|${row.id}`,
+  );
+  return {
+    items: page.items.map(({ at: _at, ...comment }) => comment),
+    nextCursor: page.nextCursor,
+  };
+}
+
+/**
+ * The first batch of a project's comments plus the total (refreshed when
+ * comments or users change). Later batches come from getProjectCommentsPage.
+ */
+export async function getProjectComments(projectId: string) {
+  "use cache";
+  cacheTag(COMMENTS_TAG, USERS_TAG);
+  cacheLife("hours");
+  const [page, [total]] = await Promise.all([
+    getProjectCommentsPage(projectId),
+    db
+      .select({ n: count() })
+      .from(Comments)
+      .where(eq(Comments.projectId, projectId)),
+  ]);
+  return { ...page, total: total?.n ?? 0 };
 }
 
 /** Typed % and _ are literal characters, not LIKE wildcards. */

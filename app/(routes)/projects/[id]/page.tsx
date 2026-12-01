@@ -18,9 +18,13 @@ import { FaGithub } from "react-icons/fa";
 import {
   getProjectById,
   getProjectComments,
-  getProjectLikes,
+  getProjectLikesPreview,
   getProjectSitemapEntries,
 } from "@/features/projects/queries";
+import {
+  LikerRow,
+  ReactionsDialog,
+} from "@/features/projects/components/Reactions";
 import { EmptyState } from "@/components/shared/EmptyState";
 
 interface ProjectDetailsPageProps {
@@ -72,9 +76,9 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   // Fetch all data in parallel for speed
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [project, likesWithUser, comments] = await Promise.all([
+  const [project, likes, comments] = await Promise.all([
     getProjectById(id),
-    getProjectLikes(id),
+    getProjectLikesPreview(id),
     getProjectComments(id),
   ]);
 
@@ -150,11 +154,11 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
               <div className="mb-6 flex items-center gap-2">
                 <MessageSquare className="size-5 text-primary" />
                 <h2 className="text-xl font-semibold">
-                  Discussion ({comments.length})
+                  Discussion ({comments.total})
                 </h2>
               </div>
 
-              <CreateComment projectId={id} initialComments={comments} />
+              <CreateComment projectId={id} initialPage={comments} />
             </section>
           </div>
 
@@ -215,45 +219,19 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
                   <ThumbsUp className="size-4 fill-primary text-primary" />
                 </div>
                 <h2 className="text-base font-semibold text-foreground">
-                  Reactions ({likesWithUser.length})
+                  Reactions ({likes.total})
                 </h2>
               </div>
 
               <div className="flex flex-col gap-4">
-                {likesWithUser.slice(0, 5).map((like, index) => (
-                  <div
-                    key={index}
-                    className="group flex cursor-pointer items-center gap-3"
-                  >
-                    <div className="relative flex-none">
-                      <Image
-                        src={like.userImage || "/empty-img.webp"}
-                        alt={like.userName || "User"}
-                        width={36}
-                        height={36}
-                        className="size-9 rounded-full border border-border object-cover transition-colors group-hover:border-primary"
-                      />
-                      {/* Small blue dot/badge for "Connection" feel */}
-                      {/* <div className="absolute -bottom-0.5 -right-0.5 size-2.5 bg-success border-2 border-card rounded-full" /> */}
-                    </div>
-
-                    <div className="flex flex-col overflow-hidden">
-                      <span className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-primary group-hover:underline">
-                        {like.userName}
-                      </span>
-                      <span className="truncate text-[10px] text-muted-foreground capitalize">
-                        {like.userRole || "Member"}
-                      </span>
-                    </div>
-                  </div>
+                {likes.top.map((liker) => (
+                  <LikerRow key={liker.likeId} liker={liker} />
                 ))}
 
-                {/* Footer of the Reactions list */}
-                {likesWithUser.length > 5 ? (
-                  <button className="mt-2 w-full rounded-md border-t border-border py-2 pt-4 text-center text-xs font-semibold text-primary transition-colors hover:bg-primary/5">
-                    View all {likesWithUser.length} reactions
-                  </button>
-                ) : likesWithUser.length === 0 ? (
+                {/* The newest 5 here; everyone in a dialog */}
+                {likes.total > likes.top.length ? (
+                  <ReactionsDialog projectId={id} total={likes.total} />
+                ) : likes.total === 0 ? (
                   <EmptyState
                     size="compact"
                     icon={ThumbsUp}

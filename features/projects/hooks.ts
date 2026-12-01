@@ -4,7 +4,6 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -38,7 +37,24 @@ export const projectKeys = {
   search: (f: Filters) =>
     ["projects", "search", f.q ?? "", f.category ?? null] as const,
   comments: (projectId: string) => ["projects", projectId, "comments"] as const,
+  likes: (projectId: string) => ["projects", projectId, "likes"] as const,
 };
+
+export type CommentsPage = {
+  items: ProjectComment[];
+  nextCursor: string | null;
+  /** All comments on the project; only on the first batch. */
+  total?: number;
+};
+
+export type Liker = {
+  likeId: string;
+  userId: number | null;
+  userName: string | null;
+  userImage: string | null;
+  userRole: string | null;
+};
+type LikersPage = { items: Liker[]; nextCursor: string | null };
 
 /** JSON turns Dates into strings; restore the timestamp fields. */
 function withDates<T extends { createdAt: unknown; updatedAt?: unknown }>(
@@ -118,27 +134,55 @@ export function useProjectGrid(filters: Filters, limit = 8) {
 }
 
 /**
- * A project's comments. `initialData` (rendered on the server) is shown
- * until the client query loads; it is NOT passed to useQuery, because a query
- * that holds data reads Date.now() during render (staleness), which Cache
- * Components rejects in prerendered pages. The query fetches once on mount.
+ * A project's comments, 10 per batch, newest first; `loadMore` adds the next
+ * batch ("Load more comments"). `initialPage` (rendered on the server) shows
+ * until the client query loads; it is NOT passed as initialData, because a
+ * query that holds data reads Date.now() during render (staleness), which
+ * Cache Components rejects in prerendered pages. The first batch fetches on
+ * mount; comment mutations refetch every loaded batch.
  */
 export function useProjectComments(
   projectId: string,
-  initialData?: ProjectComment[],
+  initialPage?: CommentsPage,
 ) {
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: projectKeys.comments(projectId),
-    queryFn: async () =>
-      (
-        await fetchJson<ProjectComment[]>(`/api/projects/${projectId}/comments`)
-      ).map(withDates),
+    queryFn: async ({ pageParam }) => {
+      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
+      const page = await fetchJson<CommentsPage>(
+        `/api/projects/${projectId}/comments${qs}`,
+      );
+      return { ...page, items: page.items.map(withDates) };
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  const loaded = !!query.data;
+  const pages = query.data?.pages ?? (initialPage ? [initialPage] : []);
   return {
-    ...query,
-    data: query.data ?? initialData,
-    isLoading: query.isLoading && !initialData,
+    comments: pages.flatMap((page) => page.items),
+    isLoading: query.isLoading && !initialPage,
+    hasMore: loaded ? query.hasNextPage : !!initialPage?.nextCursor,
+    /** False until the first batch has loaded in the browser. */
+    canLoadMore: loaded && !query.isFetchingNextPage,
+    isLoadingMore: query.isFetchingNextPage,
+    loadMoreFailed: query.isFetchNextPageError,
+    loadMore: () => query.fetchNextPage(),
   };
+}
+
+/** Everyone who liked a project, 20 per batch (the "All reactions" dialog). */
+export function useProjectLikers(projectId: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: projectKeys.likes(projectId),
+    queryFn: ({ pageParam }) => {
+      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
+      return fetchJson<LikersPage>(`/api/projects/${projectId}/likes${qs}`);
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+  });
 }
 
 /** Comment mutations refresh that project's comments and the feed counts. */

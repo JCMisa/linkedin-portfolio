@@ -2,12 +2,23 @@ import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 
 /*
- * Keyset pagination for the admin lists. A cursor is "<timestamp>|<key>"
- * taken from the last row of the previous batch, where the timestamp keeps
- * Postgres's full microsecond precision (as text), so rows sharing a
- * millisecond are neither skipped nor repeated. Cursors are validated by
- * ADMIN_CURSOR in the route handlers before they reach these helpers.
+ * Keyset pagination (admin lists, project comments and likes). A cursor is
+ * "<timestamp>|<key>" taken from the last row of the previous batch, where
+ * the timestamp keeps Postgres's full microsecond precision (as text), so
+ * rows sharing a millisecond are neither skipped nor repeated. Route
+ * handlers validate cursors (`keysetPattern`, or the admin schemas) before
+ * they reach these helpers.
  */
+
+/** zod-free pattern for "<timestamp>|<key>"; `key` is a regex source. */
+export const keysetPattern = (key: string) =>
+  new RegExp(
+    String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\|` + key + "$",
+    "i",
+  );
+
+export const UUID_PATTERN =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 /** Microsecond-precision text of a timestamp expression (for cursors). */
 export const cursorTime = (expr: SQL | SQL.Aliased | unknown) =>

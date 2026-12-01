@@ -2,16 +2,21 @@
 
 import { useUser } from "@clerk/nextjs";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useCurrentUser } from "@/features/users/hooks";
 import { useNow } from "@/hooks/use-now";
 import {
   useCreateComment,
   useDeleteComment,
   useProjectComments,
-  type ProjectComment,
+  type CommentsPage,
 } from "../hooks";
-import { LoaderCircleIcon, MessageSquareIcon, UserIcon } from "lucide-react";
+import {
+  LoaderCircleIcon,
+  MessageSquareIcon,
+  MessageSquareMoreIcon,
+  UserIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -32,28 +37,26 @@ const COMMENT_MAX = 2000;
 
 const CreateComment = ({
   projectId,
-  initialComments,
+  initialPage,
 }: {
   projectId: string;
-  initialComments?: ProjectComment[];
+  /** First batch rendered on the server (the project page). */
+  initialPage?: CommentsPage;
 }) => {
   const { user, isLoaded } = useUser();
   const router = useRouter();
-  const commentsContainerRef = useRef<HTMLDivElement>(null);
 
   const [content, setContent] = useState("");
   const { user: currentUser, isAdmin } = useCurrentUser();
   const now = useNow(); // null while prerendering: times appear after load
-  const { data, isLoading: fetchingComments } = useProjectComments(
-    projectId,
-    initialComments,
-  );
+  const thread = useProjectComments(projectId, initialPage);
+  const fetchingComments = thread.isLoading;
   const createMutation = useCreateComment(projectId);
   const deleteMutation = useDeleteComment(projectId);
   const isSubmitting = createMutation.isPending || deleteMutation.isPending;
 
   // Comments whose author was deleted have no user row; skip them
-  const comments = (data ?? []).filter((c) => c.user) as CommentType[];
+  const comments = thread.comments.filter((c) => c.user) as CommentType[];
 
   const handleSubmit = () => {
     if (!isLoaded || !user) {
@@ -136,10 +139,7 @@ const CreateComment = ({
           <LoaderCircleIcon className="size-5 animate-spin" />
         </div>
       ) : (
-        <div
-          ref={commentsContainerRef}
-          className="max-h-75 space-y-4 overflow-y-auto"
-        >
+        <div className="space-y-4">
           {comments && comments.length > 0 ? (
             comments.map((comment) => {
               const isCommentOwner =
@@ -255,6 +255,32 @@ const CreateComment = ({
               title="No comments yet"
               description="Start the conversation."
             />
+          )}
+          {thread.hasMore && (
+            <div className="flex flex-col items-start gap-1 pl-2">
+              {thread.loadMoreFailed && (
+                <p role="alert" className="text-xs text-muted-foreground">
+                  Couldn&apos;t load more comments.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => thread.loadMore()}
+                disabled={!thread.canLoadMore}
+                className="flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-60"
+              >
+                {thread.isLoadingMore ? (
+                  <LoaderCircleIcon className="size-4 animate-spin" />
+                ) : (
+                  <MessageSquareMoreIcon className="size-4" />
+                )}
+                {thread.isLoadingMore
+                  ? "Loading comments…"
+                  : thread.loadMoreFailed
+                    ? "Try again"
+                    : "Load more comments"}
+              </button>
+            </div>
           )}
         </div>
       )}
