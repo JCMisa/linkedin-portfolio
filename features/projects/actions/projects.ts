@@ -2,11 +2,13 @@
 
 import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { db } from "@/db";
 import { Projects } from "@/db/schema";
 import { deleteImage, deleteReplacedImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
 import { adminActionClient } from "@/lib/safe-action";
+import { commentImagesOfProject } from "../lib/comment-writes";
 import { COMMENTS_TAG, LIKES_TAG, PROJECTS_TAG, SHARES_TAG } from "../queries";
 import {
   projectIdSchema,
@@ -68,6 +70,9 @@ export const updateProject = adminActionClient
 export const deleteProject = adminActionClient
   .inputSchema(projectIdSchema)
   .action(async ({ parsedInput: { projectId } }) => {
+    // Read before the cascade removes the comment rows
+    const commentImages = await commentImagesOfProject(projectId);
+
     const [deleted] = await db
       .delete(Projects)
       .where(eq(Projects.id, projectId))
@@ -75,6 +80,9 @@ export const deleteProject = adminActionClient
     if (!deleted) throw new ActionError("Project not found.");
 
     await deleteImage(deleted.image);
+    if (commentImages.length > 0) {
+      after(() => Promise.all(commentImages.map(deleteImage)));
+    }
     updateTag(PROJECTS_TAG);
     updateTag(LIKES_TAG);
     updateTag(COMMENTS_TAG);

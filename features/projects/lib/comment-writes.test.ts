@@ -4,6 +4,8 @@ import { CommentReactions, Comments, Users } from "@/db/schema";
 import { closePool, committed, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
 import {
+  commentImagesOfProject,
+  commentImagesOfUser,
   insertComment,
   removeComment,
   updateCommentHidden,
@@ -19,6 +21,43 @@ import {
 const NOT_FOUND = "That comment no longer exists.";
 
 afterAll(() => closePool());
+
+describe("images lost to a cascade", () => {
+  it("are found for a project and for an account", () =>
+    withRollback(async (tx) => {
+      const { run, project, other, users } = await seed(tx);
+      const url = (name: string) => `https://example.invalid/${name}`;
+      const add = async (
+        userId: number,
+        name: string,
+        { parentId, projectId = project.id }: Record<string, string> = {},
+      ) => {
+        const [row] = await tx
+          .insert(Comments)
+          .values({
+            projectId,
+            userId,
+            parentId,
+            content: "",
+            imageUrl: url(name),
+            imagePublicId: name,
+          })
+          .returning({ id: Comments.id });
+        return row.id;
+      };
+      const alices = await add(users.alice.id, "alice");
+      await add(users.bob.id, "bob-replies-alice", { parentId: alices });
+      await add(users.bob.id, "bob");
+      await add(users.alice.id, "alice-elsewhere", { projectId: other.id });
+
+      expect((await commentImagesOfProject(project.id)).sort()).toEqual(
+        ["alice", "bob", "bob-replies-alice"].map(url),
+      );
+      expect((await commentImagesOfUser(`${run}_alice`)).sort()).toEqual(
+        ["alice", "alice-elsewhere", "bob-replies-alice"].map(url),
+      );
+    }));
+});
 
 describe("creating comments and replies", () => {
   it("replies stay one level deep", () =>

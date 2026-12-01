@@ -20,6 +20,12 @@ export default function ProjectLoading() {
                 <Skeleton className="h-7 w-2/3" />
                 <Skeleton className="h-3 w-40" />
                 <TextLinesSkeleton lines={4} />
+                {/* react, comment, share */}
+                <div className="flex justify-around border-t pt-4">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-5 w-16" />
+                  ))}
+                </div>
               </div>
             </CardSkeleton>
 

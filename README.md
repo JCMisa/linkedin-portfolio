@@ -1,7 +1,7 @@
 # JCM: a LinkedIn-style portfolio
 
 The portfolio of **John Carlo Misa**, built to look and feel like LinkedIn: a
-project feed with likes and comments, a profile with experience, skills and
+project feed with reactions and comments, a profile with experience, skills and
 testimonials, certificates, a contact page, an AI chatbot and a voice
 assistant.
 
@@ -11,8 +11,15 @@ assistant.
 
 ## Features
 
-- **Project feed** with six reactions, comments, sharing, infinite scroll, and search
-  and category filters that live in the URL, so filtered views are shareable
+- **Project feed** of LinkedIn-style posts with an activity line ("Name likes
+  this"), infinite scroll, and search and category filters that live in the
+  URL, so filtered views are shareable
+- **Six reactions** with a hover or long-press picker, the top three shown on
+  each post and a "who reacted" dialog
+- **Comment threads** with one level of replies, reactions, edit, delete and
+  owner-only hide; emoji, one image or a GIF per comment
+- **Sharing** to the usual networks, copy link or the phone's share sheet,
+  with a share count
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
 - **Visitor feedback** with a star rating, published only after the owner
@@ -195,21 +202,22 @@ proxy.ts            Clerk middleware (session only; no path-based rules)
 
 - **Static pages:** with Cache Components, every page (including each
   project page, via `generateStaticParams`) is prerendered from cached data.
-  Only per-visitor parts (the feed's "liked by me", the voice assistant) stream
+  Only per-visitor parts (the feed's "my reaction", the voice assistant) stream
   in behind `<Suspense>`. Admin controls check the role on the client, so
   public pages never read the session.
 - **Reads** happen in server components through each feature's
   `queries.ts`: `"use cache"` functions tagged by what they contain
   (projects, likes, comments, users, certificates, profile). A mutation
   expires only its tags, and just the pages that used them are regenerated. The feed loads in a single SQL query (counts
-  and "liked by me" included) and continues on the client with TanStack Query.
+  and "my reaction" included) and continues on the client with TanStack Query.
 - **Writes** are next-safe-action server actions. Every one runs through a
   public, signed-in or admin client that checks the session on the server,
   validates input with zod and only exposes intentional error messages.
 - **Uploads** go straight from the browser to Cloudinary with a short-lived
-  signature issued by an admin-only action, so files never pass through the
-  server and the API secret never reaches the client. Replaced images are
-  deleted.
+  signature from a server action, so files never pass through the server and
+  the API secret never reaches the client. Only the owner gets one, except
+  that signed-in members may upload a comment image (folder, formats and size
+  fixed on the server). Replaced and deleted images are removed.
 - **Auth:** Clerk handles sign-in; a signed webhook keeps the `users` table
   in sync. The site is public by default. Authorization is resource-based:
   the voice assistant, the AI endpoints and every server action check the
@@ -220,7 +228,7 @@ proxy.ts            Clerk middleware (session only; no path-based rules)
   (`lib/security-headers.ts`).
 - **Rate limits:** the AI chat (5 per 5 minutes), starting voice calls and
   saving them (3 per 10 minutes each, on top of call credits), comments (10
-  per 10 minutes) and likes (30 per minute) use per-user sliding windows
+  per 10 minutes) and reactions (30 per minute) use per-user sliding windows
   in Upstash Redis, so limits hold across every serverless instance. If Redis
   is unreachable, requests are allowed after 1 second and the failure is
   logged.

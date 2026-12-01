@@ -1,7 +1,7 @@
 import "server-only";
-import { and, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { CommentReactions, Comments, Projects } from "@/db/schema";
+import { CommentReactions, Comments, Projects, Users } from "@/db/schema";
 import { ActionError } from "@/lib/errors";
 import type { ReactionType } from "../constants";
 import type { CommentGif, CommentImage } from "./attachments";
@@ -173,6 +173,44 @@ export async function removeComment(actor: Actor, commentId: string) {
     projectId: comment.projectId,
     imageUrls: images.map((i) => i.url).filter((url) => url !== null),
   };
+}
+
+/*
+ * Deleting a project or an account removes comment rows by FK cascade, which
+ * leaves their images in Cloudinary. Read these URLs before such a delete.
+ */
+
+/** Images attached anywhere in a project's comments. */
+export async function commentImagesOfProject(projectId: string) {
+  const rows = await db
+    .select({ url: Comments.imageUrl })
+    .from(Comments)
+    .where(
+      and(eq(Comments.projectId, projectId), isNotNull(Comments.imageUrl)),
+    );
+  return rows.map((r) => r.url).filter((url) => url !== null);
+}
+
+/**
+ * Images lost with an account (by its Clerk id): on the person's own
+ * comments, and on other people's replies to them.
+ */
+export async function commentImagesOfUser(clerkId: string) {
+  const own = db
+    .select({ id: Comments.id })
+    .from(Comments)
+    .innerJoin(Users, eq(Comments.userId, Users.id))
+    .where(eq(Users.userId, clerkId));
+  const rows = await db
+    .select({ url: Comments.imageUrl })
+    .from(Comments)
+    .where(
+      and(
+        or(inArray(Comments.id, own), inArray(Comments.parentId, own)),
+        isNotNull(Comments.imageUrl),
+      ),
+    );
+  return rows.map((r) => r.url).filter((url) => url !== null);
 }
 
 /** Sets, changes or (with `type: null`) removes a reaction on a comment. */

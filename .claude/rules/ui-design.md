@@ -54,6 +54,27 @@ theme-color>` in `lib/seo.ts`), which mirror the tokens with a comment.
   rest; admin actions refresh with `useRefreshAdmin()` so loaded batches
   update too.
 
+## Posts, reactions and comments
+
+Reuse these (all in `features/projects/components/`) rather than building
+another version:
+
+- **Reactions:** `ReactionButton` (click toggles Like; hover, long press or ↑
+  opens all six) with `ReactionIcon`/`ReactionChip`. Add no other like
+  button. The six types and labels are in `constants.ts`.
+- **Stats and actions:** `PostStats` (reactions left, "N comments · N shares"
+  right, nothing when all are zero) over an action bar of
+  `postActionClass` buttons in the order React · Comment · Share.
+- **Sharing:** `ShareMenu` (popover, bottom sheet on phones). Never write
+  share URLs by hand: `lib/share.ts` builds them.
+- **Comments:** `CommentsSection` is the whole thread (composer on top,
+  newest first, one level of replies, "See N more comments"). Load it with
+  `next/dynamic` where it starts closed.
+- **Captions:** `ClampedText` (3 lines with an inline "…more").
+- **Feed post order:** activity line (only when there is one), author,
+  caption with the title first, hashtags, edge-to-edge image, link preview
+  card, stats, actions, comments.
+
 ## Responsive
 
 - Check 390px, 768px and 1280px. No horizontal page scroll.

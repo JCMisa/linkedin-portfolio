@@ -21,7 +21,9 @@ import {
   getProjectComments,
   getProjectLikesPreview,
   getProjectSitemapEntries,
+  getPublicProjectEngagement,
 } from "@/features/projects/queries";
+import { ProjectEngagementBar } from "@/features/projects/components/ProjectEngagementBar";
 import {
   LikerRow,
   ReactionsDialog,
@@ -77,12 +79,14 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   // Fetch all data in parallel for speed
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [project, likes, comments, personalInfo] = await Promise.all([
-    getProjectById(id),
-    getProjectLikesPreview(id),
-    getProjectComments(id),
-    getPersonalInfo(),
-  ]);
+  const [project, likes, engagement, comments, personalInfo] =
+    await Promise.all([
+      getProjectById(id),
+      getProjectLikesPreview(id),
+      getPublicProjectEngagement(id),
+      getProjectComments(id),
+      getPersonalInfo(),
+    ]);
 
   if (!project) notFound();
 
@@ -148,16 +152,27 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
                     {project.description}
                   </p>
                 </div>
+
+                <div className="mt-6">
+                  <ProjectEngagementBar
+                    project={{ id, title: project.title }}
+                    initialEngagement={engagement}
+                    initialComments={comments}
+                    discussionId="discussion"
+                  />
+                </div>
               </div>
             </section>
 
             {/* Comments Section Card */}
-            <section className="rounded-lg bg-card p-6">
+            {/* The count is in the stats row above, which stays current */}
+            <section
+              id="discussion"
+              className="scroll-mt-20 rounded-lg bg-card p-6"
+            >
               <div className="mb-6 flex items-center gap-2">
                 <MessageSquare className="size-5 text-primary" />
-                <h2 className="text-xl font-semibold">
-                  Discussion ({comments.total})
-                </h2>
+                <h2 className="text-xl font-semibold">Discussion</h2>
               </div>
 
               <CommentsSection

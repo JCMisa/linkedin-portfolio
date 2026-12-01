@@ -40,6 +40,7 @@ import type {
   CommentViewer,
   OptimizedProject,
   ProjectComment,
+  ProjectEngagement,
   ThreadComment,
 } from "./types";
 
@@ -181,6 +182,45 @@ export async function getProjectLikesPreview(projectId: string) {
   const page = await getProjectLikesPage(projectId, undefined, { limit: 5 });
   const total = (page.counts ?? []).reduce((sum, r) => sum + r.count, 0);
   return { top: page.items, total };
+}
+
+/**
+ * A post's reactions and share count as one viewer sees them (the project
+ * page; the feed gets the same numbers from getProjectsPage).
+ */
+export async function getProjectEngagement(
+  projectId: string,
+  viewerId: number | null,
+): Promise<ProjectEngagement> {
+  const [counts, [shares], mine] = await Promise.all([
+    getReactionCounts(projectId),
+    db
+      .select({ n: count() })
+      .from(ProjectShares)
+      .where(eq(ProjectShares.projectId, projectId)),
+    viewerId
+      ? db
+          .select({ type: Likes.type })
+          .from(Likes)
+          .where(
+            and(eq(Likes.projectId, projectId), eq(Likes.userId, viewerId)),
+          )
+      : [],
+  ]);
+  return {
+    myReaction: mine[0]?.type ?? null,
+    total: counts.reduce((sum, r) => sum + r.count, 0),
+    top: counts.slice(0, TOP_REACTIONS),
+    sharesCount: shares?.n ?? 0,
+  };
+}
+
+/** The same for signed-out visitors, cached and shared. */
+export async function getPublicProjectEngagement(projectId: string) {
+  "use cache";
+  cacheTag(LIKES_TAG, SHARES_TAG);
+  cacheLife("hours");
+  return getProjectEngagement(projectId, null);
 }
 
 /**

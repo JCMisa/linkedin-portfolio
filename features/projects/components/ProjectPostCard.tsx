@@ -36,13 +36,9 @@ import { hashtag, linkDomain } from "../lib/post";
 import { ActivityLine, useDismissedActivity } from "./ActivityLine";
 import { ClampedText } from "./ClampedText";
 import { PostMenu } from "./PostMenu";
+import { postActionClass, PostStats } from "./PostStats";
 import { ReactionButton } from "./ReactionButton";
-import { ReactionsStat } from "./Reactions";
 import { ShareMenu } from "./ShareMenu";
-
-/** LinkedIn-style action bar button: icon over label on mobile, side by side from sm. */
-const actionClass =
-  "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-2 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50 sm:flex-row sm:gap-1.5 sm:text-sm";
 
 const ProjectPostCard = ({
   project,
@@ -210,32 +206,17 @@ const ProjectPostCard = ({
         )}
       </div>
 
-      {/* Stats: reactions on the left, comments and shares on the right */}
-      {(summary.total > 0 || commentsCount > 0 || sharesCount > 0) && (
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <ReactionsStat projectId={project.id} summary={summary} />
-
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {commentsCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowComments(!showComments)}
-                aria-expanded={showComments}
-                aria-controls={commentsId}
-                className="cursor-pointer rounded-sm hover:text-primary hover:underline"
-              >
-                {commentsCount} {commentsCount === 1 ? "comment" : "comments"}
-              </button>
-            )}
-            {commentsCount > 0 && sharesCount > 0 && <span aria-hidden>·</span>}
-            {sharesCount > 0 && (
-              <span>
-                {sharesCount} {sharesCount === 1 ? "share" : "shares"}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
+      <PostStats
+        projectId={project.id}
+        summary={summary}
+        commentsCount={commentsCount}
+        sharesCount={sharesCount}
+        commentsButton={{
+          onClick: () => setShowComments(!showComments),
+          "aria-expanded": showComments,
+          "aria-controls": commentsId,
+        }}
+      />
 
       <Separator />
 
@@ -244,7 +225,7 @@ const ProjectPostCard = ({
         <ReactionButton
           reaction={summary.myReaction}
           onReact={react}
-          className={actionClass}
+          className={postActionClass}
         />
 
         <button
@@ -255,13 +236,13 @@ const ProjectPostCard = ({
           }}
           aria-expanded={showComments}
           aria-controls={commentsId}
-          className={cn(actionClass, showComments && "text-primary")}
+          className={cn(postActionClass, showComments && "text-primary")}
         >
           <MessageSquareMoreIcon className="size-5" />
           Comment
         </button>
 
-        <ShareMenu project={project} className={actionClass} />
+        <ShareMenu project={project} className={postActionClass} />
       </div>
 
       {showComments && (

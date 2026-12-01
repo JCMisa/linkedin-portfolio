@@ -5,7 +5,10 @@ import { db } from "@/db";
 import { Users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { USERS_TAG } from "@/features/users/queries";
+import { commentImagesOfUser } from "@/features/projects/lib/comment-writes";
+import { deleteImage } from "@/lib/cloudinary";
 import {
   COMMENTS_TAG,
   LIKES_TAG,
@@ -112,8 +115,14 @@ export async function POST(req: Request) {
       case "user.deleted": {
         const { id } = evt.data;
 
+        // Read before the cascade removes the comment rows
+        const images = await commentImagesOfUser(id as string);
+
         // Soft delete or hard delete - here we hard delete
         await db.delete(Users).where(eq(Users.userId, id as string));
+        if (images.length > 0) {
+          after(() => Promise.all(images.map(deleteImage)));
+        }
         // Their likes, comments, feedback and messages go with them (FK cascade)
         revalidateTag(USERS_TAG, "max");
         revalidateTag(LIKES_TAG, "max");

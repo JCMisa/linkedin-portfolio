@@ -1,6 +1,7 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phases 1–7 done (plan written 2026-12-01). Update the checkbox and
+Status: **done**, Phases 1–8 (the signed-in manual checks in the phase notes
+are the owner's) (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -596,9 +597,26 @@ is still `fetchPriority="high"` (LCP).
 
 ---
 
-## Phase 8: Project page alignment, cleanup and verification ☐
+## Phase 8: Project page alignment, cleanup and verification ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-01.
+
+- The project page's stats row and actions are `ProjectEngagementBar`. It
+  stays prerendered; live numbers come from
+  `GET /api/projects/[id]/engagement` (`useProjectEngagement`). The feed
+  card and the page share `PostStats` and `postActionClass`.
+- "Discussion" no longer shows a count (the stats row has it, and it stays
+  current).
+- The dead code below was already gone, and the cache tags were already right.
+- Added: deleting a project or an account now also removes its comment images
+  from Cloudinary (the FK cascade only removed the rows). Images orphaned
+  before this change are still in `jcm/comments/`.
+- First load: `/` 328 KB, `/projects` 321 KB, project page 325 KB gzip;
+  emoji, GIF and share pickers are not in it.
+- Checked signed out at 390, 768 and 1280. Reacting and sharing from the
+  project page while signed in still need a manual check.
 
 - `/projects/[id]` uses the same reaction button, stats row, share menu and
   comment thread. The "Reactions (N)" side list shows reaction badges.

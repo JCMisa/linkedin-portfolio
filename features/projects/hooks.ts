@@ -5,6 +5,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -30,7 +31,12 @@ import {
   type ReactionSummary,
 } from "./lib/reactions";
 import type { ProjectCategory } from "./schemas";
-import type { OptimizedProject, ProjectComment, ThreadComment } from "./types";
+import type {
+  OptimizedProject,
+  ProjectComment,
+  ProjectEngagement,
+  ThreadComment,
+} from "./types";
 import { useCurrentUser } from "@/features/users/hooks";
 
 type Filters = { q?: string; category?: ProjectCategory | null };
@@ -53,6 +59,8 @@ export const projectKeys = {
   replies: (projectId: string, commentId: string) =>
     ["projects", projectId, "comments", "replies", commentId] as const,
   likes: (projectId: string) => ["projects", projectId, "likes"] as const,
+  engagement: (projectId: string) =>
+    ["projects", projectId, "engagement"] as const,
 };
 
 export type CommentsPage = {
@@ -269,6 +277,23 @@ export function useProjectLikers(
   });
 }
 
+/**
+ * The project page's reactions and shares as this viewer sees them.
+ * `initial` (rendered on the server, signed-out view) shows until the fetch
+ * lands; like useProjectComments, it isn't passed as initialData.
+ */
+export function useProjectEngagement(
+  projectId: string,
+  initial: ProjectEngagement,
+) {
+  const query = useQuery({
+    queryKey: projectKeys.engagement(projectId),
+    queryFn: () =>
+      fetchJson<ProjectEngagement>(`/api/projects/${projectId}/engagement`),
+  });
+  return query.data ?? initial;
+}
+
 /** Changes one project in every cached feed list (all filters). */
 function patchFeedProject(
   qc: QueryClient,
@@ -303,6 +328,10 @@ export function useRecordShare(projectId: string) {
         patchFeedProject(qc, projectId, (item) => ({
           sharesCount: item.sharesCount + 1,
         }));
+        qc.setQueryData<ProjectEngagement>(
+          projectKeys.engagement(projectId),
+          (data) => data && { ...data, sharesCount: data.sharesCount + 1 },
+        );
       })
       .catch((error) => console.error("Error recording share:", error));
   };
@@ -367,16 +396,54 @@ export function useProjectReaction(project: OptimizedProject) {
   };
   const react = useReactionSync(
     summary,
-    (next) =>
-      patchFeedProject(qc, project.id, () => ({
-        myReaction: next.myReaction,
-        reactionsCount: next.total,
-        topReactions: next.top,
-      })),
+    (next) => patchFeedReaction(qc, project.id, next),
     (type) => setProjectReaction({ projectId: project.id, type }),
-    () => qc.invalidateQueries({ queryKey: projectKeys.likes(project.id) }),
+    () => {
+      void qc.invalidateQueries({ queryKey: projectKeys.likes(project.id) });
+      void qc.invalidateQueries({
+        queryKey: projectKeys.engagement(project.id),
+      });
+    },
   );
   return { summary, react };
+}
+
+/**
+ * The same on the project page, where the engagement query holds the state;
+ * the feed's cached copy follows, so going back shows the change.
+ */
+export function useProjectPageReaction(
+  projectId: string,
+  engagement: ProjectEngagement,
+) {
+  const qc = useQueryClient();
+  const key = projectKeys.engagement(projectId);
+  return useReactionSync(
+    engagement,
+    (next) => {
+      // A fetch still in flight must not overwrite this
+      void qc.cancelQueries({ queryKey: key });
+      qc.setQueryData<ProjectEngagement>(key, {
+        ...next,
+        sharesCount: engagement.sharesCount,
+      });
+      patchFeedReaction(qc, projectId, next);
+    },
+    (type) => setProjectReaction({ projectId, type }),
+    () => qc.invalidateQueries({ queryKey: projectKeys.likes(projectId) }),
+  );
+}
+
+function patchFeedReaction(
+  qc: QueryClient,
+  projectId: string,
+  next: ReactionSummary,
+) {
+  patchFeedProject(qc, projectId, () => ({
+    myReaction: next.myReaction,
+    reactionsCount: next.total,
+    topReactions: next.top,
+  }));
 }
 
 type CommentPages = InfiniteData<{ items: (ProjectComment | ThreadComment)[] }>;
