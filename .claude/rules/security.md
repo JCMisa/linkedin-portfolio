@@ -43,7 +43,7 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
   (`deleteReplacedImage`). Never accept arbitrary folders or URLs.
 - **Member uploads:** signed-in members may upload ONE kind of file: a
   comment image, only through `getCommentUploadSignature` (folder
-  `comments/`, jpg/png/webp, resize and rate limit fixed on the server).
+  `jcm/comments/`, jpg/png/webp, resize and rate limit fixed on the server).
   Saving a comment re-checks the URL (`parseCommentImage`) and asks
   Cloudinary for the stored file's size and format (`verifyCommentImage`).
   GIFs must pass `parseGif` (GIPHY media hosts only). Never add SVG or

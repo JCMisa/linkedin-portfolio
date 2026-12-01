@@ -471,7 +471,7 @@ Notes: done 2026-12-01.
 - frimousse loads its emoji data from jsDelivr (privacy page updated).
 - Edit can remove an image or GIF but not add one.
 - Known gap: an image uploaded and then removed before posting stays in
-  Cloudinary (`comments/`). The upload rate limit caps it; a cleanup job
+  Cloudinary (`jcm/comments/`). The upload rate limit caps it; a cleanup job
   is a possible follow-up.
 - Verified with a temporary preview page: emoji inserts at the cursor,
   "Recently used", wrong-type and 6 MB files refused, the server refusing
@@ -518,7 +518,7 @@ Then:
     shows a preview with ✕ and a progress state. Comment is disabled while
     uploading.
   - The server re-checks that `imageUrl` belongs to our cloud and the
-    `comments/` folder before saving.
+    `jcm/comments/` folder before saving.
   - Edit can remove the image; delete removes it from Cloudinary.
   - `next.config.ts` remotePatterns already allows our cloud.
 - `createComment` gains `image?` and `gif?` (deferred from Phase 4), and

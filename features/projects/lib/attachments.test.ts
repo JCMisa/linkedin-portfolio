@@ -4,8 +4,8 @@ import { parseCommentImage, parseGif } from "./attachments";
 
 const CLOUD = "mycloud";
 const good = {
-  url: "https://res.cloudinary.com/mycloud/image/upload/v1733000000/comments/abc_123.webp",
-  publicId: "comments/abc_123",
+  url: "https://res.cloudinary.com/mycloud/image/upload/v1733000000/jcm/comments/abc_123.webp",
+  publicId: "jcm/comments/abc_123",
 };
 
 describe("parseCommentImage", () => {
@@ -17,7 +17,7 @@ describe("parseCommentImage", () => {
     // Without a version segment too
     const noVersion = {
       ...good,
-      url: "https://res.cloudinary.com/mycloud/image/upload/comments/abc_123.png",
+      url: "https://res.cloudinary.com/mycloud/image/upload/jcm/comments/abc_123.png",
     };
     expect(parseCommentImage(noVersion, CLOUD)).not.toBeNull();
   });
@@ -27,13 +27,13 @@ describe("parseCommentImage", () => {
     [
       "another folder",
       {
-        url: good.url.replace("comments/", "projects/"),
-        publicId: "projects/abc_123",
+        url: good.url.replace("jcm/comments/", "jcm/projects/"),
+        publicId: "jcm/projects/abc_123",
       },
     ],
     [
       "a public id that doesn't match the URL",
-      { ...good, publicId: "comments/other" },
+      { ...good, publicId: "jcm/comments/other" },
     ],
     [
       "another host",
@@ -55,7 +55,10 @@ describe("parseCommentImage", () => {
     ],
     [
       "path tricks",
-      { ...good, url: good.url.replace("comments/", "comments/../projects/") },
+      {
+        ...good,
+        url: good.url.replace("jcm/comments/", "jcm/comments/../projects/"),
+      },
     ],
     ["not a URL", { ...good, url: "javascript:alert(1)" }],
   ])("rejects %s", (_name, input) => {

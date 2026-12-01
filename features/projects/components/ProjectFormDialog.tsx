@@ -164,7 +164,7 @@ export default function ProjectFormDialog({
               <ImageUploadField
                 value={field.value}
                 onChange={(url) => field.onChange(url ?? "")}
-                folder="projects"
+                folder="jcm/projects"
                 onUploadingChange={setUploading}
               />
               <FormMessage />

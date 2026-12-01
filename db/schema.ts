@@ -157,7 +157,7 @@ export const Comments = pgTable(
       onDelete: "cascade",
     }),
 
-    // Cloudinary image in the comments/ folder
+    // Cloudinary image in the jcm/comments/ folder
     imageUrl: text("imageUrl"),
     imagePublicId: text("imagePublicId"),
     // GIPHY GIF (media*.giphy.com URL, never re-hosted)

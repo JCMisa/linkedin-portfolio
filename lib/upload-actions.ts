@@ -18,7 +18,7 @@ export const getUploadSignature = adminActionClient
 
 /**
  * Signed-in members: a signature for ONE comment image. The folder
- * (comments/), formats (jpg, png, webp) and resize are fixed on the server;
+ * (jcm/comments/), formats (jpg, png, webp) and resize are fixed on the server;
  * the browser can't choose them. Rate limited, since each upload is stored.
  */
 export const getCommentUploadSignature = authActionClient.action(

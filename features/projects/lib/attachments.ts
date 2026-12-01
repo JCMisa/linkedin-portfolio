@@ -2,11 +2,11 @@
  * Checks for comment attachments sent by the browser. Pure functions (no
  * server imports) so they can be unit tested; the actions run them before
  * anything is saved. They reject anything that isn't exactly one of ours: a
- * Cloudinary image in our cloud's comments/ folder, or a GIPHY media URL.
+ * Cloudinary image in our cloud's jcm/comments/ folder, or a GIPHY media URL.
  */
 
 /** Cloudinary folder for comment images (signed server-side). */
-export const COMMENT_IMAGE_FOLDER = "comments";
+export const COMMENT_IMAGE_FOLDER = "jcm/comments";
 /** Formats Cloudinary accepts for comment images (no SVG: it can carry script). */
 export const COMMENT_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp"] as const;
 
@@ -32,7 +32,7 @@ function strictUrl(raw: string) {
 
 /**
  * A comment image the browser says it uploaded: its URL must be a plain
- * delivery URL in our cloud's comments/ folder for the same public id.
+ * delivery URL in our cloud's jcm/comments/ folder for the same public id.
  * (The action also asks Cloudinary that it exists and its size.)
  */
 export function parseCommentImage(
