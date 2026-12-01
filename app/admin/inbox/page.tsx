@@ -45,7 +45,7 @@ export default async function AdminInboxPage({
         </div>
         <div
           className={cn(
-            "no-scrollbar min-w-0 xl:sticky xl:top-[calc(53px+1.5rem)] xl:max-h-[calc(100dvh-53px-3rem)] xl:self-start xl:overflow-y-auto",
+            "no-scrollbar min-w-0 xl:sticky xl:top-19.25 xl:max-h-[calc(100dvh-53px-3rem)] xl:self-start xl:overflow-y-auto",
             !open && "max-xl:hidden",
           )}
         >

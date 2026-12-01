@@ -37,14 +37,14 @@ const ProjectGridCard = memo(({ project }: { project: ProjectType }) => {
         </div>
 
         {/* Description - Fixed height via line-clamp */}
-        <div className="mt-2 h-[40px] text-sm text-muted-foreground">
+        <div className="mt-2 h-10 text-sm text-muted-foreground">
           <p className="line-clamp-2 whitespace-pre-wrap">
             {project.description || "No description provided"}
           </p>
         </div>
 
         {/* Project Image */}
-        <div className="mt-4 w-full flex-grow">
+        <div className="mt-4 w-full grow">
           <Image
             src={project.image || "/empty-img.webp"}
             height={400}

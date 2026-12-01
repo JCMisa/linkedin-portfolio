@@ -75,7 +75,7 @@ export const ImageEditorDialog = ({
         previewClassName={
           folder === "jcm/profile"
             ? "mx-auto aspect-square w-48 rounded-full"
-            : "aspect-[4/1]"
+            : "aspect-4/1"
         }
       />
       {!imageUrl && currentImageUrl && (

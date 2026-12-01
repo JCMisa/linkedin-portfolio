@@ -27,7 +27,7 @@ const ProfileAnalytics = ({
       <div className="mt-5 flex w-full flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-2">
           <UsersIcon className="size-5" />
-          <div className="flex flex-col items-start gap-[2px]">
+          <div className="flex flex-col items-start gap-0.5">
             <p className="text-sm font-bold">{numberOfUsers || 0} members</p>
             <span className="text-xs">
               People who signed in to explore my portfolio.
@@ -37,7 +37,7 @@ const ProfileAnalytics = ({
 
         <div className="flex items-start gap-2">
           <ThumbsUpIcon className="size-5" />
-          <div className="flex flex-col items-start gap-[2px]">
+          <div className="flex flex-col items-start gap-0.5">
             <p className="text-sm font-bold">
               {numberOfPostLikes || 0} project likes
             </p>
@@ -49,7 +49,7 @@ const ProfileAnalytics = ({
 
         <div className="flex items-start gap-2">
           <MessageSquareMoreIcon className="size-5" />
-          <div className="flex flex-col items-start gap-[2px]">
+          <div className="flex flex-col items-start gap-0.5">
             <p className="text-sm font-bold">
               {numberOfPostComments || 0} project comments
             </p>

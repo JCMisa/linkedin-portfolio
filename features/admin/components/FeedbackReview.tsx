@@ -117,7 +117,7 @@ function ReviewCard({ row }: { row: ReviewFeedbackRow }) {
           </div>
         </div>
       </header>
-      <p className="text-sm leading-relaxed break-words whitespace-pre-line">
+      <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line">
         {row.message}
       </p>
       <FeedbackReviewActions id={row.id} name={row.name} status={row.status} />

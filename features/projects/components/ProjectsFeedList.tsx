@@ -24,11 +24,12 @@ const ProjectsFeedList = ({
     <div className="flex w-full flex-col items-center gap-2">
       {projects && projects.length > 0 ? (
         <>
-          {projects.map((project) => (
+          {projects.map((project, i) => (
             <ProjectPostCard
               key={project.id}
               project={project}
               personalInfo={personalInfo}
+              isFirst={i === 0}
             />
           ))}
           {isFetchingProjects && <Loader />}

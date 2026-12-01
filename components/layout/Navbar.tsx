@@ -84,7 +84,7 @@ function NavItems({
             href={item.path}
             aria-current={isActive ? "page" : undefined}
             className={
-              "flex h-[52px] w-[64px] flex-col items-center justify-center border-b lg:w-[80px] " +
+              "flex h-13 w-16 flex-col items-center justify-center border-b lg:w-20 " +
               (isActive
                 ? "border-b-2 border-b-foreground text-foreground"
                 : "border-b-transparent text-muted-foreground")
@@ -151,7 +151,7 @@ const Navbar = () => {
   const { isAdmin } = useCurrentUser();
 
   return (
-    <header className="fixed top-0 z-50 flex h-[53px] w-full items-center border-b bg-card px-4 lg:pr-[24px] lg:pl-[80px]">
+    <header className="fixed top-0 z-50 flex h-13.25 w-full items-center border-b bg-card px-4 lg:pr-6 lg:pl-20">
       <div className="flex w-full items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/" aria-label="JCM Portfolio home" className="shrink-0">
@@ -159,9 +159,9 @@ const Navbar = () => {
               src={"/logo.png"}
               alt=""
               width={34}
-              height={34}
+              height={31}
               className="rounded-[3px]"
-              priority
+              preload
             />
           </Link>
           <SearchDialog />
@@ -180,7 +180,7 @@ const Navbar = () => {
           >
             <MenuIcon aria-hidden />
           </SheetTrigger>
-          <SheetContent side="left" className="w-[300px] bg-card sm:w-[400px]">
+          <SheetContent side="left" className="w-75 bg-card sm:w-100">
             <SheetHeader className="space-y-4">
               <SheetTitle className="text-left text-lg font-bold">
                 Explore my portfolio
@@ -191,8 +191,8 @@ const Navbar = () => {
               <div className="flex flex-col gap-4">
                 <SearchDialog
                   forMobile={true}
-                  additionalClassName="!w-full"
-                  contentClassName="!w-full border border-border"
+                  additionalClassName="w-full!"
+                  contentClassName="w-full! border border-border"
                 />
 
                 <Separator />
@@ -243,7 +243,7 @@ const Navbar = () => {
 
       {/* user icon */}
       {user ? (
-        <div className="mx-2 flex h-[52px] w-[52px] flex-col items-start justify-center">
+        <div className="mx-2 flex h-13 w-13 flex-col items-start justify-center">
           <UserButton />
         </div>
       ) : (
@@ -258,7 +258,7 @@ const Navbar = () => {
         <Link
           href={"/profile"}
           className={
-            "flex h-[52px] w-[80px] flex-col items-center justify-center border-b"
+            "flex h-13 w-20 flex-col items-center justify-center border-b"
           }
         >
           <UserIcon className={"size-5"} />
@@ -268,7 +268,7 @@ const Navbar = () => {
         <Link
           href={"/contact"}
           className={
-            "flex h-[52px] w-[80px] flex-col items-center justify-center border-b"
+            "flex h-13 w-20 flex-col items-center justify-center border-b"
           }
         >
           <PhoneIcon className={"size-5"} />
@@ -278,7 +278,7 @@ const Navbar = () => {
         {isAdmin && (
           <Link
             href="/admin"
-            className="flex h-[52px] w-[80px] flex-col items-center justify-center border-b text-primary"
+            className="flex h-13 w-20 flex-col items-center justify-center border-b text-primary"
           >
             <LayoutDashboardIcon className="size-5" />
             <span className="mt-1 text-[12px] leading-none">Admin</span>

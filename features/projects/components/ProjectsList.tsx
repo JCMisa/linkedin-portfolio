@@ -53,8 +53,8 @@ export default function ProjectsList({
   const columnWidth = containerWidth / columnCount;
 
   return (
-    <div className="flex h-[800px] w-full flex-col items-center gap-5">
-      <div className="flex w-full flex-col gap-4 px-[10px]">
+    <div className="flex h-200 w-full flex-col items-center gap-5">
+      <div className="flex w-full flex-col gap-4 px-2.5">
         <ProjectSearchFilter
           search={search}
           setSearch={setSearch}
@@ -131,7 +131,7 @@ export default function ProjectsList({
             <div
               className={cn(
                 "pointer-events-none absolute bottom-0 left-0 z-20 h-24 w-full",
-                "bg-gradient-to-t from-background via-background/80 to-transparent",
+                "bg-linear-to-t from-background via-background/80 to-transparent",
                 "dark:from-background dark:via-background/70 dark:to-transparent",
               )}
             />

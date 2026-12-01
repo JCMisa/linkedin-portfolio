@@ -53,7 +53,7 @@ const ExperiencesPage = async () => {
         >
           <ProfileCard personalInfo={personalInfo as PersonalInfoType} />
 
-          <div className="sticky top-[73px]">
+          <div className="sticky top-18.25">
             <ProfessionalActivities
               personalInfo={personalInfo as PersonalInfoType}
             />

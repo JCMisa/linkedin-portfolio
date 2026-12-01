@@ -31,13 +31,13 @@ export default async function Home() {
       <div className="relative mx-auto max-w-7xl">
         <aside
           aria-label="Profile summary"
-          className="fixed hidden w-[240px] rounded-lg lg:block"
+          className="fixed hidden w-60 rounded-lg lg:block"
         >
           <ProfileSection personalInfo={personalInfo as PersonalInfoType} />
         </aside>
 
-        <div className="flex flex-col gap-6 py-5 lg:flex-row lg:py-0 lg:pl-[265px]">
-          <div className="w-full rounded-lg lg:max-w-[640px]">
+        <div className="flex flex-col gap-6 py-5 lg:flex-row lg:py-0 lg:pl-66.25">
+          <div className="w-full rounded-lg lg:max-w-160">
             <Suspense fallback={<FeedSkeleton />}>
               <HomeFeed personalInfo={personalInfo as PersonalInfoType} />
             </Suspense>
@@ -51,7 +51,7 @@ export default async function Home() {
               personalInfo={personalInfo as PersonalInfoType}
             />
             <MarketNewsWidget />
-            <div className="sticky top-[73px]">
+            <div className="sticky top-18.25">
               <CertificatesPreview />
               <div className="mt-4">
                 <Footer />

@@ -2,37 +2,40 @@ import Image from "next/image";
 
 const EducationPreview = () => {
   return (
-    <div className="no-scrollbar flex h-[250px] w-full flex-col items-start gap-4 overflow-hidden rounded-lg border bg-card">
+    <div className="no-scrollbar flex h-62.5 w-full flex-col items-start gap-4 overflow-hidden rounded-lg border bg-card">
       {/* cover photo */}
       <div className="h-[30%] w-full">
         <Image
           src={"/lspu.webp"}
           alt=""
-          width={1000}
-          height={1000}
+          width={474}
+          height={231}
+          sizes="320px"
+          // Above the fold in the sidebar on desktop
+          loading="eager"
           className="h-full w-full rounded-t-lg object-cover"
         />
       </div>
 
       {/* school info */}
-      <div className="relative flex h-[70%] w-full flex-col items-center justify-center p-[10px]">
-        <div className="absolute -top-8 left-1/2 flex -translate-x-1/2 gap-[5px]">
+      <div className="relative flex h-[70%] w-full flex-col items-center justify-center p-2.5">
+        <div className="absolute -top-8 left-1/2 flex -translate-x-1/2 gap-1.25">
           <Image
             src={"/ccs-logo.webp"}
             alt="College of Computer Studies logo"
             width={1000}
             height={1000}
-            className="h-[72px] w-[72px] rounded-full border-2 border-card object-fill"
+            className="h-18 w-18 rounded-full border-2 border-card object-fill"
           />
           <Image
             src={"/lspu-logo.png"}
             alt="Laguna State Polytechnic University logo"
             width={1000}
             height={1000}
-            className="h-[72px] w-[72px] rounded-full border-2 border-card object-fill"
+            className="h-18 w-18 rounded-full border-2 border-card object-fill"
           />
         </div>
-        <div className="mt-3 flex flex-col gap-[2px] px-2">
+        <div className="mt-3 flex flex-col gap-0.5 px-2">
           <h2 className="truncate text-center text-base font-semibold">
             Laguna State Polytechnic University
           </h2>

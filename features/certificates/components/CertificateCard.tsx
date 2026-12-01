@@ -33,7 +33,7 @@ const CertificateCard = memo(({ cert }: { cert: CertificateType }) => {
           </DialogTrigger>
           <DialogContent
             showCloseButton={false}
-            className="max-w-[800px] border-none bg-transparent p-0"
+            className="max-w-200 border-none bg-transparent p-0"
           >
             <DialogHeader className="sr-only">
               <DialogTitle>{cert.title}</DialogTitle>
@@ -46,7 +46,7 @@ const CertificateCard = memo(({ cert }: { cert: CertificateType }) => {
                 width={1200}
                 height={1200}
                 className="h-auto w-full rounded-lg object-contain"
-                priority
+                preload
               />
             </div>
           </DialogContent>
@@ -71,7 +71,7 @@ const CertificateCard = memo(({ cert }: { cert: CertificateType }) => {
       </div>
 
       {/* info */}
-      <div className="flex flex-grow flex-col items-start gap-1">
+      <div className="flex grow flex-col items-start gap-1">
         <div className="flex w-full items-start justify-between gap-2">
           <h2
             title={cert.title}

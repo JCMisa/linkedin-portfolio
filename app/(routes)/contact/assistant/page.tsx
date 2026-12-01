@@ -13,10 +13,7 @@ export const metadata: Metadata = {
 
 const ContactAssistant = () => {
   return (
-    <main
-      id="main-content"
-      className="px-4 pt-[calc(53px+1.5rem)] pb-16 md:px-6"
-    >
+    <main id="main-content" className="px-4 pt-19.25 pb-16 md:px-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Talk to JCM</h1>

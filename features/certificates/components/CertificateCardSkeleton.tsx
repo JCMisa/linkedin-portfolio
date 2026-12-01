@@ -5,7 +5,7 @@ export const CertificateCardSkeleton = () => (
     {/* header (buttons) */}
     <div className="flex w-full items-center justify-between gap-4">
       {/* View button */}
-      <Skeleton className="h-7 w-[86px] rounded-full bg-card" />
+      <Skeleton className="h-7 w-21.5 rounded-full bg-card" />
       {/* Edit + Delete icons */}
       <div className="flex items-center gap-2">
         <Skeleton className="h-6 w-6 rounded-full bg-card" />

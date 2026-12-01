@@ -52,7 +52,7 @@ const CertificatePreviewCard = ({ cert }: { cert: CertificatesType }) => {
           </DialogTrigger>
           <DialogContent
             showCloseButton={false}
-            className="flex max-h-[400px] max-w-[800px] items-center justify-center border-none bg-transparent p-0"
+            className="flex max-h-100 max-w-200 items-center justify-center border-none bg-transparent p-0"
           >
             <DialogHeader>
               <DialogTitle className="sr-only">
@@ -69,7 +69,7 @@ const CertificatePreviewCard = ({ cert }: { cert: CertificatesType }) => {
                 width={1000}
                 height={1000}
                 className="h-auto max-h-[80vh] w-full rounded-lg object-contain shadow-2xl"
-                priority
+                preload
               />
             </div>
           </DialogContent>

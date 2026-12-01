@@ -16,12 +16,12 @@ const Loader = () => {
           src={"/logo.png"}
           alt=""
           width={80}
-          height={80}
+          height={73}
           className="rounded-[3px]"
         />
       </div>
 
-      <span className="loader h-[3px] w-[50%] rounded-full bg-muted lg:w-[10%]"></span>
+      <span className="loader h-0.75 w-[50%] rounded-full bg-muted lg:w-[10%]"></span>
     </div>
   );
 };

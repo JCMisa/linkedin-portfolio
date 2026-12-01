@@ -22,7 +22,7 @@ const ProfileCard = ({ personalInfo }: { personalInfo: PersonalInfoType }) => {
           />
         </div>
       ) : (
-        <div className="relative h-16 bg-gradient-to-r from-primary/80 to-primary sm:h-20" />
+        <div className="relative h-16 bg-linear-to-r from-primary/80 to-primary sm:h-20" />
       )}
 
       {/* Avatar */}

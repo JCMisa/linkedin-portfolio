@@ -17,10 +17,10 @@ export default function ProfileLoading() {
       <div className="relative mx-auto flex max-w-7xl flex-col gap-6 xl:flex-row">
         <div className="flex w-full min-w-0 flex-col gap-2 py-5 lg:py-0">
           {/* intro card: cover, overlapping avatar, name and headline */}
-          <CardSkeleton className="lg:h-[400px]">
-            <Skeleton className="h-32 w-full rounded-none sm:h-[140px]" />
+          <CardSkeleton className="lg:h-100">
+            <Skeleton className="h-32 w-full rounded-none sm:h-35" />
             <div className="px-5 pb-6">
-              <Skeleton className="-mt-[50px] size-[100px] rounded-full border-4 border-card sm:-mt-[76px] sm:size-[152px]" />
+              <Skeleton className="-mt-12.5 size-25 rounded-full border-4 border-card sm:-mt-19 sm:size-38" />
               <div className="mt-4 space-y-3">
                 <Skeleton className="h-6 w-56" />
                 <Skeleton className="h-4 w-full max-w-md" />

@@ -4,18 +4,18 @@ const ProjectCardSkeleton = () => {
       {/* header skeleton */}
       <div className="flex w-full items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="h-[24px] w-[24px] animate-pulse rounded-full bg-accent" />
+          <div className="h-6 w-6 animate-pulse rounded-full bg-accent" />
           <div className="h-2 w-32 animate-pulse rounded-md bg-accent" />
         </div>
         <div className="h-4 w-4 animate-pulse rounded-md bg-accent" />
       </div>
 
-      <div className="h-[1px] w-full animate-pulse bg-accent" />
+      <div className="h-px w-full animate-pulse bg-accent" />
 
       {/* content header skeleton */}
       <div className="flex w-full items-center justify-between gap-2">
         <div className="flex w-full items-center gap-2">
-          <div className="h-[48px] w-[48px] animate-pulse rounded-full bg-accent" />
+          <div className="h-12 w-12 animate-pulse rounded-full bg-accent" />
           <div className="flex w-[80%] flex-col gap-2">
             <div className="h-4 w-32 animate-pulse rounded-md bg-accent" />
             <div className="h-2 w-48 animate-pulse rounded-md bg-accent" />
@@ -34,7 +34,7 @@ const ProjectCardSkeleton = () => {
       </div>
 
       {/* image skeleton */}
-      <div className="h-[300px] w-full animate-pulse rounded-md bg-accent" />
+      <div className="h-75 w-full animate-pulse rounded-md bg-accent" />
 
       {/* stats skeleton */}
       <div className="flex w-full items-center justify-between">
@@ -45,7 +45,7 @@ const ProjectCardSkeleton = () => {
         <div className="h-2 w-16 animate-pulse rounded-md bg-accent" />
       </div>
 
-      <div className="h-[1px] w-full animate-pulse bg-accent" />
+      <div className="h-px w-full animate-pulse bg-accent" />
 
       {/* actions skeleton */}
       <div className="flex w-full items-center justify-between px-10">

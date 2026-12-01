@@ -177,6 +177,9 @@ const AIChatbot = () => {
             alt=""
             width={50}
             height={50}
+            // Animated WebP: the optimizer would freeze it, so serve as-is
+            unoptimized
+            loading="eager"
             className="image-pixelated opacity-50 grayscale"
             style={{
               maxWidth: "100%",
@@ -200,6 +203,8 @@ const AIChatbot = () => {
         alt=""
         width={50}
         height={50}
+        unoptimized
+        loading="eager"
         className="image-pixelated"
         style={{
           maxWidth: "100%",
@@ -287,7 +292,7 @@ const AIChatbot = () => {
               : "What do you want to know?"
           }
           disabled={loading || rateLimit.blocked}
-          className="rounded-lg placeholder:text-xs focus:!border-transparent focus:!ring-0 focus:!outline-none"
+          className="rounded-lg placeholder:text-xs focus:border-transparent! focus:ring-0! focus:outline-none!"
         />
         <Button
           type="submit"
@@ -315,7 +320,7 @@ const AIChatbot = () => {
             align="end"
             side="left"
             sideOffset={8}
-            className="flex h-[600px] w-[380px] flex-col rounded-2xl p-0 shadow-2xl"
+            className="flex h-150 w-95 flex-col rounded-2xl p-0 shadow-2xl"
           >
             {ChatBody}
           </PopoverContent>

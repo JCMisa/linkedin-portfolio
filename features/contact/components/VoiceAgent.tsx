@@ -499,7 +499,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
 
       {/* Stage */}
       <div
-        className="relative flex min-h-[24rem] flex-col items-center justify-center gap-8 px-4 py-10 sm:min-h-[28rem]"
+        className="relative flex min-h-96 flex-col items-center justify-center gap-8 px-4 py-10 sm:min-h-112"
         style={{
           backgroundImage:
             "radial-gradient(55% 55% at 50% 38%, color-mix(in oklch, var(--primary) 14%, transparent), transparent)",
@@ -613,7 +613,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
           /* Live captions */
           <p
             className={cn(
-              "min-h-[3.5rem] w-full max-w-xl text-center text-lg leading-relaxed font-medium text-balance sm:text-xl",
+              "min-h-14 w-full max-w-xl text-center text-lg leading-relaxed font-medium text-balance sm:text-xl",
               status === "listening" && "text-muted-foreground",
             )}
           >

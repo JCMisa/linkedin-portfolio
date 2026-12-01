@@ -106,7 +106,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
                   alt={project.title}
                   fill
                   className="object-cover"
-                  priority
+                  preload
                 />
               </div>
 

@@ -121,14 +121,14 @@ const ProfileBasicInfo = ({
   return (
     <section
       aria-labelledby="profile-name"
-      className="relative flex h-full w-full flex-col items-center rounded-lg border bg-card lg:h-[400px]"
+      className="relative flex h-full w-full flex-col items-center rounded-lg border bg-card lg:h-100"
     >
       {/* cover photo */}
       <div className="relative h-[35%] w-full">
         <Image
           src={displayCoverImage}
           alt=""
-          priority
+          preload
           width={1000}
           height={1000}
           className="h-full w-full rounded-t-lg object-cover"
@@ -154,7 +154,7 @@ const ProfileBasicInfo = ({
       </div>
 
       {/* profile photo */}
-      <div className="relative z-10 mt-[-70px] ml-[20px] flex items-start justify-start self-start sm:mt-[-100px]">
+      <div className="relative z-10 -mt-17.5 ml-5 flex items-start justify-start self-start sm:-mt-25">
         <button
           type="button"
           aria-label="View profile photo"
@@ -166,8 +166,8 @@ const ProfileBasicInfo = ({
             alt={`Profile photo of ${personalInfo?.name}`}
             width={304}
             height={304}
-            priority
-            className="h-[100px] w-[100px] rounded-full border-4 border-card object-cover sm:h-[152px] sm:w-[152px]"
+            preload
+            className="h-25 w-25 rounded-full border-4 border-card object-cover sm:h-38 sm:w-38"
           />
         </button>
         {isOwner && (
@@ -190,9 +190,9 @@ const ProfileBasicInfo = ({
       </div>
 
       {/* profile info */}
-      <div className="no-scrollbar h-full w-full overflow-auto p-[10px]">
+      <div className="no-scrollbar h-full w-full overflow-auto p-2.5">
         <div className="flex flex-col items-start justify-between gap-2 px-5 lg:flex-row">
-          <div className="flex flex-col gap-[5px]">
+          <div className="flex flex-col gap-1.25">
             {isOwner ? (
               <Tooltip>
                 <TooltipTrigger asChild disabled={!isOwner}>
@@ -295,10 +295,10 @@ const ProfileBasicInfo = ({
                     alt=""
                     width={20}
                     height={20}
-                    className="h-[20px] w-[20px] rounded-md object-fill"
+                    className="h-5 w-5 rounded-md object-fill"
                   />
                 ) : (
-                  <div className="h-[20px] w-[20px] rounded-md bg-muted" />
+                  <div className="h-5 w-5 rounded-md bg-muted" />
                 )}
                 {isOwner ? (
                   <button
@@ -322,7 +322,7 @@ const ProfileBasicInfo = ({
                   alt=""
                   width={1000}
                   height={1000}
-                  className="h-[20px] w-[20px] rounded-md object-fill"
+                  className="h-5 w-5 rounded-md object-fill"
                 />
                 <p className="text-sm font-bold uppercase">
                   PHILADELPHIA TRUCK PARTS{" "}
@@ -340,7 +340,7 @@ const ProfileBasicInfo = ({
                 alt=""
                 width={1000}
                 height={1000}
-                className="h-[20px] w-[20px] rounded-md object-fill"
+                className="h-5 w-5 rounded-md object-fill"
               />
               <p className="text-sm font-bold">
                 Laguna State Polytechnic University - San Pablo City

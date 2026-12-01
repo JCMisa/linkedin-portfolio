@@ -96,7 +96,7 @@ const ExperienceItem = ({
 
   return (
     <div className="group relative flex gap-3 sm:gap-4">
-      <div className="absolute top-[5px] right-[5px]">
+      <div className="absolute top-1.25 right-1.25">
         <ExperienceContentWrapper
           experience={experience}
           isOwner={isOwner}
@@ -105,15 +105,15 @@ const ExperienceItem = ({
       </div>
 
       {/* Timeline column */}
-      <div className="flex flex-shrink-0 flex-col items-center pt-1">
+      <div className="flex shrink-0 flex-col items-center pt-1">
         <div
           className={
             isCurrent
-              ? "h-3 w-3 flex-shrink-0 animate-pulse rounded-full bg-primary ring-4 ring-primary/20"
-              : "h-3 w-3 flex-shrink-0 rounded-full bg-primary ring-4 ring-card"
+              ? "h-3 w-3 shrink-0 animate-pulse rounded-full bg-primary ring-4 ring-primary/20"
+              : "h-3 w-3 shrink-0 rounded-full bg-primary ring-4 ring-card"
           }
         />
-        {!isLast && <div className="mt-2 w-[2px] flex-1 bg-border" />}
+        {!isLast && <div className="mt-2 w-0.5 flex-1 bg-border" />}
       </div>
 
       {/* Content */}
@@ -121,7 +121,7 @@ const ExperienceItem = ({
         <div className="rounded-lg border bg-card p-4 sm:p-5">
           {/* Header */}
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-accent dark:bg-primary/10">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent dark:bg-primary/10">
               <BriefcaseIcon className="h-6 w-6 text-primary" />
             </div>
             <div className="min-w-0 flex-1">
@@ -150,7 +150,7 @@ const ExperienceItem = ({
           </div>
 
           {/* Description */}
-          <div className="mt-3 pl-0 sm:pl-[60px]">
+          <div className="mt-3 pl-0 sm:pl-15">
             <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
               {shouldTruncate && !expanded
                 ? descLines.slice(0, 150) + "..."
@@ -178,7 +178,7 @@ const ExperienceItem = ({
 
           {/* Banner image */}
           {experience.bannerImg && (
-            <div className="mt-3 pl-0 sm:pl-[60px]">
+            <div className="mt-3 pl-0 sm:pl-15">
               <div className="relative h-48 w-full overflow-hidden rounded-lg border border-border">
                 <Image
                   src={experience.bannerImg}

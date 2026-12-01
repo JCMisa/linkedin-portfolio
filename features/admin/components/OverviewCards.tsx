@@ -611,7 +611,7 @@ export function RecentActivity({ data }: { data: AdminOverview }) {
                     src={item.image}
                     className="size-9"
                   />
-                  <span className="absolute -right-1.5 -bottom-1.5 flex size-[18px] items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
+                  <span className="absolute -right-1.5 -bottom-1.5 flex size-4.5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
                     <Icon className="size-2.5" aria-hidden />
                   </span>
                 </div>

@@ -56,7 +56,7 @@ export default async function AdminOverviewPage({
         ))}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <TrendChart
             key={range}
@@ -68,12 +68,12 @@ export default async function AdminOverviewPage({
         <NeedsAttention data={data} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-2">
         <ResumePerformance data={data} />
         <MessagesBreakdown data={data} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+      <div className="grid gap-4 *:min-w-0 xl:grid-cols-3">
         <TopProjects data={data} />
         <FeedbackSummary data={data} />
         <RecentActivity data={data} />

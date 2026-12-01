@@ -40,7 +40,7 @@ const CertificatesList = ({
   return (
     <div
       ref={containerRef}
-      className="group relative h-[840px] min-h-0 w-full lg:w-[85%]"
+      className="group relative h-210 min-h-0 w-full lg:w-[85%]"
     >
       {certificates.length > 0 ? (
         <>
@@ -65,7 +65,7 @@ const CertificatesList = ({
           <div
             className={cn(
               "pointer-events-none absolute bottom-0 left-0 z-20 h-24 w-full",
-              "bg-gradient-to-t from-background via-background/80 to-transparent",
+              "bg-linear-to-t from-background via-background/80 to-transparent",
               "dark:from-background dark:via-background/70 dark:to-transparent",
             )}
           />

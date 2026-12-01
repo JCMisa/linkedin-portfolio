@@ -111,7 +111,7 @@ const CreateComment = ({
             onChange={(e) => setContent(e.target.value)}
             maxLength={COMMENT_MAX}
             aria-label="Comment"
-            className="min-h-[60px] w-full resize-none rounded-lg border border-input bg-transparent p-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-15 w-full resize-none rounded-lg border border-input bg-transparent p-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           />
           <div className="mt-2 flex items-center justify-end gap-3">
             {content.length > COMMENT_MAX * 0.8 && (
@@ -138,7 +138,7 @@ const CreateComment = ({
       ) : (
         <div
           ref={commentsContainerRef}
-          className="max-h-[300px] space-y-4 overflow-y-auto"
+          className="max-h-75 space-y-4 overflow-y-auto"
         >
           {comments && comments.length > 0 ? (
             comments.map((comment) => {

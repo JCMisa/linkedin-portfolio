@@ -149,7 +149,7 @@ const InquiryReview = ({ data, onCancel, onSave }: InquiryReviewProps) => {
           <Textarea
             {...register("summary")}
             aria-invalid={!!errors.summary}
-            className="min-h-[120px] resize-none bg-muted/30 leading-relaxed transition-colors focus:bg-background"
+            className="min-h-30 resize-none bg-muted/30 leading-relaxed transition-colors focus:bg-background"
           />
           {errors.summary && (
             <p className="text-xs text-destructive">{errors.summary.message}</p>
@@ -165,7 +165,7 @@ const InquiryReview = ({ data, onCancel, onSave }: InquiryReviewProps) => {
         <Button
           onClick={handleConfirm}
           disabled={isSaving}
-          className="min-w-[140px]"
+          className="min-w-35"
         >
           {isSaving ? (
             <>Saving…</>

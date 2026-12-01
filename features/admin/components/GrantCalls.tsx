@@ -76,7 +76,7 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-3">
-        <p className="text-sm font-semibold break-words">
+        <p className="text-sm font-semibold wrap-break-word">
           Add calls for {name}
         </p>
         <div className="grid grid-cols-3 gap-2">

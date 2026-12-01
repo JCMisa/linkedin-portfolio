@@ -28,8 +28,8 @@ const SkillsContent = ({ skills }: SkillsContentProps) => {
     <div
       id="skills"
       className={cn(
-        "relative flex w-full flex-col justify-between overflow-hidden rounded-lg bg-card p-[10px] px-5 transition-all duration-300 ease-in-out",
-        isExpanded ? "max-h-[2000px]" : "max-h-[277px]",
+        "relative flex w-full flex-col justify-between overflow-hidden rounded-lg bg-card p-2.5 px-5 transition-all duration-300 ease-in-out",
+        isExpanded ? "max-h-[2000px]" : "max-h-69.25",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -56,7 +56,7 @@ const SkillsContent = ({ skills }: SkillsContentProps) => {
 
       <div
         className={cn(
-          "z-10 flex h-[44px] w-full cursor-pointer items-center justify-center gap-1 border-t border-border bg-card",
+          "z-10 flex h-11 w-full cursor-pointer items-center justify-center gap-1 border-t border-border bg-card",
           !isExpanded ? "absolute bottom-0 left-0" : "mt-2",
         )}
         onClick={() => setIsExpanded(!isExpanded)}

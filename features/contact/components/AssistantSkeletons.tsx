@@ -14,7 +14,7 @@ export function CallStageSkeleton() {
         </div>
         <Skeleton className="h-6 w-16 rounded-full" />
       </div>
-      <div className="flex min-h-[24rem] flex-col items-center justify-center gap-8 px-4 py-10 sm:min-h-[28rem]">
+      <div className="flex min-h-96 flex-col items-center justify-center gap-8 px-4 py-10 sm:min-h-112">
         <Skeleton className="size-48 rounded-full" />
         <Skeleton className="h-12 w-56 rounded-full" />
       </div>

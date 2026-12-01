@@ -91,7 +91,7 @@ export function ContactDetails({ info }: { info: PersonalInfoType }) {
         )}
       </div>
 
-      <div className="relative aspect-[16/10] border-t">
+      <div className="relative aspect-16/10 border-t">
         <iframe
           title={`Map of ${place}`}
           loading="lazy"

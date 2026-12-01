@@ -322,11 +322,13 @@ export function CommentsList({
               <PersonAvatar name={c.name} src={c.image} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <span className="font-semibold break-words">{c.name}</span>{" "}
+                  <span className="font-semibold wrap-break-word">
+                    {c.name}
+                  </span>{" "}
                   <span className="text-muted-foreground">on </span>
                   <Link
                     href={`/projects/${c.projectId}`}
-                    className="font-semibold break-words hover:text-primary hover:underline"
+                    className="font-semibold wrap-break-word hover:text-primary hover:underline"
                   >
                     {c.projectTitle}
                   </Link>
@@ -336,7 +338,7 @@ export function CommentsList({
                     {dateFormat.format(c.createdAt)}
                   </time>
                 </p>
-                <p className="mt-1 text-sm break-words whitespace-pre-line">
+                <p className="mt-1 text-sm wrap-break-word whitespace-pre-line">
                   {c.content}
                 </p>
               </div>

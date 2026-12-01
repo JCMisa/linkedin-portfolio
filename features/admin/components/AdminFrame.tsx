@@ -8,7 +8,7 @@ import { getAdminBadges } from "../queries";
 import { AdminNav } from "./AdminNav";
 
 const GRID = "grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]";
-const ASIDE = "sticky top-[calc(53px+1.5rem)] hidden self-start lg:block";
+const ASIDE = "sticky top-19.25 hidden self-start lg:block";
 
 /**
  * The admin chrome (sidebar + section pills). Renders only for the owner:

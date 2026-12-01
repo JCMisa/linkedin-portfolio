@@ -11,12 +11,12 @@ export default function HomeLoading() {
   return (
     <PageSkeleton className="py-14 lg:py-18">
       <div className="relative mx-auto max-w-7xl">
-        <div className="fixed hidden w-[240px] lg:block">
+        <div className="fixed hidden w-60 lg:block">
           <ProfileCardSkeleton />
         </div>
 
-        <div className="flex flex-col gap-6 py-5 lg:flex-row lg:py-0 lg:pl-[265px]">
-          <div className="flex w-full flex-col gap-2 lg:max-w-[640px]">
+        <div className="flex flex-col gap-6 py-5 lg:flex-row lg:py-0 lg:pl-66.25">
+          <div className="flex w-full flex-col gap-2 lg:max-w-160">
             <ProjectCardSkeleton />
             <ProjectCardSkeleton />
           </div>

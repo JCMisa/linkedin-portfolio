@@ -73,7 +73,7 @@ export default function ProjectSearchFilter({
           aria-label="Search projects"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="h-[48px] rounded-full border-input bg-transparent"
+          className="h-12 rounded-full border-input bg-transparent"
         />
       </div>
 

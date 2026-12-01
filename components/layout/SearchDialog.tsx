@@ -42,7 +42,7 @@ const SearchDialog = ({
           role="combobox"
           aria-expanded={open}
           className={cn(
-            `h-[34px] w-[180px] items-center justify-start rounded-full border border-input pr-[16px] pl-[40px] lg:w-[280px]`,
+            `h-8.5 w-45 items-center justify-start rounded-full border border-input pr-4 pl-10 lg:w-70`,
             forMobile ? "flex sm:hidden" : "hidden sm:flex",
             query ? "text-foreground" : "text-muted-foreground",
             additionalClassName,
@@ -54,7 +54,7 @@ const SearchDialog = ({
             : "Search pages…"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={cn("w-[280px] p-0", contentClassName)}>
+      <PopoverContent className={cn("w-70 p-0", contentClassName)}>
         {open && (
           <SearchCommandList
             query={query}

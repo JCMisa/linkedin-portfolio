@@ -53,7 +53,7 @@ const LatestWorkExperience = ({
       </div>
 
       <div className="group flex w-full items-start gap-3">
-        <div className="relative flex-shrink-0">
+        <div className="relative shrink-0">
           <Image
             src={latestExp.bannerImg || "/empty-img.webp"}
             alt={latestExp.title}

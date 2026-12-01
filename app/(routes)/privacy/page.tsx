@@ -67,7 +67,7 @@ function Section({
 
 export default function PrivacyPage() {
   return (
-    <main id="main-content" className="px-4 pt-[calc(53px+1.5rem)] pb-16">
+    <main id="main-content" className="px-4 pt-19.25 pb-16">
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <article className="space-y-6 rounded-lg border bg-card p-5 sm:p-8">
           <header className="space-y-2">

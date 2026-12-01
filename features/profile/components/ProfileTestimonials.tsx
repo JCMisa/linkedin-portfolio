@@ -153,7 +153,7 @@ const ProfileTestimonials = async () => {
     .slice(0, 10);
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-lg border bg-card p-[10px] px-5 pb-5">
+    <div className="flex w-full flex-col overflow-hidden rounded-lg border bg-card p-2.5 px-5 pb-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Top Voices</h2>
         <AdminOnly>
@@ -169,7 +169,7 @@ const ProfileTestimonials = async () => {
         aria-label="Top voices, drag sideways for more"
         // The fade sits on the fixed frame (not the moving track) to hint
         // there is more to drag in
-        className="mt-4 w-full [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+        className="mt-4 w-full mask-[linear-gradient(to_right,black_85%,transparent)]"
       >
         <CarouselContent
           className={cn(
@@ -179,7 +179,7 @@ const ProfileTestimonials = async () => {
           {voices.map((item) => (
             <CarouselItem
               key={item.id}
-              className="basis-[85%] pl-3 sm:basis-[300px]"
+              className="basis-[85%] pl-3 sm:basis-75"
             >
               <figure className="flex h-full flex-col gap-3 rounded-lg border p-4">
                 <QuoteIcon

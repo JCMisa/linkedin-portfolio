@@ -55,9 +55,11 @@ function postAge(createdAt: Date | string) {
 const ProjectPostCard = ({
   project,
   personalInfo,
+  isFirst = false,
 }: {
   project: OptimizedProject;
   personalInfo: PersonalInfoType;
+  isFirst?: boolean;
 }) => {
   const { user } = useUser();
 
@@ -275,6 +277,9 @@ const ProjectPostCard = ({
           width={800}
           height={600}
           sizes="(max-width: 768px) 100vw, 640px"
+          // The first post's image is the page's largest paint: fetch it now
+          loading={isFirst ? "eager" : undefined}
+          fetchPriority={isFirst ? "high" : undefined}
           className="h-auto w-full rounded-md border object-cover"
         />
       </Link>
@@ -282,7 +287,7 @@ const ProjectPostCard = ({
       {/* Stats */}
       <div className="flex w-full items-center justify-between gap-2 px-2">
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          <span className="flex size-4 items-center justify-center rounded-full bg-primary p-[3px]">
+          <span className="flex size-4 items-center justify-center rounded-full bg-primary p-0.75">
             <ThumbsUpIcon className="size-3 text-primary-foreground" />
           </span>
           {likesCount}
