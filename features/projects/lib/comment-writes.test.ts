@@ -265,3 +265,93 @@ describe("test isolation", () => {
     expect(rows).toHaveLength(0);
   });
 });
+
+describe("attachments", () => {
+  const gif = {
+    gifUrl: "https://media.giphy.com/media/abc123/200.gif",
+    gifId: "abc123",
+  };
+  const image = {
+    imageUrl: "https://res.cloudinary.com/x/image/upload/v1/comments/p.png",
+    imagePublicId: "comments/p",
+  };
+
+  it("a comment may be only a GIF or only an image; never empty", () =>
+    withRollback(async (tx) => {
+      const { project, A } = await seed(tx);
+      const withGif = await insertComment(A, {
+        projectId: project.id,
+        content: "",
+        attachment: gif,
+      });
+      const [row] = await tx
+        .select()
+        .from(Comments)
+        .where(eq(Comments.id, withGif.id));
+      expect(row).toMatchObject({ content: "", ...gif, imageUrl: null });
+
+      await insertComment(A, {
+        projectId: project.id,
+        content: "",
+        attachment: image,
+      });
+      await expect(
+        insertComment(A, { projectId: project.id, content: "" }),
+      ).rejects.toThrow("Comment can't be empty");
+    }));
+
+  it("edit can remove the attachment, and returns the image to delete", () =>
+    withRollback(async (tx) => {
+      const { project, A } = await seed(tx);
+      const c = await insertComment(A, {
+        projectId: project.id,
+        content: "look",
+        attachment: image,
+      });
+
+      // Keeping the image, the text may go
+      expect(
+        (await updateCommentText(A, { commentId: c.id, content: "" }))
+          .removedImageUrl,
+      ).toBeNull();
+      // Removing it too would leave nothing
+      await expect(
+        updateCommentText(A, {
+          commentId: c.id,
+          content: "",
+          removeAttachment: true,
+        }),
+      ).rejects.toThrow("Comment can't be empty");
+
+      const result = await updateCommentText(A, {
+        commentId: c.id,
+        content: "just text now",
+        removeAttachment: true,
+      });
+      expect(result.removedImageUrl).toBe(image.imageUrl);
+      const [row] = await tx
+        .select()
+        .from(Comments)
+        .where(eq(Comments.id, c.id));
+      expect(row).toMatchObject({
+        content: "just text now",
+        imageUrl: null,
+        imagePublicId: null,
+      });
+      expect(row.editedAt).not.toBeNull();
+    }));
+
+  it("the database refuses an image and a GIF together", () =>
+    withRollback(async (tx) => {
+      const { project, A } = await seed(tx);
+      await expect(
+        tx.insert(Comments).values({
+          projectId: project.id,
+          userId: A.id,
+          content: "both",
+          ...image,
+          ...gif,
+        }),
+      ).rejects.toThrow();
+    }));
+});

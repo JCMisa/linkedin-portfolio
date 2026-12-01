@@ -220,13 +220,24 @@ export function CommentItem({
               label="Edit your comment"
               submitLabel="Save"
               initialValue={comment.content ?? ""}
+              existingAttachment={
+                comment.imageUrl
+                  ? { kind: "image", url: comment.imageUrl }
+                  : comment.gifUrl
+                    ? { kind: "gif", url: comment.gifUrl }
+                    : undefined
+              }
               size="sm"
               showAvatar={false}
               autoFocus
               onCancel={() => setEditing(false)}
-              onSubmit={async (content) => {
+              onSubmit={async ({ content, removeAttachment }) => {
                 try {
-                  await edit.mutateAsync({ commentId: comment.id, content });
+                  await edit.mutateAsync({
+                    commentId: comment.id,
+                    content,
+                    removeAttachment,
+                  });
                   setEditing(false);
                   return true;
                 } catch {

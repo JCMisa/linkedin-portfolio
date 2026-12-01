@@ -111,6 +111,10 @@ CLOUDINARY_URL=
 VAPI_PRIVATE_API_KEY=
 VAPI_ORG_ID=
 
+# Optional. GIPHY: developers.giphy.com > Create an App > API. Server only
+# (/api/gifs). Without it, comments work but the GIF picker is unavailable.
+GIPHY_API_KEY=
+
 # Upstash: console.upstash.com > Redis database (same region as the
 # functions and Neon) > REST API section (use the regular, not read-only, token)
 UPSTASH_REDIS_REST_URL=
@@ -250,6 +254,10 @@ writes, forced installs and reading `.env` files.
 
 - Reaction icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
   by Microsoft (MIT licence), in `public/reactions/`.
+- GIFs: Powered by [GIPHY](https://giphy.com) (shown in the GIF picker, as
+  GIPHY's API terms require). Set `GIPHY_API_KEY` to turn GIFs on.
+- Emoji picker: [Frimousse](https://frimousse.liveblocks.io) (MIT) with
+  emoji data from [Emojibase](https://emojibase.dev).
 
 ## Roadmap
 

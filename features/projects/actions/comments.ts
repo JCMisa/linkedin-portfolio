@@ -4,6 +4,13 @@ import { after } from "next/server";
 import { updateTag } from "next/cache";
 import { isOwner } from "@/lib/auth";
 import { deleteImage } from "@/lib/cloudinary";
+import { ActionError } from "@/lib/errors";
+import {
+  parseGif,
+  type CommentGif,
+  type CommentImage,
+} from "../lib/attachments";
+import { verifyCommentImage } from "../lib/comment-image";
 import { enforceLimit } from "@/lib/rate-limit";
 import { adminActionClient, authActionClient } from "@/lib/safe-action";
 import type { UsersType } from "@/db/schema";
@@ -37,20 +44,40 @@ const actorOf = (user: UsersType): Actor => ({
 /** Adds a comment, or a reply when `parentId` is set. */
 export const createComment = authActionClient
   .inputSchema(createCommentSchema)
-  .action(async ({ parsedInput, ctx: { user } }) => {
+  .action(async ({ parsedInput: { image, gif, ...input }, ctx: { user } }) => {
     await enforceLimit("comment", user.userId, "commenting");
-    const comment = await insertComment(actorOf(user), parsedInput);
+
+    // Never trust what the browser says it attached
+    let attachment: CommentImage | CommentGif | undefined;
+    if (image) attachment = await verifyCommentImage(image);
+    if (gif) {
+      const parsed = parseGif(gif);
+      if (!parsed) throw new ActionError("That GIF can't be used.");
+      attachment = parsed;
+    }
+
+    const comment = await insertComment(actorOf(user), {
+      ...input,
+      attachment,
+    });
     updateTag(COMMENTS_TAG);
     return comment;
   });
 
-/** The author changes their comment's text (marked "edited"). */
+/**
+ * The author changes their comment's text, or removes its image or GIF
+ * (marked "edited"). A removed image leaves Cloudinary after the response.
+ */
 export const editComment = authActionClient
   .inputSchema(editCommentSchema)
   .action(async ({ parsedInput, ctx: { user } }) => {
     await enforceLimit("comment", user.userId, "editing comments");
-    const result = await updateCommentText(actorOf(user), parsedInput);
+    const { removedImageUrl, ...result } = await updateCommentText(
+      actorOf(user),
+      parsedInput,
+    );
     updateTag(COMMENTS_TAG);
+    if (removedImageUrl) after(() => deleteImage(removedImageUrl));
     return result;
   });
 

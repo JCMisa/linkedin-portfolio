@@ -3,6 +3,7 @@ import { z } from "zod";
 /** Shared by server actions (validation) and forms (Phase 5, react-hook-form). */
 
 import {
+  normalizeGifQuery,
   COMMENT_MAX_LENGTH,
   PROJECT_CATEGORIES,
   REACTION_TYPES,
@@ -60,20 +61,52 @@ const commentText = z
   .trim()
   .max(COMMENT_MAX_LENGTH, "Comment is too long");
 
-/**
- * A comment, or a reply to `parentId`. Text is required until images and
- * GIFs can be attached (Phase 6 of the post redesign).
- */
-export const createCommentSchema = z.object({
-  projectId: z.uuid(),
-  parentId: z.uuid().optional(),
-  content: commentText.min(1, "Comment can't be empty"),
+/** An image the browser uploaded with getCommentUploadSignature. */
+const commentImageInput = z.object({
+  url: z.string().max(500),
+  publicId: z.string().max(200),
+});
+/** A GIF picked from GIPHY. */
+const commentGifInput = z.object({
+  id: z.string().max(64),
+  url: z.string().max(500),
 });
 
-/** May be "" when the comment has an image or GIF (checked by the action). */
+/**
+ * A comment, or a reply to `parentId`: text, one attachment (an image or
+ * a GIF), or both. The action checks that the attachment is really ours.
+ */
+export const createCommentSchema = z
+  .object({
+    projectId: z.uuid(),
+    parentId: z.uuid().optional(),
+    content: commentText,
+    image: commentImageInput.optional(),
+    gif: commentGifInput.optional(),
+  })
+  .refine((c) => c.content || c.image || c.gif, {
+    message: "Comment can't be empty",
+    path: ["content"],
+  })
+  .refine((c) => !(c.image && c.gif), {
+    message: "Attach an image or a GIF, not both.",
+  });
+
+/**
+ * May be "" when the comment keeps an image or GIF (checked by the action).
+ * `removeAttachment` drops the comment's image or GIF.
+ */
 export const editCommentSchema = z.object({
   commentId: z.uuid(),
   content: commentText,
+  removeAttachment: z.boolean().optional(),
+});
+
+/** GET /api/gifs: a search ("" = trending) and how far in. */
+export const gifQuerySchema = z.object({
+  // Normalized so "Cat", "cat " and "CAT" share one cache entry
+  q: z.string().max(100).default("").transform(normalizeGifQuery),
+  offset: z.coerce.number().int().min(0).max(4975).default(0),
 });
 
 export const setCommentHiddenSchema = z.object({

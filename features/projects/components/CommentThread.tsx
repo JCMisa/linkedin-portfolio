@@ -195,9 +195,9 @@ export function CommentThread({
           size="sm"
           autoFocus
           onCancel={() => setReplyTo(undefined)}
-          onSubmit={async (content) => {
+          onSubmit={async (draft) => {
             try {
-              await create.mutateAsync({ content, parentId: comment.id });
+              await create.mutateAsync({ ...draft, parentId: comment.id });
               setReplyTo(undefined);
               return true;
             } catch {

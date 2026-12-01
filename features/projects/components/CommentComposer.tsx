@@ -1,24 +1,79 @@
 "use client";
 
-import { ImageIcon, SmileIcon } from "lucide-react";
+import { ImageIcon, LoaderCircleIcon, SmileIcon, XIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { toast } from "sonner";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
-import { cn } from "@/lib/utils";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { Viewer } from "@/lib/auth";
-import { COMMENT_MAX_LENGTH } from "../constants";
+import {
+  checkCommentImage,
+  uploadCommentImage,
+  type UploadedCommentImage,
+} from "@/lib/upload-image";
+import { cn } from "@/lib/utils";
+import { COMMENT_IMAGE_TYPES, COMMENT_MAX_LENGTH } from "../constants";
+import type { NewComment } from "../hooks";
+import type { PickedGif } from "./GifPanel";
 
 /** About 8 lines of text; taller drafts scroll inside the box. */
 const MAX_TEXT_HEIGHT = 192;
 
+const PanelLoading = () => (
+  <div className="flex h-90 w-[min(20rem,calc(100vw-2rem))] items-center justify-center">
+    <LoaderCircleIcon className="size-5 animate-spin text-muted-foreground" />
+  </div>
+);
+// The pickers (and the emoji library) load the first time one opens
+const loadEmojiPanel = () => import("./EmojiPanel");
+const loadGifPanel = () => import("./GifPanel");
+const EmojiPanel = dynamic(loadEmojiPanel, { loading: PanelLoading });
+const GifPanel = dynamic(loadGifPanel, { loading: PanelLoading });
+/** Hovering or focusing a picker button starts its download early. */
+const preload = { emoji: loadEmojiPanel, gif: loadGifPanel };
+
+/** A new attachment in the box: an image (uploading or done) or a GIF. */
+type Attachment =
+  | {
+      kind: "image";
+      /** Local preview (object URL) while it uploads. */
+      previewUrl: string;
+      progress: number;
+      uploaded?: UploadedCommentImage;
+      abort: AbortController;
+    }
+  | { kind: "gif"; gif: PickedGif };
+
+/** What an edited comment already has attached. */
+export type ExistingAttachment = { kind: "image" | "gif"; url: string };
+
+/** What the composer submits. */
+export type ComposerDraft = Omit<NewComment, "parentId"> & {
+  /** Editing: the existing image or GIF was removed. */
+  removeAttachment?: boolean;
+};
+
 /**
  * The comment box: one rounded container that is a single line while empty
- * and grows with the text, with the attachment buttons and (once there is
- * text) the send button inside it. Enter sends, Shift+Enter adds a line; on
- * touch keyboards Enter adds a line and the button sends.
+ * and grows with the text, with 😊 · GIF · 🖼 and (once there's something
+ * to send) the send button inside it. Enter sends, Shift+Enter adds a line;
+ * on touch keyboards Enter adds a line and the button sends.
  *
  * Used for new comments, replies (`size="sm"`, prefilled with a mention)
- * and edits (`onCancel`, no avatar).
+ * and edits (`onCancel`, no avatar; an existing attachment can be removed
+ * but not replaced).
  */
 export function CommentComposer({
   me,
@@ -26,6 +81,7 @@ export function CommentComposer({
   placeholder = "Add a comment…",
   submitLabel = "Comment",
   initialValue = "",
+  existingAttachment,
   size = "md",
   autoFocus = false,
   showAvatar = true,
@@ -39,19 +95,35 @@ export function CommentComposer({
   placeholder?: string;
   submitLabel?: string;
   initialValue?: string;
+  existingAttachment?: ExistingAttachment;
   size?: "md" | "sm";
   autoFocus?: boolean;
   showAvatar?: boolean;
-  /** Resolves false when it failed, to put the text back. */
-  onSubmit: (content: string) => Promise<boolean>;
+  /** Resolves false when it failed, to put the draft back. */
+  onSubmit: (draft: ComposerDraft) => Promise<boolean>;
   /** Shows a Cancel button (editing) and makes Escape cancel. */
   onCancel?: () => void;
 }) {
   const [value, setValue] = useState(initialValue);
   const [sending, setSending] = useState(false);
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [keepExisting, setKeepExisting] = useState(!!existingAttachment);
+  const [picker, setPicker] = useState<"emoji" | "gif" | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  /** Where the cursor was, for emoji picked while the box isn't focused. */
+  const selection = useRef({
+    start: initialValue.length,
+    end: initialValue.length,
+  });
+
+  const editing = !!onCancel;
   const hasText = value.trim().length > 0;
-  const expanded = hasText || !!onCancel;
+  const uploading = attachment?.kind === "image" && !attachment.uploaded;
+  const hasAttachment = !!attachment || (!!existingAttachment && keepExisting);
+  const expanded = hasText || hasAttachment || editing;
+  const canSend =
+    (hasText || (hasAttachment && !uploading)) && !uploading && !sending;
   const avatarClass = size === "sm" ? "size-8" : "size-10";
 
   // Grow with the text up to MAX_TEXT_HEIGHT
@@ -71,6 +143,18 @@ export function CommentComposer({
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [autoFocus]);
 
+  // Free the local preview and stop an upload when it's no longer needed
+  const previewUrl =
+    attachment?.kind === "image" ? attachment.previewUrl : null;
+  useEffect(
+    () => () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    },
+    [previewUrl],
+  );
+  const abort = attachment?.kind === "image" ? attachment.abort : null;
+  useEffect(() => () => abort?.abort(), [abort]);
+
   if (!me) {
     return (
       <div className="flex w-full items-center gap-2">
@@ -87,15 +171,83 @@ export function CommentComposer({
     );
   }
 
+  const rememberSelection = () => {
+    const el = textRef.current;
+    if (el)
+      selection.current = { start: el.selectionStart, end: el.selectionEnd };
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const { start, end } = selection.current;
+    const next = value.slice(0, start) + emoji + value.slice(end);
+    if (next.length > COMMENT_MAX_LENGTH) return;
+    setValue(next);
+    const caret = start + emoji.length;
+    selection.current = { start: caret, end: caret };
+  };
+
+  const pickImage = async (file: File | undefined) => {
+    if (!file) return;
+    const problem = checkCommentImage(file);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    const controller = new AbortController();
+    const localUrl = URL.createObjectURL(file);
+    const mine = (a: Attachment | null) =>
+      a?.kind === "image" && a.previewUrl === localUrl;
+    setAttachment({
+      kind: "image",
+      previewUrl: localUrl,
+      progress: 0,
+      abort: controller,
+    });
+    try {
+      const uploaded = await uploadCommentImage(
+        file,
+        (progress) =>
+          setAttachment((a) =>
+            mine(a) ? ({ ...a!, progress } as Attachment) : a,
+          ),
+        controller.signal,
+      );
+      setAttachment((a) => (mine(a) ? ({ ...a!, uploaded } as Attachment) : a));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setAttachment((a) => (mine(a) ? null : a));
+      toast.error(
+        error instanceof Error ? error.message : "Upload failed. Try again.",
+      );
+    }
+  };
+
   const submit = async () => {
+    if (!canSend) return;
     const content = value.trim();
-    if (!content || sending) return;
+    const draft: ComposerDraft = { content };
+    if (attachment?.kind === "image" && attachment.uploaded) {
+      draft.image = attachment.uploaded;
+    } else if (attachment?.kind === "gif") {
+      draft.gif = { id: attachment.gif.id, url: attachment.gif.url };
+    }
+    if (editing && existingAttachment && !keepExisting) {
+      draft.removeAttachment = true;
+    }
+
     setSending(true);
     // Cleared at once (the comment shows optimistically); restored on failure
-    setValue(onCancel ? content : "");
-    const ok = await onSubmit(content);
+    const before = { value, attachment };
+    if (!editing) {
+      setValue("");
+      setAttachment(null);
+    }
+    const ok = await onSubmit(draft);
     setSending(false);
-    if (!ok) setValue(content);
+    if (!ok && !editing) {
+      setValue(before.value);
+      setAttachment(before.attachment);
+    }
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -112,7 +264,66 @@ export function CommentComposer({
   };
 
   const tool =
-    "flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5";
+    "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-accent data-[state=open]:text-foreground [&_svg]:size-5";
+
+  const pickerPopover = (
+    kind: "emoji" | "gif",
+    trigger: React.ReactNode,
+    triggerLabel: string,
+  ) => (
+    <Popover
+      open={picker === kind}
+      onOpenChange={(open) => setPicker(open ? kind : null)}
+    >
+      <PopoverTrigger
+        aria-label={triggerLabel}
+        className={tool}
+        onPointerDown={rememberSelection}
+        onPointerEnter={() => void preload[kind]()}
+        onFocus={() => void preload[kind]()}
+      >
+        {trigger}
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        collisionPadding={8}
+        // No zoom/slide: a heavy first render made it look like slow motion
+        className="w-auto overflow-hidden bg-popover p-0 data-[state=closed]:animate-none data-[state=open]:animate-none"
+        // Back in the box, with the cursor where the emoji went
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          const el = textRef.current;
+          if (!el) return;
+          el.focus({ preventScroll: true });
+          const { start, end } = selection.current;
+          el.setSelectionRange(start, end);
+        }}
+      >
+        {kind === "emoji" ? (
+          <EmojiPanel onPick={insertEmoji} />
+        ) : (
+          <GifPanel
+            onPick={(gif) => {
+              setAttachment({ kind: "gif", gif });
+              setPicker(null);
+            }}
+          />
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+
+  const removeButton = (onRemove: () => void, what: string) => (
+    <button
+      type="button"
+      onClick={onRemove}
+      aria-label={`Remove ${what}`}
+      className="absolute top-1.5 right-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+    >
+      <XIcon className="size-4" />
+    </button>
+  );
 
   return (
     <div className="flex w-full items-start gap-2">
@@ -132,50 +343,125 @@ export function CommentComposer({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
+          onSelect={rememberSelection}
+          onBlur={rememberSelection}
           maxLength={COMMENT_MAX_LENGTH}
           placeholder={placeholder}
           aria-label={label}
           enterKeyHint="send"
           className={cn(
             "no-scrollbar min-w-0 resize-none bg-transparent py-1.5 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-none",
-            // Full width once it has text, so the tools wrap underneath
+            // Full width once it has content, so the tools wrap underneath
             expanded ? "basis-full" : "flex-1",
           )}
         />
+
+        {/* The attachment, removable */}
+        {(attachment || (existingAttachment && keepExisting)) && (
+          <div className="basis-full pt-1 pb-1">
+            <div className="relative w-fit max-w-full overflow-hidden rounded-xl border">
+              {attachment?.kind === "image" ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={attachment.previewUrl}
+                    alt="Image to attach"
+                    className={cn(
+                      "max-h-48 w-auto max-w-full",
+                      !attachment.uploaded && "opacity-60",
+                    )}
+                  />
+                  {!attachment.uploaded && (
+                    <div
+                      role="progressbar"
+                      aria-label="Uploading image"
+                      aria-valuenow={Math.round(attachment.progress * 100)}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-black/40"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-primary transition-[width]"
+                        style={{
+                          width: `${Math.max(5, attachment.progress * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                  {removeButton(() => setAttachment(null), "image")}
+                </>
+              ) : attachment?.kind === "gif" ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={attachment.gif.url}
+                    alt={attachment.gif.title}
+                    className="max-h-48 w-auto max-w-full"
+                  />
+                  {removeButton(() => setAttachment(null), "GIF")}
+                </>
+              ) : existingAttachment ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={existingAttachment.url}
+                    alt={
+                      existingAttachment.kind === "gif"
+                        ? "GIF"
+                        : "Attached image"
+                    }
+                    className="max-h-48 w-auto max-w-full"
+                  />
+                  {removeButton(
+                    () => setKeepExisting(false),
+                    existingAttachment.kind === "gif" ? "GIF" : "image",
+                  )}
+                </>
+              ) : null}
+            </div>
+          </div>
+        )}
+
         <div
           className={cn(
             "flex items-center gap-0.5",
             expanded && "w-full justify-between pt-1",
           )}
         >
-          {/* Emoji, GIFs and images arrive with Phase 6 of the redesign */}
           <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              disabled
-              aria-label="Add an emoji"
-              className={tool}
-            >
-              <SmileIcon />
-            </button>
-            <button
-              type="button"
-              disabled
-              aria-label="Add a GIF"
-              className={tool}
-            >
-              <span className="rounded-[3px] border-[1.5px] border-current px-0.5 text-[9px] leading-tight font-bold">
-                GIF
-              </span>
-            </button>
-            <button
-              type="button"
-              disabled
-              aria-label="Add a photo"
-              className={tool}
-            >
-              <ImageIcon />
-            </button>
+            {pickerPopover("emoji", <SmileIcon />, "Add an emoji")}
+            {/* An edit can remove its attachment but not add one */}
+            {!editing && (
+              <>
+                {pickerPopover(
+                  "gif",
+                  <span className="rounded-[3px] border-[1.5px] border-current px-0.5 text-[9px] leading-tight font-bold">
+                    GIF
+                  </span>,
+                  "Add a GIF",
+                )}
+                <button
+                  type="button"
+                  aria-label="Add a photo"
+                  onClick={() => fileRef.current?.click()}
+                  className={tool}
+                >
+                  <ImageIcon />
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept={COMMENT_IMAGE_TYPES.join(",")}
+                  className="hidden"
+                  tabIndex={-1}
+                  aria-hidden
+                  onChange={(e) => {
+                    pickImage(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </>
+            )}
           </div>
 
           {expanded && (
@@ -197,14 +483,14 @@ export function CommentComposer({
                   Cancel
                 </button>
               )}
-              {hasText && (
+              {(hasText || hasAttachment) && (
                 <button
                   type="button"
                   onClick={submit}
-                  disabled={sending}
-                  className="cursor-pointer rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
+                  disabled={!canSend}
+                  className="cursor-pointer rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-default disabled:opacity-60"
                 >
-                  {submitLabel}
+                  {uploading ? "Uploading…" : submitLabel}
                 </button>
               )}
             </div>

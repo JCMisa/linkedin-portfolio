@@ -162,12 +162,34 @@ export default function PrivacyPage() {
             </p>
           </Section>
 
+          <Section
+            id="attachments"
+            title="Pictures, GIFs and emoji in comments"
+          >
+            <p>
+              A <strong>picture</strong> you attach to a comment is stored in
+              Cloudinary and shown with the comment. It&apos;s deleted when you
+              remove it from the comment or delete the comment.
+            </p>
+            <p>
+              <strong>GIFs</strong> come from GIPHY. Your searches go through
+              this site, so GIPHY receives only the search words, never who you
+              are. The GIF you pick is shown from GIPHY&apos;s servers.
+            </p>
+            <p>
+              The <strong>emoji picker</strong> downloads its emoji list from
+              jsDelivr (a public file host) the first time you open it, and
+              remembers your recently used emoji in your browser only.
+            </p>
+          </Section>
+
           <Section id="services" title="Services this site uses">
             <p>
               Vercel (hosting), Neon (database, Singapore), Upstash (rate
               limits, Singapore), Clerk (accounts), Cloudinary (images and
-              resumes), Vapi (voice calls), Google Gemini (AI) and Resend (email
-              to John). There are no ads and no analytics trackers.
+              resumes), Vapi (voice calls), Google Gemini (AI), Resend (email to
+              John), GIPHY (GIFs) and jsDelivr (emoji list). There are no ads
+              and no analytics trackers.
             </p>
           </Section>
 

@@ -17,6 +17,19 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
 /** Longest comment or reply, in characters (server and composer). */
 export const COMMENT_MAX_LENGTH = 2000;
 
+/** Biggest image a comment may attach (checked in the browser and server). */
+export const COMMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/** File types the comment image picker accepts. */
+export const COMMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/**
+ * One spelling per GIF search ("  Cat  Memes" → "cat memes"), used by the
+ * picker and the server, so repeats hit the same cache entries and don't
+ * spend GIPHY API calls.
+ */
+export const normalizeGifQuery = (q: string) =>
+  q.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 50);
+
 /**
  * The six reactions, in the order the reaction bar shows them. Used for
  * posts (the `likes` table) and comments (`comment_reactions`).

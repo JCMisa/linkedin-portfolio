@@ -1,6 +1,6 @@
 # LinkedIn-style project posts: implementation plan
 
-Status: **in progress**, Phases 1–5 done (plan written 2026-12-01). Update the checkbox and
+Status: **in progress**, Phases 1–6 done (plan written 2026-12-01). Update the checkbox and
 the "Notes" line of each phase as it lands, so a fresh session can pick up
 from here.
 
@@ -447,10 +447,36 @@ collapse and expand, edit, hide and delete.
 
 ---
 
-## Phase 6: Emoji, image and GIF attachments ☐
+## Phase 6: Emoji, image and GIF attachments ☑
 
 **Model: Opus · thinking: high** (uploads and a third-party API: security
 rules apply)
+
+Notes: done 2026-12-01.
+
+- **Owner action left: add `GIPHY_API_KEY`** to `.env.local` and Vercel.
+  It's optional in `lib/env.ts`; until then the GIF picker says "GIFs
+  aren't available right now" (503) and everything else works.
+- Checks: `lib/attachments.ts` (`parseCommentImage`, `parseGif`, 21 unit
+  tests of spoofed URLs). `verifyCommentImage` also asks Cloudinary's
+  Admin API for the stored file's size and format, and deletes a file that
+  fails. Comment images are signed with a resize (`c_limit` 2048px) and
+  jpg/png/webp only (no SVG).
+- Member signature: `getCommentUploadSignature` in `lib/upload-actions.ts`;
+  `UPLOAD_FOLDERS` (the owner's list) is unchanged.
+- GIPHY results are cached for an hour in a `"use cache"` function
+  (`lib/giphy.ts`) to save the key's hourly quota; GIF URLs are stored
+  without their query string. Width and height aren't stored (no columns).
+- The CSP has no `img-src` directive, so nothing needed adding there.
+- frimousse loads its emoji data from jsDelivr (privacy page updated).
+- Edit can remove an image or GIF but not add one.
+- Known gap: an image uploaded and then removed before posting stays in
+  Cloudinary (`comments/`). The upload rate limit caps it; a cleanup job
+  is a possible follow-up.
+- Verified with a temporary preview page: emoji inserts at the cursor,
+  "Recently used", wrong-type and 6 MB files refused, the server refusing
+  an unsigned upload, edit removal. Posting real images and GIFs needs a
+  signed-in manual check (and the GIPHY key).
 
 You need to provide:
 

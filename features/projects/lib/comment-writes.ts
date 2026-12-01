@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { CommentReactions, Comments, Projects } from "@/db/schema";
 import { ActionError } from "@/lib/errors";
 import type { ReactionType } from "../constants";
+import type { CommentGif, CommentImage } from "./attachments";
 import { getReactionTotals } from "./comment-reactions";
 import type { ReactionSummary } from "./reactions";
 
@@ -42,8 +43,17 @@ async function findComment(commentId: string) {
  */
 export async function insertComment(
   actor: Actor,
-  input: { projectId: string; parentId?: string; content: string },
+  input: {
+    projectId: string;
+    parentId?: string;
+    content: string;
+    /** Already checked by the action (lib/attachments.ts). */
+    attachment?: CommentImage | CommentGif;
+  },
 ) {
+  if (!input.content && !input.attachment) {
+    throw new ActionError("Comment can't be empty");
+  }
   let parentId: string | null = null;
   if (input.parentId) {
     const parent = await findComment(input.parentId);
@@ -65,33 +75,54 @@ export async function insertComment(
       parentId,
       content: input.content,
       userId: actor.id,
+      ...input.attachment,
     })
     .returning({ id: Comments.id, parentId: Comments.parentId });
   return comment;
 }
 
-/** Changes a comment's text. Only its author may, not even the owner. */
+/**
+ * Changes a comment's text and can remove its image or GIF. Only its author
+ * may, not even the owner. Returns the removed image's URL, to delete.
+ */
 export async function updateCommentText(
   actor: Actor,
-  input: { commentId: string; content: string },
+  input: { commentId: string; content: string; removeAttachment?: boolean },
 ) {
   const comment = await findComment(input.commentId);
   if (comment.userId !== actor.id) {
     throw new ActionError("You can only edit your own comments.");
   }
-  if (!input.content && !comment.imageUrl && !comment.gifUrl) {
+  const hasAttachment = !!(comment.imageUrl || comment.gifUrl);
+  const removing = !!input.removeAttachment && hasAttachment;
+  if (!input.content && (!hasAttachment || removing)) {
     throw new ActionError("Comment can't be empty");
   }
-  if (input.content === comment.content) return { id: input.commentId };
+  if (input.content === comment.content && !removing) {
+    return { id: input.commentId, removedImageUrl: null };
+  }
 
   const now = new Date();
   const [updated] = await db
     .update(Comments)
-    .set({ content: input.content, editedAt: now, updatedAt: now })
+    .set({
+      content: input.content,
+      editedAt: now,
+      updatedAt: now,
+      ...(removing && {
+        imageUrl: null,
+        imagePublicId: null,
+        gifUrl: null,
+        gifId: null,
+      }),
+    })
     .where(and(eq(Comments.id, input.commentId), eq(Comments.userId, actor.id)))
     .returning({ id: Comments.id });
   if (!updated) throw new ActionError(NOT_FOUND);
-  return updated;
+  return {
+    id: updated.id,
+    removedImageUrl: removing ? comment.imageUrl : null,
+  };
 }
 
 /**

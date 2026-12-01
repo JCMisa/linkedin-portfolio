@@ -65,9 +65,9 @@ export function CommentsSection({
           me={me}
           label="Add a comment"
           autoFocus={autoFocus}
-          onSubmit={async (content) => {
+          onSubmit={async (draft) => {
             try {
-              await create.mutateAsync({ content });
+              await create.mutateAsync(draft);
               return true;
             } catch {
               return false;

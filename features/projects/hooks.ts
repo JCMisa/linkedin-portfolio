@@ -444,6 +444,15 @@ async function run<T>(result: Promise<{ data?: T } | undefined>): Promise<T> {
   return settled.data;
 }
 
+/** What the composer sends: text and at most one attachment. */
+export type NewComment = {
+  content: string;
+  /** A top-level comment, to reply to it. */
+  parentId?: string;
+  image?: { url: string; publicId: string };
+  gif?: { id: string; url: string };
+};
+
 /**
  * Posts a comment, or a reply when `parentId` (a top-level comment) is set.
  * It shows at once: a comment at the top of the list, a reply at the end of
@@ -455,9 +464,9 @@ export function useCreateComment(projectId: string) {
   const key = projectKeys.comments(projectId);
 
   return useMutation({
-    mutationFn: (input: { content: string; parentId?: string }) =>
+    mutationFn: (input: NewComment) =>
       run(createComment({ projectId, ...input })),
-    onMutate: async ({ content, parentId }) => {
+    onMutate: async ({ content, parentId, image, gif }) => {
       if (!me) return;
       await qc.cancelQueries({ queryKey: key });
       const snapshot = qc.getQueriesData({ queryKey: key });
@@ -466,8 +475,8 @@ export function useCreateComment(projectId: string) {
         id: `${PENDING_COMMENT}${crypto.randomUUID()}`,
         parentId: parentId ?? null,
         content,
-        imageUrl: null,
-        gifUrl: null,
+        imageUrl: image?.url ?? null,
+        gifUrl: gif?.url ?? null,
         hidden: false,
         editedAt: null,
         createdAt: new Date(),
@@ -559,11 +568,15 @@ function useCommentChange<TInput>(
   });
 }
 
-/** The author edits their comment's text. */
+/** The author edits their comment's text, or removes its image or GIF. */
 export const useEditComment = (projectId: string) =>
   useCommentChange(
     projectId,
-    (input: { commentId: string; content: string }) => editComment(input),
+    (input: {
+      commentId: string;
+      content: string;
+      removeAttachment?: boolean;
+    }) => editComment(input),
     { countsChange: false },
   );
 
