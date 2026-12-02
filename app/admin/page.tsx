@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { assertOwner } from "@/features/admin/guard";
 import { getAdminOverview } from "@/features/admin/queries";
-import { METRICS, parseAdminRange } from "@/features/admin/constants";
+import {
+  adminHref,
+  METRICS,
+  parseAdminRange,
+  rangeParam,
+} from "@/features/admin/constants";
 import {
   FeedbackSummary,
   MessagesBreakdown,
@@ -46,7 +51,10 @@ export default async function AdminOverviewPage({
             How your portfolio is doing, last {range} days (Philippine time).
           </p>
         </div>
-        <RangeTabs range={range} />
+        <RangeTabs
+          range={range}
+          href={(r) => adminHref("/admin", { range: rangeParam(r) })}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">

@@ -31,11 +31,64 @@ export type MetricKey = (typeof METRICS)[number]["key"];
 /** Sections of /admin. */
 export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview", icon: "overview" },
+  { href: "/admin/posts", label: "Posts", icon: "posts" },
   { href: "/admin/feedback", label: "Feedback", icon: "feedback" },
   { href: "/admin/inbox", label: "Inbox", icon: "inbox" },
   { href: "/admin/users", label: "Users", icon: "users" },
 ] as const;
 export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
+
+/** A URL with only the params that differ from their defaults. */
+export function adminHref(
+  path: string,
+  params: Record<string, string | number | null | undefined>,
+) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== null && value !== undefined && value !== "") {
+      query.set(key, String(value));
+    }
+  }
+  const qs = query.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+/** Range as a query value: the default (30 days) is left out. */
+export const rangeParam = (range: AdminRange) =>
+  range === DEFAULT_ADMIN_RANGE ? null : range;
+
+/* Posts: how each project performs */
+
+/** Sort orders of /admin/posts: the window's total first. */
+export const POST_SORTS = [
+  { value: "engagement", label: "Total" },
+  { value: "reactions", label: "Reactions" },
+  { value: "comments", label: "Comments" },
+  { value: "replies", label: "Replies" },
+  { value: "shares", label: "Shares" },
+  { value: "allTime", label: "All time" },
+  { value: "recent", label: "Latest" },
+] as const;
+export type PostSort = (typeof POST_SORTS)[number]["value"];
+export const DEFAULT_POST_SORT: PostSort = "engagement";
+
+/** `?sort=` → a supported order (anything else falls back to the total). */
+export function parsePostSort(value: unknown): PostSort {
+  const v = Array.isArray(value) ? value[0] : value;
+  return POST_SORTS.some((s) => s.value === v)
+    ? (v as PostSort)
+    : DEFAULT_POST_SORT;
+}
+
+/** /admin/posts for a range and order (defaults are left out). */
+export const postsHref = (range: AdminRange, sort: PostSort) =>
+  adminHref("/admin/posts", {
+    range: rangeParam(range),
+    sort: sort === DEFAULT_POST_SORT ? null : sort,
+  });
+
+/** Where a post's row goes: its admin page (Phase 3), for now the public one. */
+export const postHref = (projectId: string) => `/projects/${projectId}`;
 
 /** /admin/feedback tabs, in review order. */
 export const FEEDBACK_TABS = [

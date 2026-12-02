@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_RANGES, inboxHref, type AdminRange } from "../constants";
 import type { ActivityItem, AdminOverview, PeriodCount } from "../queries";
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+export const fmt = (n: number) => n.toLocaleString("en-US");
 const plural = (n: number, word: string) =>
   `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 
@@ -74,15 +74,24 @@ export function Panel({
 /* Header                                                                    */
 /* ------------------------------------------------------------------------ */
 
-/** 7 / 30 / 90 days, as links (the page re-renders on the server). */
-export function RangeTabs({ range }: { range: AdminRange }) {
+/**
+ * 7 / 30 / 90 days, as links (the page re-renders on the server). `href`
+ * builds each link, so a page keeps its own other settings (like a sort).
+ */
+export function RangeTabs({
+  range,
+  href,
+}: {
+  range: AdminRange;
+  href: (range: AdminRange) => string;
+}) {
   return (
     <nav aria-label="Date range">
       <ul className="flex rounded-full border bg-card p-1">
         {ADMIN_RANGES.map((r) => (
           <li key={r}>
             <Link
-              href={r === 30 ? "/admin" : `/admin?range=${r}`}
+              href={href(r)}
               aria-current={r === range ? "page" : undefined}
               scroll={false}
               className={cn(
@@ -597,7 +606,7 @@ const KIND_ICON: Record<ActivityItem["kind"], LucideIcon> = {
 };
 
 const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
-function timeAgo(at: Date, now: Date) {
+export function timeAgo(at: Date, now: Date) {
   const minutes = Math.round((now.getTime() - at.getTime()) / 60_000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return relative.format(-minutes, "minute");

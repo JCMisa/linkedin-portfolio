@@ -1,6 +1,6 @@
 # Admin post analytics: implementation plan
 
-Status: **in progress**, Phase 1 done (plan written 2026-12-01). Tick each phase and add a
+Status: **in progress**, Phases 1–2 done (plan written 2026-12-01). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: the owner can see how each project post performs (reactions by type,
@@ -97,9 +97,38 @@ numbers match a manual `count(*)` for one range, and `verify` passes.
 
 ---
 
-## Phase 2: Posts list (`/admin/posts`) ☐
+## Phase 2: Posts list (`/admin/posts`) ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-02.
+
+- Query: `getPostsAnalytics(range, sort)` in `features/admin/posts-queries.ts`
+  (one SQL round trip: grouped subqueries per table, left-joined to
+  `projects`). Rows carry `PostStat` (`current`, `previous`, `total`) for
+  reactions, comments, replies and shares, plus `hidden`, `lastActivity`,
+  `windowTotal`, `windowPrevious` and `allTime`. Sorting happens in
+  `sortPosts` after the query: every project is returned (no paging; fine
+  for dozens of projects).
+- The window helpers moved to `features/admin/sql.ts` (shared with the
+  overview). `adminHref`, `rangeParam`, `postsHref`, `POST_SORTS` and
+  `parsePostSort` are in `constants.ts`; `RangeTabs` now takes an `href`
+  function.
+- Sorting is by plain links (`?sort=`), not nuqs: the page is rendered on the
+  server, like the range tabs. Table headers sort from `xl` up; below that
+  the rows are cards and sort pills do the same. (The sidebar leaves too
+  little room for a table below `xl`.)
+- **Phase 3:** switch `postHref` in `constants.ts` to the admin page; it still
+  points at the public project page.
+- Fixed on the way: the phone section pills (`AdminNav`) pushed the page
+  wider than the screen once Posts made five of them (the hidden "waiting"
+  label of the Inbox badge isn't clipped by a scroll container that isn't
+  `relative`).
+- Tests (`posts-queries.test.ts`): window split (current, previous, all
+  time, hidden, anonymous shares), projects with no activity, sums equal the
+  overview's totals, sort order.
+- Checked with a temporary sample-data page in the real admin grid at 390,
+  768 and 1280, light and dark. Your real `/admin/posts` needs a look.
 
 - Add an `ADMIN_SECTIONS` entry and an `AdminNav` icon. Add
   `app/admin/posts/page.tsx` and a `loading.tsx` (follow the `add-page`

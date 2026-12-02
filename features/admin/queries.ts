@@ -1,6 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, sql, type SQL } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import {
@@ -25,47 +24,13 @@ import { activityVerb } from "@/features/projects/lib/post";
 import { afterCursor, cursorTime, toPage } from "@/lib/keyset";
 import { assertOwner } from "./guard";
 import { ADMIN_TIME_ZONE, type AdminRange, type MetricKey } from "./constants";
+import { countWhere, dailyCounts, inCurrent, periodCounts } from "./sql";
 
 /*
  * Owner-only reads for /admin. Never cached: the owner expects live numbers,
  * and each call re-checks the session (assertOwner) before touching the DB.
- *
- * Days are bucketed in the owner's time zone. Timestamps are stored as UTC
- * wall time (`timestamp` without zone), hence `at time zone 'UTC'` first.
- * The zone is inlined (not a bind parameter) so GROUP BY sees one expression.
+ * Day buckets and window counts come from ./sql.
  */
-const TZ = sql.raw(`'${ADMIN_TIME_ZONE}'`);
-const localDate = (col: PgColumn) =>
-  sql`((${col} at time zone 'UTC') at time zone ${TZ})::date`;
-const today = sql`(now() at time zone ${TZ})::date`;
-
-/** Rows from the last `days` local days, today included. */
-const inCurrent = (col: PgColumn, days: number) =>
-  sql`${localDate(col)} > ${today} - ${days}::int`;
-/** The `days` local days before the current window. */
-const inPrevious = (col: PgColumn, days: number) =>
-  sql`${localDate(col)} <= ${today} - ${days}::int and ${localDate(col)} > ${today} - ${days * 2}::int`;
-
-const countWhere = (condition: SQL) =>
-  sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
-
-/** All-time, current-window and previous-window counts for one table. */
-function periodCounts(col: PgColumn, days: number) {
-  return {
-    total: count(),
-    current: countWhere(inCurrent(col, days)),
-    previous: countWhere(inPrevious(col, days)),
-  };
-}
-
-/** Per-day counts in the current window, as YYYY-MM-DD → count. */
-function dailyCounts(col: PgColumn) {
-  return {
-    day: sql<string>`to_char(${localDate(col)}, 'YYYY-MM-DD')`,
-    n: count(),
-  };
-}
-
 export type PeriodCount = { total: number; current: number; previous: number };
 
 export type AdminOverview = {

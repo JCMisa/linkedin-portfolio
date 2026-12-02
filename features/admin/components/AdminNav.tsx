@@ -6,6 +6,7 @@ import {
   InboxIcon,
   LayoutDashboardIcon,
   MessageSquareQuoteIcon,
+  NewspaperIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { ADMIN_SECTIONS, type AdminSectionIcon } from "../constants";
 
 const ICONS: Record<AdminSectionIcon, LucideIcon> = {
   overview: LayoutDashboardIcon,
+  posts: NewspaperIcon,
   feedback: MessageSquareQuoteIcon,
   inbox: InboxIcon,
   users: UsersIcon,
@@ -39,7 +41,7 @@ export function AdminNav({
       className={cn(
         sidebar
           ? "flex flex-col gap-1"
-          : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4",
+          : "no-scrollbar relative -mx-4 flex gap-2 overflow-x-auto px-4",
       )}
     >
       {ADMIN_SECTIONS.map(({ href, label, icon }) => {
