@@ -8,6 +8,7 @@ export const adminKeys = {
   all: ["admin"] as const,
   members: (q: string, filter: string) => ["admin", "members", q, filter],
   comments: (q: string) => ["admin", "comments", q],
+  hiddenComments: ["admin", "hidden-comments"] as const,
   inbox: (status: string, type: string) => ["admin", "inbox", status, type],
   feedback: (status: string) => ["admin", "feedback", status],
 };

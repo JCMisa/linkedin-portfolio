@@ -9,6 +9,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
+import { afterCursor, cursorTime, toPage } from "@/lib/keyset";
 import { unionAll, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { connection } from "next/server";
 import { db } from "@/db";
@@ -222,6 +223,82 @@ export function sortPosts(posts: PostAnalyticsRow[], sort: PostSort) {
       b.createdAt.getTime() - a.createdAt.getTime(),
   );
 }
+
+/* ------------------------------------------------------------------------ */
+/* Hidden comments                                                           */
+/* ------------------------------------------------------------------------ */
+
+const HIDDEN_PAGE_SIZE = 30;
+
+/** How many comments and replies you've hidden, across every post. */
+export async function getHiddenCommentCount() {
+  await assertOwner();
+  const [row] = await db
+    .select({ n: count() })
+    .from(Comments)
+    .where(isNotNull(Comments.hiddenAt));
+  return row?.n ?? 0;
+}
+
+/**
+ * One batch of hidden comments and replies, the most recently hidden first.
+ * The first batch (no cursor) also returns how many there are in all. The
+ * owner sees the text; everyone else is shown only that it was hidden.
+ */
+export async function getHiddenComments({
+  cursor,
+  limit = HIDDEN_PAGE_SIZE,
+}: {
+  cursor?: string;
+  limit?: number;
+}) {
+  await assertOwner();
+  await connection();
+
+  const [rows, total] = await Promise.all([
+    db
+      .select({
+        id: Comments.id,
+        content: Comments.content,
+        hasImage: sql<boolean>`${Comments.imageUrl} is not null`,
+        hasGif: sql<boolean>`${Comments.gifUrl} is not null`,
+        isReply: sql<boolean>`${Comments.parentId} is not null`,
+        hiddenAt: Comments.hiddenAt,
+        hiddenKey: cursorTime(Comments.hiddenAt),
+        createdAt: Comments.createdAt,
+        name: Users.name,
+        image: Users.image,
+        projectId: Projects.id,
+        projectTitle: Projects.title,
+      })
+      .from(Comments)
+      .innerJoin(Users, eq(Users.id, Comments.userId))
+      .innerJoin(Projects, eq(Projects.id, Comments.projectId))
+      .where(
+        and(
+          isNotNull(Comments.hiddenAt),
+          afterCursor(cursor, Comments.hiddenAt, Comments.id),
+        ),
+      )
+      .orderBy(desc(Comments.hiddenAt), desc(Comments.id))
+      .limit(limit + 1),
+    cursor ? null : getHiddenCommentCount(),
+  ]);
+
+  const page = toPage(rows, limit, (row) => `${row.hiddenKey}|${row.id}`);
+  return {
+    items: page.items.map(({ hiddenKey: _key, hiddenAt, ...row }) => ({
+      ...row,
+      // Filtered to hidden rows above, so never null
+      hiddenAt: hiddenAt!,
+    })),
+    nextCursor: page.nextCursor,
+    total,
+  };
+}
+export type HiddenComment = Awaited<
+  ReturnType<typeof getHiddenComments>
+>["items"][number];
 
 /* ------------------------------------------------------------------------ */
 /* One post (/admin/posts/[id])                                              */

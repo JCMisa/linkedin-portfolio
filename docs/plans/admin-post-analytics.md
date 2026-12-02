@@ -1,6 +1,6 @@
 # Admin post analytics: implementation plan
 
-Status: **in progress**, Phases 1–3 done (plan written 2026-12-01). Tick each phase and add a
+Status: **in progress**, Phases 1–4 done (plan written 2026-12-01). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: the owner can see how each project post performs (reactions by type,
@@ -207,9 +207,29 @@ keyboard, and it's checked at 390 and 1280 in light and dark.
 
 ---
 
-## Phase 4: Hidden comments moderation ☐
+## Phase 4: Hidden comments moderation ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-02.
+
+- It's a second tab on `/admin/posts` (`?view=hidden`, `PostsViewTabs`)
+  rather than a card, with the count on the tab. `getHiddenComments` (in
+  `posts-queries.ts`) pages by hidden time, newest hidden first, with the
+  total on the first batch; later batches come from
+  `/api/admin/hidden-comments` through `useMorePages`.
+- Each row: author, project, "replied on" or "commented on", when it was
+  hidden, the text (4 lines) or "Has an image / a GIF", **Unhide**
+  (`setCommentHidden`, then refreshes the admin page and the project
+  caches) and Delete (the existing `CommentDeleteButton`).
+- The Posts item in the admin nav now carries the hidden count
+  (`getAdminBadges`). Its screen-reader text still says "waiting".
+- `/admin/users` comments get a "Hidden" tag (`AdminComment.hidden`).
+- Tests (`hidden-comments.test.ts`): only hidden rows, order, paging at batch
+  size 1 with tied times, count and badge follow unhide, the users-list flag.
+- Checked with a temporary sample-data page at 390, 768 and 1280, light and
+  dark, including the empty state. Clicking Unhide and Delete on real data
+  needs your manual check (signed in as the owner).
 
 - On `/admin/posts`, add a **"Hidden comments"** card or tab listing every
   hidden comment, newest first, paged with `useMorePages`.

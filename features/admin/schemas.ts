@@ -37,6 +37,10 @@ export const adminCommentsQuerySchema = z.object({
   cursor: cursor(UUID),
 });
 
+export const adminHiddenCommentsQuerySchema = z.object({
+  cursor: cursor(UUID),
+});
+
 export const adminInboxQuerySchema = z.object({
   status: z
     .enum(

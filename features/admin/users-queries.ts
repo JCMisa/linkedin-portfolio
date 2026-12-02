@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, ilike, lte, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, lte, or, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import {
@@ -152,6 +152,7 @@ export async function getRecentComments({
       .select({
         id: Comments.id,
         content: Comments.content,
+        hidden: sql<boolean>`${Comments.hiddenAt} is not null`,
         createdAt: Comments.createdAt,
         createdKey: cursorTime(Comments.createdAt),
         name: Users.name,

@@ -8,8 +8,10 @@ import type { InboxParams, UsersParams } from "../constants";
 import { adminKeys } from "../hooks";
 import type { InboxItem } from "../inbox-queries";
 import type { ReviewFeedbackRow } from "../queries";
+import type { HiddenComment } from "../posts-queries";
 import type { AdminComment, Member } from "../users-queries";
 import { FeedbackReviewList } from "./FeedbackReview";
+import { HiddenCommentsList as HiddenCommentsView } from "./HiddenComments";
 import { InboxItems } from "./Inbox";
 import { CommentsList, MembersTable } from "./Members";
 
@@ -95,6 +97,39 @@ export function AdminCommentsList({
       comments={items}
       total={total}
       filtered={q !== ""}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="comments"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function HiddenCommentsList({
+  firstPage,
+  total,
+}: {
+  firstPage: Page<HiddenComment>;
+  total: number;
+}) {
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.hiddenComments,
+    firstPage,
+    itemKey: (comment) => comment.id,
+    fetchPage: (cursor) =>
+      fetchBatch<HiddenComment>("hidden-comments", { cursor }, [
+        "hiddenAt",
+        "createdAt",
+      ]),
+  });
+  return (
+    <HiddenCommentsView
+      comments={items}
+      total={total}
       end={
         <ListEnd
           query={list}

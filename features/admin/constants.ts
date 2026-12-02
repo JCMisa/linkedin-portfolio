@@ -87,6 +87,20 @@ export const postsHref = (range: AdminRange, sort: PostSort) =>
     sort: sort === DEFAULT_POST_SORT ? null : sort,
   });
 
+/** The two views of /admin/posts (`?view=`). */
+export const POSTS_VIEWS = [
+  { value: "posts", label: "Posts" },
+  { value: "hidden", label: "Hidden comments" },
+] as const;
+export type PostsView = (typeof POSTS_VIEWS)[number]["value"];
+
+export const parsePostsView = (value: unknown): PostsView =>
+  (Array.isArray(value) ? value[0] : value) === "hidden" ? "hidden" : "posts";
+
+/** /admin/posts for a view (the posts view is the default). */
+export const postsViewHref = (view: PostsView) =>
+  adminHref("/admin/posts", { view: view === "posts" ? null : view });
+
 /** A post's analytics page for a range (the default range is left out). */
 export const postHref = (projectId: string, range?: AdminRange) =>
   adminHref(`/admin/posts/${projectId}`, {

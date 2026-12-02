@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import Form from "next/form";
 import Link from "next/link";
-import { MessageCircleIcon, SearchIcon, UsersIcon } from "lucide-react";
+import {
+  EyeOffIcon,
+  MessageCircleIcon,
+  SearchIcon,
+  UsersIcon,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
@@ -342,6 +347,12 @@ export function CommentsList({
                     <span className="font-semibold wrap-break-word">
                       {c.name}
                     </span>{" "}
+                    {c.hidden && (
+                      <span className="mr-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground">
+                        <EyeOffIcon className="size-3" aria-hidden />
+                        Hidden
+                      </span>
+                    )}
                     <span className="text-muted-foreground">on </span>
                     <Link
                       href={`/projects/${c.projectId}`}

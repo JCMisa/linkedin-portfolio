@@ -12,10 +12,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   POST_SORTS,
+  POSTS_VIEWS,
   postHref,
   postsHref,
+  postsViewHref,
   type AdminRange,
   type PostSort,
+  type PostsView,
 } from "../constants";
 import type { PostAnalyticsRow, PostStat } from "../posts-queries";
 import { fmt, timeAgo } from "./OverviewCards";
@@ -336,6 +339,47 @@ export function PostsTable({
         </table>
       </div>
     </>
+  );
+}
+
+/** Posts | Hidden comments, with how many are hidden. */
+export function PostsViewTabs({
+  active,
+  hiddenCount,
+}: {
+  active: PostsView;
+  hiddenCount: number;
+}) {
+  return (
+    <nav aria-label="Posts view" className="border-b">
+      <ul className="-mb-px flex gap-1">
+        {POSTS_VIEWS.map(({ value, label }) => {
+          const current = value === active;
+          return (
+            <li key={value}>
+              <Link
+                href={postsViewHref(value)}
+                aria-current={current ? "page" : undefined}
+                scroll={false}
+                className={cn(
+                  "flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
+                  current
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+                {value === "hidden" && hiddenCount > 0 && (
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground tabular-nums">
+                    {fmt(hiddenCount)}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

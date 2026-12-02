@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import {
@@ -533,7 +533,7 @@ const ACTIVITY_REACTIONS = 3;
 /** Counts shown as badges in the admin sidebar. */
 export async function getAdminBadges() {
   await assertOwner();
-  const [[feedback], [messages], [calls]] = await db.batch([
+  const [[feedback], [messages], [calls], [hidden]] = await db.batch([
     db
       .select({ n: count() })
       .from(Feedback)
@@ -543,8 +543,13 @@ export async function getAdminBadges() {
       .select({ n: count() })
       .from(ContactInquiries)
       .where(sql`coalesce(${ContactInquiries.isReviewed}, false) = false`),
+    db
+      .select({ n: count() })
+      .from(Comments)
+      .where(isNotNull(Comments.hiddenAt)),
   ]);
   return {
+    "/admin/posts": hidden?.n ?? 0,
     "/admin/feedback": feedback?.n ?? 0,
     "/admin/inbox": (messages?.n ?? 0) + (calls?.n ?? 0),
   } as Record<string, number>;
