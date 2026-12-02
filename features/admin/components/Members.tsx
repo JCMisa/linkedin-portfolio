@@ -155,7 +155,7 @@ export function MemberFilters({
 function activityText(m: Member) {
   const parts = [
     [m.comments, "comment"],
-    [m.likes, "like"],
+    [m.reactions, "reaction"],
     [m.messages, "message"],
     [m.calls, "voice call"],
   ] as const;

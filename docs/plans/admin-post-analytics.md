@@ -1,6 +1,6 @@
 # Admin post analytics: implementation plan
 
-Status: **not started** (plan written 2026-12-01). Tick each phase and add a
+Status: **in progress**, Phase 1 done (plan written 2026-12-01). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: the owner can see how each project post performs (reactions by type,
@@ -53,14 +53,34 @@ parentId, created_at)`, `project_shares (projectId, created_at)`.
    Replies and Shares (one at a time, as today).
 7. **No new tables.** Everything comes from existing rows. Post impressions
    are a separate backlog task.
-8. **Use the `dataviz` skill** before writing chart code. Colours stay
-   semantic tokens.
+8. **Overview tiles stay at six:** resume views and downloads share one
+   tile (decided 2026-12-02), so Shares fits without an uneven row.
+9. **Recent activity** shows at most 3 reactions, plus signed-in shares
+   (anonymous ones have nobody to name).
+10. **Use the `dataviz` skill** before writing chart code. Colours stay
+    semantic tokens.
 
 ---
 
-## Phase 1: Overview fixes ☐
+## Phase 1: Overview fixes ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-02.
+
+- The metric key is now `reactions` everywhere, including the members list
+  on `/admin/users` ("3 reactions").
+- `METRICS` has 7 entries (all are chart series); the page shows 6 tiles,
+  the last being "Resume views · N downloads" (`StatTile`'s `also` prop).
+- `activityVerb(event, target?)` in `features/projects/lib/post.ts` now
+  takes a project title, used by Recent activity ("finds ResuMe insightful",
+  "replied to a comment on ResuMe").
+- `TopProjects` still links to the public project page until Phase 3.
+- `features/admin/queries.test.ts` checks the overview's totals, daily
+  series, ranking and activity against the database (the test gives the
+  transaction a stand-in `db.batch`, which only the HTTP client has).
+- Checked with a temporary sample-data page at 390, 768, 1280 and 1600,
+  light and dark. The real `/admin` with your data needs your look.
 
 - Rename the "Likes" metric to **"Reactions"**: the label and unit in
   `METRICS`. Keep the key or rename it everywhere; don't leave both.

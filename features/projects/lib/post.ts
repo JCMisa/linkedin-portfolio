@@ -1,34 +1,38 @@
 import type { ReactionType } from "../constants";
 
-/** The newest thing a visitor did on a post (the line above its author). */
-export type PostActivity = {
-  name: string;
-  image: string | null;
-} & (
+/** Something a visitor did on a post. */
+export type PostEvent =
   | { kind: "reaction"; reaction: ReactionType }
-  | { kind: "comment" | "reply" | "share"; reaction: null }
-);
+  | { kind: "comment" | "reply" | "share"; reaction: null };
 
-const REACTION_VERBS: Record<ReactionType, string> = {
-  like: "likes this",
-  celebrate: "celebrates this",
-  support: "supports this",
-  love: "loves this",
-  insightful: "finds this insightful",
-  funny: "finds this funny",
+/** The newest thing a visitor did on a post (the line above its author). */
+export type PostActivity = { name: string; image: string | null } & PostEvent;
+
+type Verb = (target: string | undefined) => string;
+
+const REACTION_VERBS: Record<ReactionType, Verb> = {
+  like: (t = "this") => `likes ${t}`,
+  celebrate: (t = "this") => `celebrates ${t}`,
+  support: (t = "this") => `supports ${t}`,
+  love: (t = "this") => `loves ${t}`,
+  insightful: (t = "this") => `finds ${t} insightful`,
+  funny: (t = "this") => `finds ${t} funny`,
 };
 
-const ACTION_VERBS = {
-  comment: "commented on this",
-  reply: "replied to a comment",
-  share: "shared this",
+const ACTION_VERBS: Record<"comment" | "reply" | "share", Verb> = {
+  comment: (t = "this") => `commented on ${t}`,
+  reply: (t) => (t ? `replied to a comment on ${t}` : "replied to a comment"),
+  share: (t = "this") => `shared ${t}`,
 };
 
-/** What follows the person's name: "likes this", "shared this"… */
-export const activityVerb = (activity: PostActivity) =>
-  activity.kind === "reaction"
-    ? REACTION_VERBS[activity.reaction]
-    : ACTION_VERBS[activity.kind];
+/**
+ * What follows the person's name: "likes this", "shared this"… With a
+ * `target` (a project title), it names the post instead of "this".
+ */
+export const activityVerb = (event: PostEvent, target?: string) =>
+  event.kind === "reaction"
+    ? REACTION_VERBS[event.reaction](target)
+    : ACTION_VERBS[event.kind](target);
 
 /** A tech name as a hashtag: "Tailwind CSS" → "#TailwindCSS". */
 export const hashtag = (tech: string) => `#${tech.replace(/[\s.-]+/g, "")}`;

@@ -39,11 +39,11 @@ export async function getMembers({
   await assertOwner();
   await connection();
 
-  const likes = db
-    .select({ userId: Likes.userId, n: count().as("likes_n") })
+  const reactions = db
+    .select({ userId: Likes.userId, n: count().as("reactions_n") })
     .from(Likes)
     .groupBy(Likes.userId)
-    .as("likes_by_user");
+    .as("reactions_by_user");
   const comments = db
     .select({ userId: Comments.userId, n: count().as("comments_n") })
     .from(Comments)
@@ -76,13 +76,13 @@ export async function getMembers({
         joinedAt: Users.createdAt,
         joinedKey: cursorTime(Users.createdAt),
         callsLeft: Users.remainingContactReq,
-        likes: likes.n,
+        reactions: reactions.n,
         comments: comments.n,
         messages: messages.n,
         calls: calls.n,
       })
       .from(Users)
-      .leftJoin(likes, eq(likes.userId, Users.id))
+      .leftJoin(reactions, eq(reactions.userId, Users.id))
       .leftJoin(comments, eq(comments.userId, Users.id))
       .leftJoin(messages, eq(messages.userId, Users.id))
       .leftJoin(calls, eq(calls.userId, Users.id))
@@ -118,7 +118,7 @@ export async function getMembers({
       ...row,
       // Clerk ids stay on the server; the page only needs to know who is you
       isOwner: clerkId === env.OWNER_CLERK_USER_ID,
-      likes: Number(row.likes ?? 0),
+      reactions: Number(row.reactions ?? 0),
       comments: Number(row.comments ?? 0),
       messages: Number(row.messages ?? 0),
       calls: Number(row.calls ?? 0),

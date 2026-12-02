@@ -19,8 +19,9 @@ export function parseAdminRange(value: unknown): AdminRange {
 
 export const METRICS = [
   { key: "members", label: "New members", unit: "members" },
-  { key: "likes", label: "Likes", unit: "likes" },
+  { key: "reactions", label: "Reactions", unit: "reactions" },
   { key: "comments", label: "Comments", unit: "comments" },
+  { key: "shares", label: "Shares", unit: "shares" },
   { key: "messages", label: "Messages", unit: "messages" },
   { key: "views", label: "Resume views", unit: "views" },
   { key: "downloads", label: "Resume downloads", unit: "downloads" },

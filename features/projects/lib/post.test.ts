@@ -15,6 +15,18 @@ describe("activityVerb", () => {
       "shared this",
     );
   });
+
+  it("can name the post instead of 'this'", () => {
+    expect(
+      activityVerb({ kind: "reaction", reaction: "funny" }, "ResuMe"),
+    ).toBe("finds ResuMe funny");
+    expect(activityVerb({ kind: "reply", reaction: null }, "ResuMe")).toBe(
+      "replied to a comment on ResuMe",
+    );
+    expect(activityVerb({ kind: "comment", reaction: null }, "ResuMe")).toBe(
+      "commented on ResuMe",
+    );
+  });
 });
 
 describe("hashtag", () => {

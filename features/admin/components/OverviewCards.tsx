@@ -9,14 +9,15 @@ import {
   CheckCircle2Icon,
   CircleDotIcon,
   FileTextIcon,
-  HeartIcon,
   InboxIcon,
   LoaderIcon,
   MailIcon,
   MessageCircleIcon,
   MessageSquareQuoteIcon,
   MinusIcon,
+  SendIcon,
   StarIcon,
+  ThumbsUpIcon,
   UserPlusIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -29,6 +30,8 @@ import { ADMIN_RANGES, inboxHref, type AdminRange } from "../constants";
 import type { ActivityItem, AdminOverview, PeriodCount } from "../queries";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
+const plural = (n: number, word: string) =>
+  `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 
 /** Shared card surface + heading. */
 export function Panel({
@@ -133,11 +136,14 @@ export function StatTile({
   label,
   count,
   range,
+  also,
 }: {
   icon: LucideIcon;
   label: string;
   count: PeriodCount;
   range: AdminRange;
+  /** A related number shown beside the main one ("4 downloads"). */
+  also?: { count: PeriodCount; unit: string };
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-4">
@@ -147,8 +153,13 @@ export function StatTile({
           <Icon className="size-4" aria-hidden />
         </span>
       </div>
-      <p className="text-2xl font-semibold tabular-nums">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold tabular-nums">
         {fmt(count.current)}
+        {also && (
+          <span className="text-sm font-normal text-muted-foreground">
+            · {fmt(also.count.current)} {also.unit}
+          </span>
+        )}
       </p>
       <div className="space-y-0.5">
         <Delta count={count} range={range} />
@@ -162,8 +173,9 @@ export function StatTile({
 
 export const STAT_ICONS = {
   members: UserPlusIcon,
-  likes: HeartIcon,
+  reactions: ThumbsUpIcon,
   comments: MessageCircleIcon,
+  shares: SendIcon,
   messages: MailIcon,
   views: EyeIcon,
   downloads: DownloadIcon,
@@ -536,12 +548,12 @@ export function TopProjects({ data }: { data: AdminOverview }) {
     <Panel
       id="projects-heading"
       title="Most engaged projects"
-      description={`Likes plus comments, last ${data.range} days.`}
+      description={`Reactions, comments and shares, last ${data.range} days.`}
     >
       {data.topProjects.length === 0 ? (
         <EmptyState
           size="compact"
-          icon={HeartIcon}
+          icon={ThumbsUpIcon}
           title="No engagement in this period"
           description="Try a longer date range."
         />
@@ -557,8 +569,12 @@ export function TopProjects({ data }: { data: AdminOverview }) {
                 {p.title}
               </Link>
             ),
-            value: p.likes + p.comments,
-            hint: `${fmt(p.likes)} likes · ${fmt(p.comments)} comments`,
+            value: p.reactions + p.comments + p.shares,
+            hint: [
+              plural(p.reactions, "reaction"),
+              plural(p.comments, "comment"),
+              plural(p.shares, "share"),
+            ].join(" · "),
           }))}
         />
       )}
@@ -572,7 +588,9 @@ export function TopProjects({ data }: { data: AdminOverview }) {
 
 const KIND_ICON: Record<ActivityItem["kind"], LucideIcon> = {
   member: UserPlusIcon,
+  reaction: ThumbsUpIcon,
   comment: MessageCircleIcon,
+  share: SendIcon,
   message: MailIcon,
   feedback: StarIcon,
   voice: BotIcon,
@@ -597,7 +615,7 @@ export function RecentActivity({ data }: { data: AdminOverview }) {
         <EmptyState
           size="compact"
           title="Nothing yet"
-          description="Sign-ups, comments and messages will appear here."
+          description="Sign-ups, reactions, comments and messages will appear here."
         />
       ) : (
         <ul className="space-y-4">

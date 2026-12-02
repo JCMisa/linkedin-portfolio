@@ -20,6 +20,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Every metric gets a tile, except resume views and downloads (one tile). */
+const TILE_METRICS = METRICS.filter(
+  (m) => m.key !== "views" && m.key !== "downloads",
+);
+
 export default async function AdminOverviewPage({
   searchParams,
 }: PageProps<"/admin">) {
@@ -45,7 +50,7 @@ export default async function AdminOverviewPage({
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-        {METRICS.map((m) => (
+        {TILE_METRICS.map((m) => (
           <StatTile
             key={m.key}
             icon={STAT_ICONS[m.key]}
@@ -54,6 +59,14 @@ export default async function AdminOverviewPage({
             range={range}
           />
         ))}
+        {/* Six tiles fill every row; resume details are in their own card */}
+        <StatTile
+          icon={STAT_ICONS.views}
+          label="Resume views"
+          count={data.totals.views}
+          also={{ count: data.totals.downloads, unit: "downloads" }}
+          range={range}
+        />
       </div>
 
       <div className="grid gap-4 *:min-w-0 xl:grid-cols-3">

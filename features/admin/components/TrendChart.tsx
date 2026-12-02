@@ -44,7 +44,7 @@ export function TrendChart({
   daily: Record<MetricKey, number[]>;
   totals: Record<MetricKey, number>;
 }) {
-  const [metric, setMetric] = useState<MetricKey>("likes");
+  const [metric, setMetric] = useState<MetricKey>("reactions");
   const [active, setActive] = useState<number | null>(null);
   const [width, setWidth] = useState(640);
   const boxRef = useRef<HTMLDivElement>(null);
