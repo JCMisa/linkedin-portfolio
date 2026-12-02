@@ -19,6 +19,11 @@ phase-by-phase plan and notes are in git history as
   page reuses them (`ProjectEngagementBar`).
 - Component rules: `.claude/rules/ui-design.md`, "Posts, reactions and
   comments".
+- **Admin post analytics** (finished 2026-12-02): `/admin/posts` (sortable
+  list, `?view=hidden` for hidden comments) and `/admin/posts/[id]`. Reads are
+  in `features/admin/posts-queries.ts`; the window and day helpers are in
+  `features/admin/sql.ts`; `TrendChart` takes any series. The overview shows
+  reactions, comments and shares.
 
 ## Open items from the redesign
 
@@ -34,19 +39,29 @@ phase-by-phase plan and notes are in git history as
 - The activity line can show the owner's **other** accounts (only
   `OWNER_CLERK_USER_ID` is excluded). That's expected.
 
+## Open items from the admin analytics
+
+- **Owner:** look at `/admin`, `/admin/posts`, a post's page and the hidden
+  comments tab with your real data (it all needs your sign-in), and try
+  Unhide, Delete and "Edit post".
+- **Counts include everyone,** the owner's own accounts too, and "reactions
+  over time" counts new reactors only (changing a reaction isn't new).
+- `/admin/posts` returns every project, unpaged, which is fine for dozens of
+  projects; page it if there are hundreds.
+- The Posts nav badge is the number of hidden comments, but its screen-reader
+  text reads "waiting", like the other badges.
+- Posts that were deleted don't appear (their activity goes with them).
+
 ## Suggested next tasks
 
-1. **Admin post analytics:** per-project reactions by type, comments,
-   replies and shares over time, the most active commenters, and a
-   "hidden comments" moderation list in `/admin`. Plan:
-   [admin-post-analytics.md](admin-post-analytics.md).
-2. **Project page redesign** using the same stats.
-3. **Notifications for the owner:** an email (Resend, batched daily) when
+1. **Project page redesign** using the same stats.
+2. **Notifications for the owner:** an email (Resend, batched daily) when
    someone comments, replies or reacts, plus an in-app bell for visitors
    when the owner replies to them.
-4. **"Most relevant" comment sorting**, ranked by reactions, replies and
+3. **"Most relevant" comment sorting**, ranked by reactions, replies and
    recency.
-5. **User headline:** let members set a one-line headline, shown under
+4. **User headline:** let members set a one-line headline, shown under
    their name in comments.
-6. **@mentions with autocomplete** among people in the thread.
-7. **Post impressions:** count unique views per post for the analytics.
+5. **@mentions with autocomplete** among people in the thread.
+6. **Post impressions:** count unique views per post for the analytics
+   (a new column on `/admin/posts` and the post page).

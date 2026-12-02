@@ -39,6 +39,10 @@ assistant.
   day across all visitors)
 - **Owner dashboard** (`/admin`): overview charts, feedback moderation, one
   inbox for messages and voice calls, members and comment clean-up
+- **Post analytics** (`/admin/posts`): every project's reactions, comments,
+  replies and shares for the last 7, 30 or 90 days against the period before,
+  a page per post (daily chart, reactions by type, shares by channel, most
+  active people) and a list of hidden comments to unhide or delete
 - **Privacy:** a plain-language `/privacy` page; visitors can delete their
   own messages, calls, comments and feedback, and deleting an account removes
   all of them
