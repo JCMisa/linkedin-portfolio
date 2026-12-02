@@ -1,12 +1,37 @@
 import "server-only";
-import { count, desc, eq, sql, type SQL } from "drizzle-orm";
-import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { unionAll, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { connection } from "next/server";
 import { db } from "@/db";
-import { Comments, Likes, Projects, ProjectShares } from "@/db/schema";
+import {
+  Comments,
+  Likes,
+  Projects,
+  ProjectShares,
+  Users,
+  type ProjectsType,
+} from "@/db/schema";
+import type { ReactionType, ShareChannel } from "@/features/projects/constants";
 import type { AdminRange, PostSort } from "./constants";
 import { assertOwner } from "./guard";
-import { countWhere, inCurrent, inPrevious } from "./sql";
+import {
+  countWhere,
+  dailyCounts,
+  inCurrent,
+  inPrevious,
+  lastLocalDays,
+  periodCounts,
+  toSeries,
+} from "./sql";
 
 /** One number for a post: this window, the window before, and all time. */
 export type PostStat = { current: number; previous: number; total: number };
@@ -196,4 +221,251 @@ export function sortPosts(posts: PostAnalyticsRow[], sort: PostSort) {
       SORT_KEY.recent(b) - SORT_KEY.recent(a) ||
       b.createdAt.getTime() - a.createdAt.getTime(),
   );
+}
+
+/* ------------------------------------------------------------------------ */
+/* One post (/admin/posts/[id])                                              */
+/* ------------------------------------------------------------------------ */
+
+export type PostMetric = "reactions" | "comments" | "replies" | "shares";
+
+/** Someone who engaged with the post in the window, and how. */
+export type PostEngager = {
+  id: number;
+  name: string;
+  image: string | null;
+  /** Their reaction, when they reacted in the window. */
+  reaction: ReactionType | null;
+  comments: number;
+  replies: number;
+  shares: number;
+  /** Everything they did in the window (a reaction counts once). */
+  total: number;
+};
+
+export type PostAnalytics = {
+  generatedAt: Date;
+  project: ProjectsType;
+  /** Local dates (YYYY-MM-DD) of the window, oldest first. */
+  days: string[];
+  totals: Record<PostMetric, PostStat>;
+  daily: Record<PostMetric, number[]>;
+  /** Every reaction type used on the post, most used in the window first. */
+  reactionTypes: { type: ReactionType; current: number; total: number }[];
+  /** Every channel shared to, most used in the window first. */
+  channels: {
+    channel: ShareChannel;
+    current: number;
+    total: number;
+    /** Of the window's shares, how many by signed-in visitors. */
+    signedIn: number;
+  }[];
+  /** The 10 people who did the most in the window. */
+  engagers: PostEngager[];
+};
+
+const TOP_ENGAGERS = 10;
+
+/**
+ * Everything the post page shows, in a single round trip to Neon. Null when
+ * the project doesn't exist.
+ */
+export async function getPostAnalytics(
+  projectId: string,
+  range: AdminRange,
+): Promise<PostAnalytics | null> {
+  await assertOwner();
+  await connection(); // "today" is request time, never prerendered
+
+  const days = range;
+  const ofReactions = eq(Likes.projectId, projectId);
+  const ofComments = and(
+    eq(Comments.projectId, projectId),
+    isNull(Comments.parentId),
+  );
+  const ofReplies = and(
+    eq(Comments.projectId, projectId),
+    isNotNull(Comments.parentId),
+  );
+  const ofShares = eq(ProjectShares.projectId, projectId);
+
+  // Who did what in the window: one row per reaction, comment, reply and
+  // signed-in share (anonymous shares have nobody to name)
+  const events = unionAll(
+    db
+      .select({
+        userId: sql<number>`${Likes.userId}`.as("user_id"),
+        kind: sql<string>`'reaction'`.as("kind"),
+        reaction: sql<string | null>`${Likes.type}`.as("reaction"),
+        at: sql<Date>`${Likes.createdAt}`.as("at"),
+      })
+      .from(Likes)
+      .where(and(ofReactions, inCurrent(Likes.createdAt, days))),
+    db
+      .select({
+        userId: sql<number>`${Comments.userId}`.as("user_id"),
+        kind: sql<string>`case when ${Comments.parentId} is null then 'comment' else 'reply' end`.as(
+          "kind",
+        ),
+        reaction: sql<string | null>`null`.as("reaction"),
+        at: sql<Date>`${Comments.createdAt}`.as("at"),
+      })
+      .from(Comments)
+      .where(
+        and(
+          eq(Comments.projectId, projectId),
+          inCurrent(Comments.createdAt, days),
+        ),
+      ),
+    db
+      .select({
+        userId: sql<number>`${ProjectShares.userId}`.as("user_id"),
+        kind: sql<string>`'share'`.as("kind"),
+        reaction: sql<string | null>`null`.as("reaction"),
+        at: sql<Date>`${ProjectShares.createdAt}`.as("at"),
+      })
+      .from(ProjectShares)
+      .where(
+        and(
+          ofShares,
+          isNotNull(ProjectShares.userId),
+          inCurrent(ProjectShares.createdAt, days),
+        ),
+      ),
+  ).as("events");
+
+  const kindIs = (kind: string) => countWhere(sql`${events.kind} = ${kind}`);
+
+  const [
+    [project],
+    reactionsCount,
+    commentsCount,
+    repliesCount,
+    sharesCount,
+    reactionsDaily,
+    commentsDaily,
+    repliesDaily,
+    sharesDaily,
+    typeRows,
+    channelRows,
+    engagerRows,
+  ] = await db.batch([
+    db.select().from(Projects).where(eq(Projects.id, projectId)).limit(1),
+
+    // Totals
+    db
+      .select(periodCounts(Likes.createdAt, days))
+      .from(Likes)
+      .where(ofReactions),
+    db
+      .select(periodCounts(Comments.createdAt, days))
+      .from(Comments)
+      .where(ofComments),
+    db
+      .select(periodCounts(Comments.createdAt, days))
+      .from(Comments)
+      .where(ofReplies),
+    db
+      .select(periodCounts(ProjectShares.createdAt, days))
+      .from(ProjectShares)
+      .where(ofShares),
+
+    // Daily series
+    db
+      .select(dailyCounts(Likes.createdAt))
+      .from(Likes)
+      .where(and(ofReactions, inCurrent(Likes.createdAt, days)))
+      .groupBy(sql`1`),
+    db
+      .select(dailyCounts(Comments.createdAt))
+      .from(Comments)
+      .where(and(ofComments, inCurrent(Comments.createdAt, days)))
+      .groupBy(sql`1`),
+    db
+      .select(dailyCounts(Comments.createdAt))
+      .from(Comments)
+      .where(and(ofReplies, inCurrent(Comments.createdAt, days)))
+      .groupBy(sql`1`),
+    db
+      .select(dailyCounts(ProjectShares.createdAt))
+      .from(ProjectShares)
+      .where(and(ofShares, inCurrent(ProjectShares.createdAt, days)))
+      .groupBy(sql`1`),
+
+    // Breakdowns
+    db
+      .select({
+        type: Likes.type,
+        current: countWhere(inCurrent(Likes.createdAt, days)),
+        total: count(),
+      })
+      .from(Likes)
+      .where(ofReactions)
+      .groupBy(Likes.type),
+    db
+      .select({
+        channel: ProjectShares.channel,
+        current: countWhere(inCurrent(ProjectShares.createdAt, days)),
+        total: count(),
+        signedIn: countWhere(
+          sql`${inCurrent(ProjectShares.createdAt, days)} and ${ProjectShares.userId} is not null`,
+        ),
+      })
+      .from(ProjectShares)
+      .where(ofShares)
+      .groupBy(ProjectShares.channel),
+
+    // Top engagers: most activity first, then the most recent
+    db
+      .select({
+        id: Users.id,
+        name: Users.name,
+        image: Users.image,
+        reaction: sql<ReactionType | null>`max(${events.reaction})`,
+        comments: kindIs("comment"),
+        replies: kindIs("reply"),
+        shares: kindIs("share"),
+        total: count(),
+      })
+      .from(events)
+      .innerJoin(Users, eq(Users.id, events.userId))
+      .groupBy(Users.id)
+      .orderBy(desc(count()), desc(sql`max(${events.at})`), Users.name)
+      .limit(TOP_ENGAGERS),
+  ]);
+
+  if (!project) return null;
+
+  const windowDays = lastLocalDays(days);
+  const one = (rows: PostStat[]): PostStat =>
+    rows[0] ?? { current: 0, previous: 0, total: 0 };
+  const byWindowThenTotal = <T extends { current: number; total: number }>(
+    a: T,
+    b: T,
+  ) => b.current - a.current || b.total - a.total;
+
+  return {
+    generatedAt: new Date(),
+    project,
+    days: windowDays,
+    totals: {
+      reactions: one(reactionsCount),
+      comments: one(commentsCount),
+      replies: one(repliesCount),
+      shares: one(sharesCount),
+    },
+    daily: {
+      reactions: toSeries(windowDays, reactionsDaily),
+      comments: toSeries(windowDays, commentsDaily),
+      replies: toSeries(windowDays, repliesDaily),
+      shares: toSeries(windowDays, sharesDaily),
+    },
+    reactionTypes: [...typeRows].sort(byWindowThenTotal),
+    channels: [...channelRows].sort(byWindowThenTotal),
+    engagers: engagerRows.map((e) => ({
+      ...e,
+      reaction: e.reaction ?? null,
+      total: Number(e.total),
+    })),
+  };
 }

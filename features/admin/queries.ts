@@ -23,8 +23,14 @@ import type { ReactionType } from "@/features/projects/constants";
 import { activityVerb } from "@/features/projects/lib/post";
 import { afterCursor, cursorTime, toPage } from "@/lib/keyset";
 import { assertOwner } from "./guard";
-import { ADMIN_TIME_ZONE, type AdminRange, type MetricKey } from "./constants";
-import { countWhere, dailyCounts, inCurrent, periodCounts } from "./sql";
+import type { AdminRange, MetricKey } from "./constants";
+import {
+  countWhere,
+  dailyCounts,
+  inCurrent,
+  lastLocalDays,
+  periodCounts,
+} from "./sql";
 
 /*
  * Owner-only reads for /admin. Never cached: the owner expects live numbers,
@@ -523,17 +529,6 @@ export async function getAdminOverview(
 const ACTIVITY_LIMIT = 8;
 /** At most this many of those are reactions. */
 const ACTIVITY_REACTIONS = 3;
-
-/** The last `days` dates in the owner's time zone, oldest first. */
-function lastLocalDays(days: number) {
-  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: ADMIN_TIME_ZONE });
-  const [y, m, d] = fmt.format(new Date()).split("-").map(Number);
-  // Walk back from local "today" at UTC noon (no DST edge can skip a day)
-  const base = Date.UTC(y, m - 1, d, 12);
-  return Array.from({ length: days }, (_, i) =>
-    new Date(base - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
-  );
-}
 
 /** Counts shown as badges in the admin sidebar. */
 export async function getAdminBadges() {

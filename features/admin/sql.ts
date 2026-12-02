@@ -33,6 +33,23 @@ export function periodCounts(col: PgColumn, days: number) {
   };
 }
 
+/** The last `days` dates in the owner's time zone, oldest first. */
+export function lastLocalDays(days: number) {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: ADMIN_TIME_ZONE });
+  const [y, m, d] = fmt.format(new Date()).split("-").map(Number);
+  // Walk back from local "today" at UTC noon (no DST edge can skip a day)
+  const base = Date.UTC(y, m - 1, d, 12);
+  return Array.from({ length: days }, (_, i) =>
+    new Date(base - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+  );
+}
+
+/** `YYYY-MM-DD` rows → one number per day of `days`, zero-filled. */
+export function toSeries(days: string[], rows: { day: string; n: number }[]) {
+  const byDay = new Map(rows.map((r) => [r.day, r.n]));
+  return days.map((day) => byDay.get(day) ?? 0);
+}
+
 /** Per-day counts in the current window, as YYYY-MM-DD → count. */
 export function dailyCounts(col: PgColumn) {
   return {

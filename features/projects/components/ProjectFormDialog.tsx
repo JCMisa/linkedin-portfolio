@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EditIcon, PlusIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -60,8 +60,14 @@ const toFormValues = (project?: ProjectType): ProjectInput => ({
 /** Create a project (no `project` prop) or edit an existing one. */
 export default function ProjectFormDialog({
   project,
+  trigger,
+  onSaved,
 }: {
   project?: ProjectType;
+  /** Replaces the small pencil/plus button (must be a single button). */
+  trigger?: ReactNode;
+  /** After a successful save (e.g. to refresh a server-rendered page). */
+  onSaved?: () => void;
 }) {
   const isEdit = !!project;
   const queryClient = useQueryClient();
@@ -91,6 +97,7 @@ export default function ProjectFormDialog({
     setOpen(false);
     // Already-loaded feed and grid batches refetch with the change
     void queryClient.invalidateQueries({ queryKey: projectKeys.all });
+    onSaved?.();
   });
 
   return (
@@ -105,17 +112,19 @@ export default function ProjectFormDialog({
             : "Fill in the details to publish a new project."
         }
         trigger={
-          <button
-            type="button"
-            className="flex items-center justify-center"
-            aria-label={isEdit ? `Edit ${project.title}` : "Add project"}
-          >
-            {isEdit ? (
-              <EditIcon className="size-3 cursor-pointer transition-colors hover:text-primary" />
-            ) : (
-              <PlusIcon className="size-4 cursor-pointer" />
-            )}
-          </button>
+          trigger ?? (
+            <button
+              type="button"
+              className="flex items-center justify-center"
+              aria-label={isEdit ? `Edit ${project.title}` : "Add project"}
+            >
+              {isEdit ? (
+                <EditIcon className="size-3 cursor-pointer transition-colors hover:text-primary" />
+              ) : (
+                <PlusIcon className="size-4 cursor-pointer" />
+              )}
+            </button>
+          )
         }
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}

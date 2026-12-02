@@ -1,6 +1,6 @@
 # Admin post analytics: implementation plan
 
-Status: **in progress**, Phases 1–2 done (plan written 2026-12-01). Tick each phase and add a
+Status: **in progress**, Phases 1–3 done (plan written 2026-12-01). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: the owner can see how each project post performs (reactions by type,
@@ -153,9 +153,31 @@ passes.
 
 ---
 
-## Phase 3: Post detail (`/admin/posts/[id]`) ☐
+## Phase 3: Post detail (`/admin/posts/[id]`) ☑
 
 **Model: Opus · thinking: medium** (several new charts; the SQL needs care)
+
+Notes: done 2026-12-02.
+
+- Query: `getPostAnalytics(projectId, range)` in `posts-queries.ts`, one
+  `db.batch`. "Top engagers" is a `unionAll` of the window's reactions,
+  comments, replies and signed-in shares, grouped per person (a reaction
+  counts once; one from before the window doesn't count).
+- `TrendChart` is generic: it takes `series` (`TrendSeries[]`) and an
+  optional `initial` key. The overview builds its series from `METRICS`.
+  `lastLocalDays` and `toSeries` moved to `sql.ts`.
+- Rows on `/admin/posts` now open `/admin/posts/[id]` (`postHref`), keeping
+  the range.
+- "Edit post" reuses `ProjectFormDialog`, which gained optional `trigger`
+  and `onSaved` props; the page refreshes after a save.
+- No categorical colours anywhere (one series at a time; single-hue bars),
+  so there was no palette to validate.
+- A post with nothing in the window shows an empty state instead of a flat
+  chart. Engager names link to `/admin/users?q=<name>`.
+- Tests: totals, daily series summing to the totals, type and channel
+  breakdowns (signed-in vs anonymous), engagers, unknown id → null.
+- Checked with a temporary sample-data page at 390, 768 and 1280, light and
+  dark, including the quiet (no activity) state and opening the editor.
 
 - `app/admin/posts/[id]/page.tsx`: validate the id (`z.uuid()`), call
   `assertOwner()`, `notFound()` for an unknown project.

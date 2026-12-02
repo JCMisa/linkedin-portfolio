@@ -80,11 +80,17 @@ function Thumb({ post }: { post: PostAnalyticsRow }) {
   );
 }
 
-function PostTitle({ post }: { post: PostAnalyticsRow }) {
+function PostTitle({
+  post,
+  range,
+}: {
+  post: PostAnalyticsRow;
+  range: AdminRange;
+}) {
   return (
     <div className="min-w-0">
       <Link
-        href={postHref(post.id)}
+        href={postHref(post.id, range)}
         className="line-clamp-2 text-sm font-semibold hover:text-primary hover:underline"
       >
         {post.title}
@@ -217,7 +223,7 @@ export function PostsTable({
           <li key={post.id} className="min-w-0 rounded-lg bg-card p-4">
             <div className="flex items-start gap-3">
               <Thumb post={post} />
-              <PostTitle post={post} />
+              <PostTitle post={post} range={range} />
             </div>
             <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
               {METRICS.map((m) => {
@@ -301,7 +307,7 @@ export function PostsTable({
                 <th scope="row" className="px-4 py-3 text-left font-normal">
                   <div className="flex items-center gap-3">
                     <Thumb post={post} />
-                    <PostTitle post={post} />
+                    <PostTitle post={post} range={range} />
                   </div>
                 </th>
                 {METRICS.map((m) => {

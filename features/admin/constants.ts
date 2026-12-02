@@ -87,8 +87,11 @@ export const postsHref = (range: AdminRange, sort: PostSort) =>
     sort: sort === DEFAULT_POST_SORT ? null : sort,
   });
 
-/** Where a post's row goes: its admin page (Phase 3), for now the public one. */
-export const postHref = (projectId: string) => `/projects/${projectId}`;
+/** A post's analytics page for a range (the default range is left out). */
+export const postHref = (projectId: string, range?: AdminRange) =>
+  adminHref(`/admin/posts/${projectId}`, {
+    range: range ? rangeParam(range) : null,
+  });
 
 /** /admin/feedback tabs, in review order. */
 export const FEEDBACK_TABS = [

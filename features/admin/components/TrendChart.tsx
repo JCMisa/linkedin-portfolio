@@ -2,7 +2,16 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { METRICS, type MetricKey } from "../constants";
+
+/** One line the chart can show: a value per day and the window's total. */
+export type TrendSeries = {
+  key: string;
+  label: string;
+  /** "reactions": the tooltip reads "3 reactions". */
+  unit: string;
+  values: number[];
+  total: number;
+};
 
 const HEIGHT = 220;
 const PAD = { top: 12, right: 12, bottom: 26, left: 32 };
@@ -37,18 +46,22 @@ function niceScale(max: number) {
  */
 export function TrendChart({
   days,
-  daily,
-  totals,
+  series,
+  initial,
+  title = "Daily activity",
 }: {
   days: string[];
-  daily: Record<MetricKey, number[]>;
-  totals: Record<MetricKey, number>;
+  series: TrendSeries[];
+  /** The series shown first (defaults to the first). */
+  initial?: string;
+  title?: string;
 }) {
-  const [metric, setMetric] = useState<MetricKey>("reactions");
+  const [metric, setMetric] = useState(initial ?? series[0].key);
   const [active, setActive] = useState<number | null>(null);
   const [width, setWidth] = useState(640);
   const boxRef = useRef<HTMLDivElement>(null);
   const gradientId = useId();
+  const headingId = useId();
 
   useEffect(() => {
     const el = boxRef.current;
@@ -60,8 +73,8 @@ export function TrendChart({
     return () => observer.disconnect();
   }, []);
 
-  const values = daily[metric];
-  const meta = METRICS.find((m) => m.key === metric)!;
+  const meta = series.find((s) => s.key === metric) ?? series[0];
+  const values = meta.values;
   const { max, step } = niceScale(Math.max(0, ...values));
   const innerW = width - PAD.left - PAD.right;
   const innerH = HEIGHT - PAD.top - PAD.bottom;
@@ -107,37 +120,37 @@ export function TrendChart({
 
   return (
     <section
-      aria-labelledby="trend-heading"
+      aria-labelledby={headingId}
       className="rounded-lg bg-card p-4 sm:p-6"
     >
       <div className="mb-4 space-y-3">
-        <h2 id="trend-heading" className="text-base font-semibold">
-          Daily activity
+        <h2 id={headingId} className="text-base font-semibold">
+          {title}
         </h2>
         <div
           role="group"
           aria-label="Metric"
           className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
         >
-          {METRICS.map((m) => (
+          {series.map((m) => (
             <button
               key={m.key}
               type="button"
-              aria-pressed={metric === m.key}
+              aria-pressed={meta.key === m.key}
               onClick={() => {
                 setMetric(m.key);
                 setActive(null);
               }}
               className={cn(
                 "flex shrink-0 flex-col items-start rounded-md border px-3 py-1.5 text-left transition-colors",
-                metric === m.key
+                meta.key === m.key
                   ? "border-primary bg-primary-soft"
                   : "hover:bg-accent",
               )}
             >
               <span className="text-xs text-muted-foreground">{m.label}</span>
               <span className="text-sm font-semibold tabular-nums">
-                {totals[m.key].toLocaleString("en-US")}
+                {m.total.toLocaleString("en-US")}
               </span>
             </button>
           ))}

@@ -4,6 +4,7 @@ import { closePool, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
 import { getAdminOverview } from "./queries";
 import {
+  getPostAnalytics,
   getPostsAnalytics,
   sortPosts,
   type PostAnalyticsRow,
@@ -118,6 +119,107 @@ describe("posts analytics", () => {
       );
       expect(sum((p) => p.shares.current)).toBe(overview.totals.shares.current);
       expect(sum((p) => p.shares.total)).toBe(overview.totals.shares.total);
+    }));
+});
+
+describe("one post's analytics", () => {
+  it("has totals, daily series, breakdowns and top engagers", () =>
+    withRollback(async (tx) => {
+      allowBatch(tx);
+      const { project, users } = await seed(tx);
+      const { alice, bob } = users;
+      const projectId = project.id;
+
+      await tx.insert(Likes).values([
+        { projectId, userId: alice.id, type: "funny" },
+        // Bob reacted in the window before: counted there, not as engagement now
+        { projectId, userId: bob.id, type: "like", createdAt: daysAgo(10) },
+      ]);
+      const [comment] = await tx
+        .insert(Comments)
+        .values({ projectId, userId: alice.id, content: "hi" })
+        .returning({ id: Comments.id });
+      await tx.insert(Comments).values([
+        { projectId, userId: bob.id, parentId: comment.id, content: "re" },
+        { projectId, userId: alice.id, parentId: comment.id, content: "re" },
+      ]);
+      await tx.insert(ProjectShares).values([
+        { projectId, userId: bob.id, channel: "copy" },
+        { projectId, channel: "x" }, // anonymous
+        {
+          projectId,
+          userId: bob.id,
+          channel: "linkedin",
+          createdAt: daysAgo(40),
+        },
+      ]);
+
+      const data = (await getPostAnalytics(projectId, 7))!;
+      expect(data.project.id).toBe(projectId);
+      expect(data.days).toHaveLength(7);
+      expect(data.totals).toEqual({
+        reactions: { current: 1, previous: 1, total: 2 },
+        comments: { current: 1, previous: 0, total: 1 },
+        replies: { current: 2, previous: 0, total: 2 },
+        shares: { current: 2, previous: 0, total: 3 },
+      });
+      // Every day of the window, summing to the window's total
+      for (const key of [
+        "reactions",
+        "comments",
+        "replies",
+        "shares",
+      ] as const) {
+        expect(data.daily[key], key).toHaveLength(7);
+        expect(
+          data.daily[key].reduce((n, v) => n + v, 0),
+          key,
+        ).toBe(data.totals[key].current);
+      }
+
+      expect(data.reactionTypes).toEqual([
+        { type: "funny", current: 1, total: 1 },
+        { type: "like", current: 0, total: 1 },
+      ]);
+      const channel = (c: string) => data.channels.find((r) => r.channel === c);
+      expect(channel("copy")).toEqual({
+        channel: "copy",
+        current: 1,
+        total: 1,
+        signedIn: 1,
+      });
+      expect(channel("x")).toMatchObject({ current: 1, signedIn: 0 });
+      expect(channel("linkedin")).toMatchObject({ current: 0, total: 1 });
+      expect(data.channels.at(-1)!.channel).toBe("linkedin");
+
+      expect(data.engagers).toEqual([
+        {
+          id: alice.id,
+          name: "Test alice",
+          image: null,
+          reaction: "funny",
+          comments: 1,
+          replies: 1,
+          shares: 0,
+          total: 3,
+        },
+        {
+          id: bob.id,
+          name: "Test bob",
+          image: null,
+          reaction: null,
+          comments: 0,
+          replies: 1,
+          shares: 1,
+          total: 2,
+        },
+      ]);
+    }));
+
+  it("is null for a project that doesn't exist", () =>
+    withRollback(async (tx) => {
+      allowBatch(tx);
+      expect(await getPostAnalytics(crypto.randomUUID(), 30)).toBeNull();
     }));
 });
 

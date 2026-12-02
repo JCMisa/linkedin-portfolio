@@ -38,9 +38,11 @@ export default async function AdminOverviewPage({
   const range = parseAdminRange((await searchParams).range);
   const data = await getAdminOverview(range);
 
-  const currentTotals = Object.fromEntries(
-    METRICS.map((m) => [m.key, data.totals[m.key].current]),
-  ) as Record<(typeof METRICS)[number]["key"], number>;
+  const series = METRICS.map((m) => ({
+    ...m,
+    values: data.daily[m.key],
+    total: data.totals[m.key].current,
+  }));
 
   return (
     <>
@@ -82,8 +84,8 @@ export default async function AdminOverviewPage({
           <TrendChart
             key={range}
             days={data.days}
-            daily={data.daily}
-            totals={currentTotals}
+            series={series}
+            initial="reactions"
           />
         </div>
         <NeedsAttention data={data} />
