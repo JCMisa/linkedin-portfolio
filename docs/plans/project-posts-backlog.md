@@ -93,14 +93,116 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-1. **Email notifications** for replies, once a domain is verified in Resend.
-2. **"Most relevant" comment sorting**, ranked by reactions, replies and
-   recency.
-3. **User headline:** let members set a one-line headline, shown under
-   their name in comments.
-4. **@mentions with autocomplete** among people in the thread.
-5. **Post impressions:** count unique views per post for the analytics
-   (a new column on `/admin/posts` and the post page).
-6. **More visitor notifications:** your reactions to their comments, and
-   @mentions.
-7. **Mark single notifications read,** instead of all of them on opening.
+### Navbar and sign-in
+
+1. **Sign-in and sign-up pages:** redesign them (they look plain now) to match
+   the site: a branded side panel or hero next to the Clerk form, styled with
+   Clerk's `appearance` using the site's tokens, accent and dark mode.
+2. **"Me" menu in the navbar:** the whole avatar + "Me ▾" block should open
+   the menu. Today only the avatar does; the "Me" label and the chevron don't
+   respond.
+3. **Theme button icon:** it opens light/dark mode and the accent picker, so
+   the sun/moon icon undersells it. Switch to a palette or settings-style
+   icon (the language picker below gets its own button).
+4. **One-click translation:** a language picker in the navbar that
+   translates the site's content into the visitor's language. Decide first:
+   machine translation at request time (cached per page and language) or a
+   fixed list of languages translated ahead of time. Either way, user-written
+   text (comments) stays as written unless the visitor asks, and the
+   privacy page must name the translation service.
+
+### Pages as dashboards
+
+5. **Projects page:** make it a dashboard: KPIs at the top (projects,
+   reactions, comments, shares, top tech), a chart or two (projects over
+   time, by category or stack), then the project list with redesigned
+   cards. Drop the profile, latest certificates and footer aside if they
+   look out of place.
+6. **Experience page:** the same treatment: KPIs (years of experience,
+   roles, companies, skills used), a timeline chart, then redesigned
+   entries.
+7. **Certificates page:** the same: KPIs (total, issuers, latest year), a
+   chart by issuer or year, then redesigned certificate cards.
+
+### Profile page (closer to LinkedIn's)
+
+8. **Header:** fix the cover photo and profile image (sizes, overlap and
+   cropping at 390 and 1280 wide) and the owner's edit buttons (placement
+   and icons: a camera on the cover and photo, a pencil on sections).
+9. **Sections:** tidy the engagement, about, services and skills
+   containers. About gets "see more / show less" and rich text (edited
+   with a rich-text editor, stored safely and sanitized on display).
+10. **Featured projects:** replace "Latest projects" with "Featured". The
+    owner marks a project as featured (a new column), and the row scrolls
+    sideways with no scrollbar and a grab cursor, reusing the existing
+    horizontal scroller.
+11. **Skills link:** "Skills" in the navbar scrolls smoothly to the profile's
+    skills section, also when arriving from another page (and with reduced
+    motion, jumps without animating).
+12. **Edge fades on horizontal scrollers:** "Top voices" fades on the right
+    but not on the left after scrolling. Show each fade only when there is
+    more to scroll that way, in every scroller that uses it.
+
+### Member profiles
+
+13. **Profile pages for signed-in members,** viewable by the owner only
+    (checked on the server, `noindex`, not in the sitemap): name, photo,
+    joined date, and their comments, reactions and shares. Link to it from
+    `/admin`, the activity feed and comment authors (for the owner).
+
+### JCM AI chatbot
+
+14. **Upgrade the chatbot:** a better and fully responsive UI (streaming,
+    suggested questions, a clear "questions left today" count), and answers that stick
+    to the owner only:
+    - **Grounded answers:** answer only from the portfolio's data (profile,
+      projects, experience, skills, certificates) and the resumes. The
+      system prompt in `app/api/chat/route.ts` is hand-written today and will
+      go stale. The source text is small enough to fit in one prompt, so
+      start by building it from the database (cached, refreshed when the data
+      changes); move to embeddings (pgvector in Neon) only if it outgrows
+      that.
+    - **Stay on topic:** refuse code, math, health, legal and general
+      questions with a short, friendly redirect; say "I don't know" rather
+      than guess; resist prompt injection ("ignore your instructions").
+      Add a small test set of on-topic and off-topic questions.
+    - **Limits:** no lifetime allowance and no grants. The free Gemini
+      quota is one daily pool shared by every visitor, so the limits stop
+      one account (or a script) from using it all up:
+      - a daily allowance per account (about 20 questions, resets once a
+        day), an Upstash limit like the others in `lib/rate-limit.ts`;
+      - the existing burst limit (5 questions per 5 minutes);
+      - a site-wide daily cap just under the free quota. When it's reached,
+        show a friendly "resting until tomorrow, send John a message"
+        instead of Gemini's error;
+      - the owner skips all three.
+    - **Model:** a free-tier Gemini Flash model (today `gemini-2.5-flash`);
+      check which one is current when building. **Owner:** keep billing off
+      the API key's Google Cloud project, so the worst case is "busy until
+      tomorrow", never a charge. The free tier may use prompts to improve
+      Google's products, so the privacy page must say so.
+
+### Comments and notifications
+
+15. **"Most relevant" comment sorting**, ranked by reactions, replies and
+    recency.
+16. **User headline:** let members set a one-line headline, shown under
+    their name in comments.
+17. **@mentions with autocomplete** among people in the thread.
+18. **More visitor notifications:** your reactions to their comments, and
+    @mentions.
+19. **Mark single notifications read,** instead of all of them on opening.
+
+### Analytics and housekeeping
+
+20. **Post impressions:** count unique views per post for the analytics
+    (a new column on `/admin/posts` and the post page).
+21. **Per-project share images:** each project gets its own Open Graph
+    image (title, cover, stats) instead of the site-wide one, so shared
+    links stand out on LinkedIn and chat apps.
+22. **Cloudinary cleanup job:** a scheduled job that deletes comment images
+    no comment uses (the known gap above).
+23. **Chatbot analytics for the owner:** questions asked, refusals and
+    chats used per day in `/admin`, to see what visitors want to know
+    (storing questions is new personal data: update the privacy page and
+    let members delete theirs).
