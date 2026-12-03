@@ -26,9 +26,12 @@ paths:
    it in `app/robots.ts` `disallow`.
 5. The navbar and chatbot are not in the root layout: they come from
    `<SiteChrome />` in each section's layout (`app/(routes)/`, `admin`,
-   `resume`) and in `app/not-found.tsx` / `app/error.tsx`. Put public pages
-   in `app/(routes)/`; a new top-level section needs its own layout with
-   `<SiteChrome />`. Auth pages have their own header (`features/auth`).
+   `resume`), each with an `error.tsx` so errors stay under the navbar.
+   `app/error.tsx` shows only the message and `app/not-found.tsx` adds
+   `PlainHeader`: their code ships with every page, so they must not import
+   the navbar. Put public pages in `app/(routes)/`; a new top-level section
+   needs its own layout with `<SiteChrome />`. Auth pages have their own
+   header (`features/auth`).
 6. Needs sign-in → check the session in the page itself, inside a
    `<Suspense>` boundary, and `redirect("/sign-in")` when missing (see
    `app/(routes)/contact/assistant/page.tsx`).

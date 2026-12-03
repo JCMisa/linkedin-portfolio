@@ -87,6 +87,20 @@ another version:
   the project page and `/admin`. Public numbers leave hidden comments out
   and never show channels, trends or who engages most.
 
+## Auth pages
+
+- `/sign-in` and `/sign-up` render `AuthFrame` (`features/auth`): their
+  own header and footer, no navbar or chatbot. The footer's "Illustration
+  by Storyset" credit is required by the illustration's license.
+- Clerk is styled only through `lib/clerk-appearance.ts`
+  (`clerkAppearance` for every widget, `authAppearance` for the two forms)
+  and worded through `authLocalization` (`features/auth/constants.ts`).
+  No CSS aimed at Clerk's `.cl-…` classes.
+- Link to sign-in with `<SignInLink>` (returns to the current page) or
+  `signInHref(path)` (`lib/sign-in-href.ts`), never a bare `/sign-in`.
+- The account menu is `MeMenu` (`features/users`), not Clerk's
+  `<UserButton>`.
+
 ## Responsive
 
 - Check 390px, 768px and 1280px. No horizontal page scroll.

@@ -30,11 +30,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shared/Logo";
 import { useCurrentUser } from "@/features/users/hooks";
-import { MeMenu } from "@/features/users/components/MeMenu";
 import { cn } from "@/lib/utils";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
 import { SignInLink } from "@/features/auth/components/SignInLink";
+
+/** Signed-out visitors never download the account menu either. */
+const MeMenu = dynamic(
+  () => import("@/features/users/components/MeMenu").then((m) => m.MeMenu),
+  // Holds the avatar's place so the navbar doesn't shift
+  {
+    ssr: false,
+    loading: () => (
+      <span aria-hidden className="w-9 md:w-14 xl:w-18 2xl:w-20" />
+    ),
+  },
+);
 
 /** Signed-out visitors never download the bell. */
 const NotificationBell = dynamic(

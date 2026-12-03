@@ -95,7 +95,8 @@ phase-by-phase plan and notes are in git history as
 
 ### Navbar and sign-in
 
-Tasks 1 and 2 are planned in `docs/plans/auth-pages.md`.
+Tasks 1 and 2 are done (2026-12-03, plan and notes in
+`docs/plans/auth-pages.md`).
 
 1. **Sign-in and sign-up pages:** redesign them (they look plain now) to match
    the site: a branded side panel or hero next to the Clerk form, styled with

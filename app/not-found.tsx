@@ -3,15 +3,14 @@ import Link from "next/link";
 import { CompassIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { SiteChrome } from "@/components/layout/SiteChrome";
+import { PlainHeader } from "@/components/layout/PlainHeader";
 
 export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
     <>
-      {/* Replaces the section's layout, so it brings the navbar itself */}
-      <SiteChrome />
+      <PlainHeader />
       <main
         id="main-content"
         className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4 pt-14"

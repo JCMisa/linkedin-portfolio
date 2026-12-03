@@ -218,6 +218,22 @@ make the label clickable. Replace it with the site's own menu:
    appearance constant and `signInHref`), mark tasks 1 and 2 done in the
    backlog, and suggest a commit message.
 
+**Done (2026-12-03), except the owner's items.** Notes:
+
+- All gates pass (98 tests); both auth routes keep a static shell.
+- The size check found about +33 KB on every page, from this work: the root
+  `error.tsx` / `not-found.tsx` imported the navbar (downloaded twice), and
+  the "Me" menu shipped to visitors. Fixed: sections have their own
+  `error.tsx` (`components/shared/RouteError.tsx`), the root 404 has only
+  `PlainHeader`, and `MeMenu` loads with `next/dynamic`. Public pages are
+  now about 9 KB over the earlier reference.
+- Checked: sign-in and sign-up widths 390/768/1280 for overflow, the
+  email-code step (a `+clerk_test` address, code never entered), the "Me"
+  menu (temporary fake user) and a section error page.
+
+**Still for the owner:** item 3 above, plus "Forgot password?" (it needs a
+real account's email).
+
 ## Out of scope
 
 - Custom forms built with Clerk's hooks (`useSignIn`): restyling Clerk's
