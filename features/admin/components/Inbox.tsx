@@ -92,7 +92,10 @@ export function InboxFilters({
   return (
     <div className="flex flex-col gap-3">
       <nav aria-label="Status" className="border-b">
-        <ul className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
+        <ul
+          data-drag-scroll
+          className="no-scrollbar -mb-px flex gap-1 overflow-x-auto"
+        >
           {INBOX_STATUS_TABS.map(({ value, label }) => {
             const current = params.status === value;
             return (
@@ -127,7 +130,10 @@ export function InboxFilters({
       </nav>
 
       <nav aria-label="Type">
-        <ul className="no-scrollbar flex gap-2 overflow-x-auto">
+        <ul
+          data-drag-scroll
+          className="no-scrollbar flex gap-2 overflow-x-auto"
+        >
           {INBOX_TYPES.map(({ value, label }) => {
             const current = params.type === value;
             return (

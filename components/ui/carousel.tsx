@@ -140,7 +140,7 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       ref={carouselRef}
-      className="overflow-hidden"
+      className="overflow-hidden pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
       data-slot="carousel-content"
     >
       <div

@@ -140,6 +140,7 @@ function ReactionTabs({ projectId }: { projectId: string }) {
         role="tablist"
         aria-label="Filter by reaction"
         onKeyDown={onKeyDown}
+        data-drag-scroll
         className="no-scrollbar flex overflow-x-auto border-b px-3"
       >
         {tabs.map(({ type, count }) => (

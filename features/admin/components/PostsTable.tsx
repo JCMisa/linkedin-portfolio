@@ -116,7 +116,10 @@ const latest = (post: PostAnalyticsRow, now: Date) =>
 function SortPills({ range, sort }: { range: AdminRange; sort: PostSort }) {
   return (
     <nav aria-label="Sort posts by" className="xl:hidden">
-      <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <ul
+        data-drag-scroll
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0"
+      >
         {POST_SORTS.map((s) => (
           <li key={s.value} className="shrink-0">
             <Link

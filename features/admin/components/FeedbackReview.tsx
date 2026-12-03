@@ -54,7 +54,10 @@ export function FeedbackTabs({
 }) {
   return (
     <nav aria-label="Feedback status" className="border-b">
-      <ul className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
+      <ul
+        data-drag-scroll
+        className="no-scrollbar -mb-px flex gap-1 overflow-x-auto"
+      >
         {FEEDBACK_TABS.map(({ status, label }) => {
           const current = status === active;
           return (

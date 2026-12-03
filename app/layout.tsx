@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import AIChatbot from "@/features/chatbot/components/AIChatbot";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { DragScroll } from "@/components/providers/DragScroll";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { shadcn } from "@clerk/ui/themes";
 import { siteConfig } from "@/lib/seo";
@@ -105,6 +106,7 @@ export default function RootLayout({
               </QueryProvider>
             </NuqsAdapter>
             <Toaster />
+            <DragScroll />
           </ThemeProvider>
         </body>
       </html>

@@ -90,7 +90,7 @@ export function MyConcerns() {
           ))}
         </div>
       ) : (
-        <div className="-mx-5 overflow-x-auto sm:-mx-6">
+        <div data-drag-scroll className="-mx-5 overflow-x-auto sm:-mx-6">
           <table className="w-full text-sm">
             <caption className="sr-only">
               Messages and calls you sent, with their status

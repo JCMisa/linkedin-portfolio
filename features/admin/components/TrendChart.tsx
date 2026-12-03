@@ -130,6 +130,7 @@ export function TrendChart({
         <div
           role="group"
           aria-label="Metric"
+          data-drag-scroll
           className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
         >
           {series.map((m) => (

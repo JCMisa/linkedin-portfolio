@@ -96,6 +96,11 @@ another version:
   reach. Their links live in the ☰ menu (`MenuSheet` in `Navbar.tsx`, shown
   below lg), including Privacy; add new footer-only links there too.
 - Long text: `line-clamp-*` / `truncate` + `min-w-0` on the flex child.
+- Sideways-scrolling strips (tab rows, chip rows, wide tables) get
+  `overflow-x-auto data-drag-scroll`: no scroll thumb, a grab cursor and
+  mouse dragging (`components/providers/DragScroll.tsx`). A strip with
+  negative margins (`-mx-4`) and hidden labels inside also needs
+  `relative`, or the labels widen the page on phones.
 - Don't hide a control's label on mobile unless it keeps an `aria-label`.
 
 ## Accessibility (also SEO)

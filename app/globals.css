@@ -254,6 +254,32 @@
   }
 }
 
+/*
+ * Sideways strips (tabs, chips, wide tables): no scroll thumb, and with a
+ * mouse a grab cursor while there's more to see. Dragging is handled by
+ * components/providers/DragScroll.tsx, which sets the two data attributes.
+ * Children inherit the cursor so the whole strip reads as draggable; a
+ * short press still clicks them.
+ */
+[data-drag-scroll] {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+[data-drag-scroll]::-webkit-scrollbar {
+  display: none;
+}
+@media (pointer: fine) {
+  [data-drag-scroll][data-overflowing],
+  [data-drag-scroll][data-overflowing] * {
+    cursor: grab;
+    user-select: none;
+  }
+  [data-drag-scroll][data-dragging],
+  [data-drag-scroll][data-dragging] * {
+    cursor: grabbing;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

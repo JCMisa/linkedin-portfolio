@@ -126,7 +126,7 @@ export function MemberFilters({
 }) {
   return (
     <nav aria-label="Filter members">
-      <ul className="no-scrollbar flex gap-2 overflow-x-auto">
+      <ul data-drag-scroll className="no-scrollbar flex gap-2 overflow-x-auto">
         {MEMBER_FILTERS.map(({ value, label }) => {
           const current = params.filter === value;
           return (

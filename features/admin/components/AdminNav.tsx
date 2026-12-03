@@ -38,6 +38,7 @@ export function AdminNav({
 
   return (
     <ul
+      data-drag-scroll={sidebar ? undefined : ""}
       className={cn(
         sidebar
           ? "flex flex-col gap-1"
