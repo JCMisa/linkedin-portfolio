@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { deleteProject } from "@/features/projects/actions/projects";
 import { projectKeys } from "@/features/projects/hooks";
 import { showConfetti } from "@/lib/confetti";
@@ -20,7 +21,15 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { getActionError } from "@/lib/action-result";
 
-const DeleteProject = ({ project }: { project: ProjectType }) => {
+const DeleteProject = ({
+  project,
+  redirectTo,
+}: {
+  project: ProjectType;
+  /** Where to go afterwards, when deleting from the project's own page. */
+  redirectTo?: string;
+}) => {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -37,6 +46,7 @@ const DeleteProject = ({ project }: { project: ProjectType }) => {
         setOpen(false);
         toast.success("Project deleted.");
         void queryClient.invalidateQueries({ queryKey: projectKeys.all });
+        if (redirectTo) router.replace(redirectTo);
       }
     } catch (error) {
       console.log("Error deleting project: ", error);

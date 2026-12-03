@@ -23,6 +23,7 @@ const itemClass =
 /** A post's ⋯ menu: open the project, copy its link, GitHub and live demo. */
 export function PostMenu({
   project,
+  onProjectPage = false,
 }: {
   project: {
     id: string;
@@ -30,6 +31,8 @@ export function PostMenu({
     githubLink: string | null;
     liveLink: string | null;
   };
+  /** Leaves out "Open project" on the project's own page. */
+  onProjectPage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const record = useRecordShare(project.id);
@@ -64,9 +67,11 @@ export function PostMenu({
         <MoreHorizontalIcon className="size-5" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-48 bg-card p-1">
-        <Link href={`/projects/${project.id}`} className={itemClass}>
-          <EyeIcon /> Open project
-        </Link>
+        {!onProjectPage && (
+          <Link href={`/projects/${project.id}`} className={itemClass}>
+            <EyeIcon /> Open project
+          </Link>
+        )}
         <button type="button" onClick={copy} className={itemClass}>
           <LinkIcon /> Copy link
         </button>

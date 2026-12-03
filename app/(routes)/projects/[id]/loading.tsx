@@ -14,29 +14,31 @@ export default function ProjectLoading() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
-            <CardSkeleton>
-              <Skeleton className="aspect-video w-full rounded-none" />
-              <div className="space-y-4 p-6">
-                <Skeleton className="h-7 w-2/3" />
-                <Skeleton className="h-3 w-40" />
-                <TextLinesSkeleton lines={4} />
-                {/* react, comment, share */}
-                <div className="flex justify-around border-t pt-4">
-                  {[1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-5 w-16" />
-                  ))}
-                </div>
+            {/* The post with its comments */}
+            <CardSkeleton className="space-y-3 px-3 py-2">
+              <div className="flex gap-2">
+                <Skeleton className="size-12 shrink-0 rounded-full" />
+                <TextLinesSkeleton lines={2} />
               </div>
-            </CardSkeleton>
-
-            <CardSkeleton className="space-y-4 p-6">
-              <Skeleton className="h-5 w-32" />
-              {[1, 2].map((i) => (
-                <div key={i} className="flex gap-3">
-                  <Skeleton className="size-10 shrink-0 rounded-full" />
-                  <TextLinesSkeleton lines={2} />
-                </div>
-              ))}
+              <Skeleton className="h-4 w-1/2" />
+              <TextLinesSkeleton lines={4} />
+              <div className="-mx-3">
+                <Skeleton className="aspect-video w-full rounded-none" />
+              </div>
+              {/* react, comment, share */}
+              <div className="flex justify-around border-t pt-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-5 w-16" />
+                ))}
+              </div>
+              <div className="space-y-4 pt-1 pb-3">
+                {[1, 2].map((i) => (
+                  <div key={i} className="flex gap-3">
+                    <Skeleton className="size-10 shrink-0 rounded-full" />
+                    <TextLinesSkeleton lines={2} />
+                  </div>
+                ))}
+              </div>
             </CardSkeleton>
           </div>
 

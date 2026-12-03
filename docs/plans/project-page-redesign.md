@@ -1,6 +1,6 @@
 # Project page redesign: implementation plan
 
-Status: **in progress**, Phase 1 done (plan written 2026-12-03). Tick each phase and add a
+Status: **in progress**, Phases 1–2 done (plan written 2026-12-03). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: `/projects/[id]` looks like a LinkedIn single-post page. It shows the
@@ -125,9 +125,26 @@ beyond noise (check first-load size), and `verify` passes.
 
 ---
 
-## Phase 2: The post on the project page ☐
+## Phase 2: The post on the project page ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-03.
+
+- The centre column is one `<article>`: `PostAuthor`, `PostCaption` (full,
+  `h1`), `PostMedia`, `ProjectEngagementBar`, then
+  `<section id="discussion">` (`sr-only` "Comments" heading) with
+  `CommentsSection`.
+- `DeleteProject` takes `redirectTo`; `PostMenu` takes `onProjectPage`
+  (hides "Open project"); `PostAuthor` accepts a null profile.
+- The old right column and back link are still there. The month/year and
+  category aren't shown until "About this project" arrives in Phase 4.
+- `[id]/loading.tsx`: only the centre column was redrawn; Phase 4 redoes
+  the rest.
+- Checked signed out: no overflow at 390, 768, 1280; "5 comments" scrolls to
+  the thread; Like asks to sign in; Share and the ⋯ menu open.
+- **Owner still to check:** Edit and Delete in the header. Delete should land
+  on `/`; watch for a flash of "not found" on the way.
 
 - Rebuild the centre column from the Phase 1 pieces plus the existing
   `ProjectEngagementBar` (stats + React · Comment · Share). Put

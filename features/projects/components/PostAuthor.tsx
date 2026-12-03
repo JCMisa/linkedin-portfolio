@@ -14,7 +14,7 @@ export function PostAuthor({
   createdAt,
   actions,
 }: {
-  personalInfo: PersonalInfoType;
+  personalInfo: PersonalInfoType | null;
   createdAt: ProjectsType["createdAt"];
   /** The buttons on the right (owner controls, post menu). */
   actions?: ReactNode;
@@ -25,7 +25,7 @@ export function PostAuthor({
     <div className="flex items-start justify-between gap-2">
       <div className="flex min-w-0 items-start gap-2">
         <Image
-          src={personalInfo.profileImg || "/empty-img.webp"}
+          src={personalInfo?.profileImg || "/empty-img.webp"}
           alt=""
           width={48}
           height={48}
@@ -36,10 +36,10 @@ export function PostAuthor({
             href="/profile"
             className="w-fit max-w-full truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
           >
-            {personalInfo.name}
+            {personalInfo?.name ?? "Profile"}
           </Link>
           <p className="truncate text-xs text-muted-foreground">
-            {personalInfo.industryRole}
+            {personalInfo?.industryRole}
           </p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             {now && (

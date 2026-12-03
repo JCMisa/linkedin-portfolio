@@ -2,17 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageMetadata, siteConfig, toMetaDescription } from "@/lib/seo";
 import { z } from "zod";
-import Image from "next/image";
 import Link from "next/link";
-import { Separator } from "@/components/ui/separator";
-import {
-  Globe,
-  Calendar,
-  Tag,
-  ThumbsUp,
-  MessageSquare,
-  ArrowLeft,
-} from "lucide-react";
+import { Globe, ThumbsUp, ArrowLeft } from "lucide-react";
 import { CommentsSection } from "@/features/projects/components/CommentsSection";
 import { getPersonalInfo } from "@/features/profile/queries";
 import { FaGithub } from "react-icons/fa";
@@ -29,6 +20,15 @@ import {
   ReactionsDialog,
 } from "@/features/projects/components/Reactions";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { PostAuthor } from "@/features/projects/components/PostAuthor";
+import { PostCaption } from "@/features/projects/components/PostCaption";
+import { PostMedia } from "@/features/projects/components/PostMedia";
+import { PostMenu } from "@/features/projects/components/PostMenu";
+import {
+  DeleteProject,
+  ProjectFormDialog,
+} from "@/features/projects/components/admin-dialogs";
+import { AdminOnly } from "@/features/users/components/AdminOnly";
 
 interface ProjectDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -90,6 +90,8 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
 
   if (!project) notFound();
 
+  const titleId = `project-${project.id}-title`;
+
   return (
     <main
       id="main-content"
@@ -108,79 +110,56 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* LEFT COLUMN: Main Content */}
           <div className="flex flex-col gap-6 lg:col-span-2">
-            {/* Project Cover & Basic Info Card */}
-            <section className="overflow-hidden rounded-lg bg-card">
-              <div className="relative aspect-video w-full bg-muted">
-                <Image
-                  src={project.image || "/empty-img.webp"}
-                  alt={project.title}
-                  fill
-                  className="object-cover"
-                  preload
-                />
-              </div>
-
-              <div className="p-6">
-                <div className="mb-4 flex items-start justify-between">
-                  <div>
-                    <h1 className="text-2xl font-semibold text-foreground capitalize">
-                      {project.title}
-                    </h1>
-                    <div className="mt-2 flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="size-4" />
-                        {new Date(project.createdAt).toLocaleDateString(
-                          "en-US",
-                          { month: "long", year: "numeric" },
-                        )}
-                      </span>
-                      <span className="flex items-center gap-1 capitalize">
-                        <Tag className="size-4" />
-                        {project.category || "General"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <Separator className="my-6" />
-
-                <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <h2 className="mb-2 text-lg font-semibold">
-                    About this project
-                  </h2>
-                  <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                    {project.description}
-                  </p>
-                </div>
-
-                <div className="mt-6">
-                  <ProjectEngagementBar
-                    project={{ id, title: project.title }}
-                    initialEngagement={engagement}
-                    initialComments={comments}
-                    discussionId="discussion"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Comments Section Card */}
-            {/* The count is in the stats row above, which stays current */}
-            <section
-              id="discussion"
-              className="scroll-mt-20 rounded-lg bg-card p-6"
+            {/* The post, as in the feed, with its comments open */}
+            <article
+              aria-labelledby={titleId}
+              className="flex w-full flex-col gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
             >
-              <div className="mb-6 flex items-center gap-2">
-                <MessageSquare className="size-5 text-primary" />
-                <h2 className="text-xl font-semibold">Discussion</h2>
-              </div>
-
-              <CommentsSection
-                projectId={id}
-                initialPage={comments}
-                ownerHeadline={personalInfo?.industryRole ?? ""}
+              <PostAuthor
+                personalInfo={personalInfo}
+                createdAt={project.createdAt}
+                actions={
+                  <>
+                    <AdminOnly>
+                      <ProjectFormDialog project={project} />
+                      <DeleteProject project={project} redirectTo="/" />
+                    </AdminOnly>
+                    <PostMenu project={project} onProjectPage />
+                  </>
+                }
               />
-            </section>
+
+              <PostCaption
+                title={project.title}
+                description={project.description}
+                techStacks={project.techStacks}
+                titleId={titleId}
+                headingLevel="h1"
+              />
+
+              <PostMedia
+                title={project.title}
+                image={project.image}
+                previewLink={project.liveLink || project.githubLink}
+                isFirst
+              />
+
+              <ProjectEngagementBar
+                project={{ id, title: project.title }}
+                initialEngagement={engagement}
+                initialComments={comments}
+                discussionId="discussion"
+              />
+
+              <section id="discussion" className="scroll-mt-20 pt-1 pb-3">
+                <h2 className="sr-only">Comments</h2>
+                <CommentsSection
+                  projectId={id}
+                  initialPage={comments}
+                  ownerHeadline={personalInfo?.industryRole ?? ""}
+                />
+              </section>
+            </article>
           </div>
 
           {/* RIGHT COLUMN: Sidebar Details */}
