@@ -1,6 +1,9 @@
 import { z } from "zod";
 import {
+  ACTIVITY_FILTERS,
+  ACTIVITY_KINDS,
   FEEDBACK_TABS,
+  type ActivityFilter,
   INBOX_STATUS_TABS,
   INBOX_TYPES,
   MEMBER_FILTERS,
@@ -54,6 +57,19 @@ export const adminInboxQuerySchema = z.object({
     .enum(INBOX_TYPES.map((t) => t.value) as [InboxType, ...InboxType[]])
     .default("all"),
   cursor: cursor(`(message|voice)\\|${UUID}`),
+});
+
+export const adminActivityQuerySchema = z.object({
+  kind: z
+    .enum(
+      ACTIVITY_FILTERS.map((f) => f.value) as [
+        ActivityFilter,
+        ...ActivityFilter[],
+      ],
+    )
+    .default("all"),
+  // "<time>|<kind>|<id>": a member's id is a number, the rest uuids
+  cursor: cursor(`(${ACTIVITY_KINDS.join("|")})\\|(\\d{1,10}|${UUID})`),
 });
 
 export const adminFeedbackQuerySchema = z.object({

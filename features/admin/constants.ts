@@ -31,6 +31,7 @@ export type MetricKey = (typeof METRICS)[number]["key"];
 /** Sections of /admin. */
 export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview", icon: "overview" },
+  { href: "/admin/activity", label: "Activity", icon: "activity" },
   { href: "/admin/posts", label: "Posts", icon: "posts" },
   { href: "/admin/feedback", label: "Feedback", icon: "feedback" },
   { href: "/admin/inbox", label: "Inbox", icon: "inbox" },
@@ -182,6 +183,53 @@ export function inboxHref({ status, type, item }: Partial<InboxParams>) {
   const qs = query.toString();
   return qs ? `/admin/inbox?${qs}` : "/admin/inbox";
 }
+
+/* Activity: everything visitors did, newest first */
+
+/** One row of the activity feed comes from one of these. */
+export const ACTIVITY_KINDS = [
+  "member",
+  "reaction",
+  "comment",
+  "reply",
+  "share",
+  "message",
+  "voice",
+  "feedback",
+] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+/** Filter pills of /admin/activity (`?kind=`) and the kinds each shows. */
+export const ACTIVITY_FILTERS = [
+  { value: "all", label: "All", kinds: ACTIVITY_KINDS },
+  { value: "reactions", label: "Reactions", kinds: ["reaction"] },
+  { value: "comments", label: "Comments", kinds: ["comment", "reply"] },
+  { value: "shares", label: "Shares", kinds: ["share"] },
+  { value: "messages", label: "Messages", kinds: ["message", "voice"] },
+  { value: "feedback", label: "Feedback", kinds: ["feedback"] },
+  { value: "members", label: "Members", kinds: ["member"] },
+] as const satisfies readonly {
+  value: string;
+  label: string;
+  kinds: readonly ActivityKind[];
+}[];
+export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number]["value"];
+
+/** `?kind=` → a filter (anything else shows everything). */
+export function parseActivityFilter(value: unknown): ActivityFilter {
+  const v = Array.isArray(value) ? value[0] : value;
+  return ACTIVITY_FILTERS.some((f) => f.value === v)
+    ? (v as ActivityFilter)
+    : "all";
+}
+
+export const activityKinds = (filter: ActivityFilter): ActivityKind[] => [
+  ...ACTIVITY_FILTERS.find((f) => f.value === filter)!.kinds,
+];
+
+/** /admin/activity for a filter (all is the default). */
+export const activityHref = (filter: ActivityFilter) =>
+  adminHref("/admin/activity", { kind: filter === "all" ? null : filter });
 
 /* Users: members and their comments */
 

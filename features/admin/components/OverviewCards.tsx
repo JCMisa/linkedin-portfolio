@@ -579,7 +579,18 @@ export function timeAgo(at: Date, now: Date) {
 
 export function RecentActivity({ data }: { data: AdminOverview }) {
   return (
-    <Panel id="activity-heading" title="Latest activity">
+    <Panel
+      id="activity-heading"
+      title="Latest activity"
+      action={
+        <Link
+          href="/admin/activity"
+          className="shrink-0 text-sm font-semibold text-primary hover:underline"
+        >
+          See all activity
+        </Link>
+      }
+    >
       {data.activity.length === 0 ? (
         <EmptyState
           size="compact"

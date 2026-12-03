@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ActivityIcon,
   InboxIcon,
   LayoutDashboardIcon,
   MessageSquareQuoteIcon,
@@ -15,6 +16,7 @@ import { ADMIN_SECTIONS, type AdminSectionIcon } from "../constants";
 
 const ICONS: Record<AdminSectionIcon, LucideIcon> = {
   overview: LayoutDashboardIcon,
+  activity: ActivityIcon,
   posts: NewspaperIcon,
   feedback: MessageSquareQuoteIcon,
   inbox: InboxIcon,

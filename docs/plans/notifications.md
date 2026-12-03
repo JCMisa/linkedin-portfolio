@@ -1,6 +1,6 @@
 # In-app notifications and activity: implementation plan
 
-Status: **not started** (plan written 2026-12-03, revised the same day: no
+Status: **Phase 1 done** (plan written 2026-12-03, revised the same day: no
 email). Tick each phase and add a "Notes" line as it lands, so a fresh
 session can pick up from here.
 
@@ -100,7 +100,7 @@ and do Phase N."_
 
 ---
 
-## Phase 1: Activity feed and `/admin/activity` ☐
+## Phase 1: Activity feed and `/admin/activity` ☑
 
 **Model: Opus · thinking: medium** (a paged union across six tables)
 
@@ -125,6 +125,19 @@ and do Phase N."_
 **Done when** the page pages through real data with each filter at 390 and
 1280 in light and dark, the tests pass, and `verify` passes.
 
+**Notes (2026-12-03):** `features/admin/activity-queries.ts`
+(`getActivityPage` → `readActivityPage({ ownerClerkId })` for tests), one
+drizzle `unionAll` of only the sources the filter needs, ordered by
+`(at, kind, id)` with a `"<time>|<kind>|<id>"` cursor (as in the inbox).
+Event kinds and filters live in `constants.ts` (`ACTIVITY_KINDS`,
+`ACTIVITY_FILTERS`); row words and links in `features/admin/activity.ts`
+(`activityText`, `activityLink`), reusable by the bell. Feedback is dated by
+`updated_at` (an edit sends it back to review). Index check: only
+`concerns.created_at` has its own index, so Phase 2's migration adds the
+rest. The tables are small today, so nothing is slow meanwhile. The
+screenshot tool can't sign in as the owner, so the owner checks the page
+by hand.
+
 ---
 
 ## Phase 2: The two new columns ☐
@@ -135,6 +148,10 @@ and do Phase N."_
   (nullable uuid, FK to `comments.id`, `on delete set null`, indexed).
   Generate the migration and review the SQL. **The owner runs
   `npm run db:migrate`.**
+- In the same migration, time indexes for the activity feed (Phase 1
+  found them missing): `users.createdAt`, `likes.created_at`,
+  `comments.created_at`, `project_shares.created_at`,
+  `contact_inquiries.created_at`, `feedback.updated_at`.
 - `insertComment` stores `replyToId`: the id the reply was written to, even
   when `parentId` is moved up to the top-level comment.
 - Database tests: a reply to a reply keeps both ids; deleting the answered

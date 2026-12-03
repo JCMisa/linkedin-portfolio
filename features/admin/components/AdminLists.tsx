@@ -4,12 +4,14 @@ import { ListEnd } from "@/components/shared/ListEnd";
 import { useMorePages, type Page } from "@/hooks/use-more-pages";
 import { fetchJson } from "@/lib/fetch-json";
 import type { FeedbackStatus } from "@/features/feedback/constants";
-import type { InboxParams, UsersParams } from "../constants";
+import type { ActivityFilter, InboxParams, UsersParams } from "../constants";
+import type { ActivityEvent } from "../activity-queries";
 import { adminKeys } from "../hooks";
 import type { InboxItem } from "../inbox-queries";
 import type { ReviewFeedbackRow } from "../queries";
 import type { HiddenComment } from "../posts-queries";
 import type { AdminComment, Member } from "../users-queries";
+import { ActivityRows, type ActivityDays } from "./Activity";
 import { FeedbackReviewList } from "./FeedbackReview";
 import { HiddenCommentsList as HiddenCommentsView } from "./HiddenComments";
 import { InboxItems } from "./Inbox";
@@ -166,6 +168,39 @@ export function InboxList({
           query={list}
           itemCount={items.length}
           noun="items"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function ActivityList({
+  filter,
+  firstPage,
+  days,
+}: {
+  filter: ActivityFilter;
+  firstPage: Page<ActivityEvent>;
+  days: ActivityDays;
+}) {
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.activity(filter),
+    firstPage,
+    itemKey: (event) => `${event.kind}-${event.id}`,
+    fetchPage: (cursor) =>
+      fetchBatch<ActivityEvent>("activity", { kind: filter, cursor }, ["at"]),
+  });
+  return (
+    <ActivityRows
+      filter={filter}
+      events={items}
+      days={days}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="events"
           showEnd={batches > 1}
         />
       }

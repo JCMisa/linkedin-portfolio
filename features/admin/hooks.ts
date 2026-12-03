@@ -11,6 +11,7 @@ export const adminKeys = {
   hiddenComments: ["admin", "hidden-comments"] as const,
   inbox: (status: string, type: string) => ["admin", "inbox", status, type],
   feedback: (status: string) => ["admin", "feedback", status],
+  activity: (kind: string) => ["admin", "activity", kind],
 };
 
 /**
