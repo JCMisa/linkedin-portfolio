@@ -20,6 +20,9 @@ assistant.
   owner-only hide; emoji, one image or a GIF per comment
 - **Sharing** to the usual networks, copy link or the phone's share sheet,
   with a share count
+- **Project pages** that open a post with its comments, public engagement
+  numbers (reactions by type, comments, replies, shares), more projects and
+  structured data for search engines
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
 - **Visitor feedback** with a star rating, published only after the owner

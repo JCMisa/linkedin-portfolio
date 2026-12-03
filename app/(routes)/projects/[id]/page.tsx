@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pageMetadata, siteConfig, toMetaDescription } from "@/lib/seo";
+import {
+  pageMetadata,
+  projectPostJsonLd,
+  siteConfig,
+  toMetaDescription,
+} from "@/lib/seo";
+import { JsonLd } from "@/components/shared/JsonLd";
 import { z } from "zod";
 import { CommentsSection } from "@/features/projects/components/CommentsSection";
 import { getPersonalInfo } from "@/features/profile/queries";
@@ -98,6 +104,13 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
       id="main-content"
       className="min-h-screen px-4 py-14 md:px-10 lg:px-6 lg:py-18 xl:px-16"
     >
+      <JsonLd
+        data={projectPostJsonLd({
+          project,
+          authorImage: personalInfo?.profileImg,
+          counts: stats,
+        })}
+      />
       <div className="mx-auto flex max-w-7xl flex-col gap-2 py-3 lg:flex-row lg:gap-4 lg:py-0 xl:gap-6">
         {/* Desktop only, as on the home page */}
         <aside aria-label="Author" className="hidden w-60 shrink-0 lg:block">

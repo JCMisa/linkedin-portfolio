@@ -127,3 +127,60 @@ export function personJsonLd(image?: string | null) {
     sameAs: [siteConfig.links.linkedin, siteConfig.links.github],
   };
 }
+
+/**
+ * schema.org SocialMediaPosting for a project page, with the same public
+ * counts the page shows.
+ */
+export function projectPostJsonLd({
+  project,
+  authorImage,
+  counts,
+}: {
+  project: {
+    id: string;
+    title: string;
+    description: string | null;
+    image: string | null;
+    techStacks: string[] | null;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  authorImage?: string | null;
+  counts: {
+    reactions: number;
+    comments: number;
+    replies: number;
+    shares: number;
+  };
+}) {
+  const url = `${siteConfig.url}/projects/${project.id}`;
+  const { "@context": _context, ...author } = personJsonLd(authorImage);
+  const comments = counts.comments + counts.replies;
+  const interactions = [
+    ["LikeAction", counts.reactions],
+    ["CommentAction", comments],
+    ["ShareAction", counts.shares],
+  ] as const;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "SocialMediaPosting",
+    "@id": url,
+    url,
+    mainEntityOfPage: url,
+    headline: toMetaDescription(project.title, 110),
+    text: project.description || project.title,
+    image: project.image || `${siteConfig.url}/opengraph-image`,
+    datePublished: new Date(project.createdAt).toISOString(),
+    dateModified: new Date(project.updatedAt).toISOString(),
+    keywords: project.techStacks?.join(", ") || undefined,
+    author,
+    commentCount: comments,
+    interactionStatistic: interactions.map(([action, count]) => ({
+      "@type": "InteractionCounter",
+      interactionType: `https://schema.org/${action}`,
+      userInteractionCount: count,
+    })),
+  };
+}

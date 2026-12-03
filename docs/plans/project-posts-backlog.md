@@ -24,6 +24,11 @@ phase-by-phase plan and notes are in git history as
   in `features/admin/posts-queries.ts`; the window and day helpers are in
   `features/admin/sql.ts`; `TrendChart` takes any series. The overview shows
   reactions, comments and shares.
+- **Project page redesign** (finished 2026-12-03, plan in git history as
+  `docs/plans/project-page-redesign.md`): `/projects/[id]` is the feed post
+  opened up, in three columns. Public numbers come from `getPublicPostStats`,
+  "More projects" from `getMoreProjects`, structured data from
+  `projectPostJsonLd` (`lib/seo.ts`).
 
 ## Open items from the redesign
 
@@ -52,16 +57,27 @@ phase-by-phase plan and notes are in git history as
   text reads "waiting", like the other badges.
 - Posts that were deleted don't appear (their activity goes with them).
 
+## Open items from the project page redesign
+
+- **Owner, signed in, on a project page:** react, comment, reply and share;
+  check that "Engagement" catches up (it can trail the post's own stats row);
+  edit the project from the header; delete a throwaway project and see that
+  you land on `/` (watch for a flash of "not found").
+- **Owner:** check that feed posts still show Edit and Delete, and that
+  `/admin` and a post's analytics page look as before (the bar list moved).
+- **Owner, after deploying:** paste a project's URL into Google's Rich
+  Results Test. The structured data was checked against the schema.org
+  vocabulary locally, not with an online validator.
+
 ## Suggested next tasks
 
-1. **Project page redesign** using the same stats.
-2. **Notifications for the owner:** an email (Resend, batched daily) when
+1. **Notifications for the owner:** an email (Resend, batched daily) when
    someone comments, replies or reacts, plus an in-app bell for visitors
    when the owner replies to them.
-3. **"Most relevant" comment sorting**, ranked by reactions, replies and
+2. **"Most relevant" comment sorting**, ranked by reactions, replies and
    recency.
-4. **User headline:** let members set a one-line headline, shown under
+3. **User headline:** let members set a one-line headline, shown under
    their name in comments.
-5. **@mentions with autocomplete** among people in the thread.
-6. **Post impressions:** count unique views per post for the analytics
+4. **@mentions with autocomplete** among people in the thread.
+5. **Post impressions:** count unique views per post for the analytics
    (a new column on `/admin/posts` and the post page).

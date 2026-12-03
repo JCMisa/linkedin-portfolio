@@ -30,9 +30,9 @@ node .claude/skills/verify/scripts/first-load-js.mjs . http://localhost:3123 / /
 ```
 
 The script sums the gzip size of every JS file a route's HTML loads.
-Reference numbers (2026-12-02, after the admin post analytics): `/` ≈ 328 KB,
-`/projects` ≈ 321 KB, `/profile` ≈ 326 KB, `/certificates` ≈ 308 KB,
-`/contact` ≈ 357 KB. Admin code must stay out of these: the admin pages are
+Reference numbers (2026-12-03, after the project page redesign): `/` ≈ 330 KB,
+`/projects` ≈ 321 KB, a project page ≈ 328 KB, `/profile` ≈ 326 KB,
+`/certificates` ≈ 308 KB, `/contact` ≈ 357 KB. Admin code must stay out of these: the admin pages are
 server-rendered, and only their few client components (buttons, the chart)
 ship JavaScript, which public pages never load.
 

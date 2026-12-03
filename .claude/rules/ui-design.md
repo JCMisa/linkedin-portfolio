@@ -70,10 +70,22 @@ another version:
 - **Comments:** `CommentsSection` is the whole thread (composer on top,
   newest first, one level of replies, "See N more comments"). Load it with
   `next/dynamic` where it starts closed.
+- **Post parts:** `PostAuthor`, `PostCaption` (title, description,
+  hashtags; `clamp`, `headingLevel`) and `PostMedia` (image and link
+  preview; it cancels a `px-3` card's padding). The feed card and the
+  project page share them: change a part, don't fork it. Leave `href` off
+  on the post's own page.
 - **Captions:** `ClampedText` (3 lines with an inline "…more").
 - **Feed post order:** activity line (only when there is one), author,
   caption with the title first, hashtags, edge-to-edge image, link preview
   card, stats, actions, comments.
+- **Project page** (`/projects/[id]`): the same post with its full caption,
+  an `h1` title and comments open. Author card on the left; "About this
+  project", "Engagement", "More projects" and the footer on the right. Below
+  `lg` the post comes first, then the first two.
+- **Counts as bars:** `BarList` (`components/shared/BarList.tsx`), shared by
+  the project page and `/admin`. Public numbers leave hidden comments out
+  and never show channels, trends or who engages most.
 
 ## Responsive
 
