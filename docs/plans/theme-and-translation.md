@@ -106,6 +106,9 @@ undoing translations or hydration errors won't go away with the steps below.
 3. Look at both variants in light and dark mode at 390 and 1280: same size
    and weight as the other nav icons.
 
+**Done (2026-12-03).** `Palette` at `size-6` (desktop) and `size-5` (phones),
+matching the bell. `Sun` and `Moon` stay imported for the Display options.
+
 ## Phase 2: translation engine
 
 New folder `features/translation/` (client-only; nothing here runs on the

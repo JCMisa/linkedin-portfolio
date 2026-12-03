@@ -1,6 +1,6 @@
 "use client";
 
-import { MonitorIcon, Moon, Sun } from "lucide-react";
+import { MonitorIcon, Moon, Palette, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,18 +36,14 @@ const ModeToggle = ({ variant = "icon" }: { variant?: "icon" | "nav" }) => {
             aria-label="Appearance settings"
             className="flex h-13 w-14 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-foreground xl:w-18 2xl:w-20"
           >
-            <span className="relative flex size-6 items-center justify-center">
-              <Sun className="size-6 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-              <Moon className="absolute size-6 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-            </span>
+            <Palette className="size-6" />
             <span aria-hidden className="hidden text-xs leading-none xl:inline">
               Theme
             </span>
           </button>
         ) : (
           <Button variant="ghost" size="icon" aria-label="Appearance settings">
-            <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-            <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
+            <Palette className="size-5" />
           </Button>
         )}
       </PopoverTrigger>
