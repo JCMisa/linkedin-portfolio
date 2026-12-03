@@ -2,7 +2,7 @@
 
 import { EyeOffIcon, MoreHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { useNow } from "@/hooks/use-now";
@@ -83,6 +83,7 @@ export function CommentItem({
   mentionNames,
   replyCount,
   onReply,
+  highlighted = false,
 }: {
   comment: ProjectComment;
   projectId: string;
@@ -95,8 +96,16 @@ export function CommentItem({
   /** Top-level comments only: replies under it. */
   replyCount?: number;
   onReply?: (comment: ProjectComment) => void;
+  /** The target of a link: tinted, and scrolled to when it appears. */
+  highlighted?: boolean;
 }) {
   const nameId = useId();
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (highlighted) {
+      ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [highlighted]);
   const now = useNow();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -115,7 +124,7 @@ export function CommentItem({
   const busy = pending || remove.isPending;
 
   const copyLink = async () => {
-    const url = `${window.location.origin}/projects/${projectId}#comment-${comment.id}`;
+    const url = `${window.location.origin}/projects/${projectId}?comment=${comment.id}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Link copied.");
@@ -131,14 +140,17 @@ export function CommentItem({
 
   return (
     <article
+      ref={ref}
       id={`comment-${comment.id}`}
       aria-labelledby={nameId}
       aria-busy={busy || undefined}
       className={cn(
         "flex min-w-0 flex-1 scroll-mt-20 gap-2 transition-opacity",
         busy && "opacity-60",
+        highlighted && "-m-1.5 rounded-lg bg-primary-soft p-1.5",
       )}
     >
+      {highlighted && <span className="sr-only">Linked comment</span>}
       <PersonAvatar
         name={author.name}
         src={author.image}

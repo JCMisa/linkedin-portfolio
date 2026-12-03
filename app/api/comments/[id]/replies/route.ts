@@ -6,11 +6,12 @@ import { keysetPattern, UUID_PATTERN } from "@/lib/keyset";
 
 const querySchema = z.object({
   cursor: z.string().regex(keysetPattern(UUID_PATTERN)).optional(),
+  through: z.uuid().optional(),
 });
 
 /**
- * GET /api/comments/:id/replies?cursor — a comment's replies, oldest first,
- * 10 per batch. Hidden replies' text is withheld unless the viewer is the
+ * GET /api/comments/:id/replies?cursor&through — a comment's replies, oldest
+ * first, 10 per batch (`through`: the first batch reaches that reply). Hidden replies' text is withheld unless the viewer is the
  * owner or the reply's author.
  */
 export async function GET(
@@ -25,8 +26,15 @@ export async function GET(
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
+  const { cursor, through } = query.data;
   const user = await getSessionUser();
   return NextResponse.json(
-    await getCommentRepliesPage(id, query.data.cursor, user && toViewer(user)),
+    await getCommentRepliesPage(
+      id,
+      cursor,
+      user && toViewer(user),
+      undefined,
+      through,
+    ),
   );
 }

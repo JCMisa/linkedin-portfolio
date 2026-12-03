@@ -43,6 +43,7 @@ import type {
   OptimizedProject,
   ProjectComment,
   ProjectEngagement,
+  LinkedThread,
   ThreadComment,
 } from "./types";
 
@@ -402,18 +403,13 @@ const withoutCursor = ({ at: _at, ...row }: CommentRow): ProjectComment => ({
   myReaction: row.myReaction ?? null,
 });
 
-/**
- * One batch of a project's top-level comments, newest first. Each comment
- * carries its reply count and its newest reply (shown under it until the
- * thread is opened).
- */
-export async function getProjectCommentsPage(
-  projectId: string,
-  cursor: string | undefined,
+/** Top-level comments matching `where`, newest first, with reply counts. */
+function selectThreads(
+  where: SQL | undefined,
   viewer: CommentViewer,
-  limit = COMMENTS_PAGE_SIZE,
-): Promise<{ items: ThreadComment[]; nextCursor: string | null }> {
-  const rows = await db
+  limit: number,
+) {
+  return db
     .select({
       ...commentFields(viewer),
       // Inner table aliased so "comments"."id" means the outer row. (Drizzle's
@@ -425,19 +421,17 @@ export async function getProjectCommentsPage(
     })
     .from(Comments)
     .innerJoin(Users, eq(Comments.userId, Users.id))
-    .where(
-      and(
-        eq(Comments.projectId, projectId),
-        isNull(Comments.parentId),
-        afterKeyset(cursor, Comments.createdAt, Comments.id),
-      ),
-    )
+    .where(and(isNull(Comments.parentId), where))
     .orderBy(desc(Comments.createdAt), desc(Comments.id))
-    .limit(limit + 1);
-  const page = toKeysetPage(rows, limit, cursorOf);
+    .limit(limit);
+}
 
-  // The newest reply of each comment that has any, in one more query
-  const threadIds = page.items.filter((c) => c.replyCount > 0).map((c) => c.id);
+/** Adds each thread's newest reply, in one more query. */
+async function withLastReplies(
+  rows: Awaited<ReturnType<typeof selectThreads>>,
+  viewer: CommentViewer,
+): Promise<ThreadComment[]> {
+  const threadIds = rows.filter((c) => c.replyCount > 0).map((c) => c.id);
   const lastReplies = threadIds.length
     ? await db
         .selectDistinctOn([Comments.parentId], commentFields(viewer))
@@ -449,24 +443,77 @@ export async function getProjectCommentsPage(
   const lastReplyOf = new Map(
     lastReplies.map((r) => [r.parentId, withoutCursor(r)]),
   );
+  return rows.map(({ replyCount, ...row }) => ({
+    ...withoutCursor(row),
+    replyCount: Number(replyCount),
+    lastReply: lastReplyOf.get(row.id) ?? null,
+  }));
+}
 
+/**
+ * One batch of a project's top-level comments, newest first. Each comment
+ * carries its reply count and its newest reply (shown under it until the
+ * thread is opened).
+ */
+export async function getProjectCommentsPage(
+  projectId: string,
+  cursor: string | undefined,
+  viewer: CommentViewer,
+  limit = COMMENTS_PAGE_SIZE,
+): Promise<{ items: ThreadComment[]; nextCursor: string | null }> {
+  const rows = await selectThreads(
+    and(
+      eq(Comments.projectId, projectId),
+      afterKeyset(cursor, Comments.createdAt, Comments.id),
+    ),
+    viewer,
+    limit + 1,
+  );
+  const page = toKeysetPage(rows, limit, cursorOf);
   return {
-    items: page.items.map(({ replyCount, ...row }) => ({
-      ...withoutCursor(row),
-      replyCount: Number(replyCount),
-      lastReply: lastReplyOf.get(row.id) ?? null,
-    })),
+    items: await withLastReplies(page.items, viewer),
     nextCursor: page.nextCursor,
   };
 }
 
-/** One batch of a comment's replies, oldest first. */
+/**
+ * The thread a comment or reply belongs to, for links that point at it
+ * ("?comment=<id>"). Null when that comment is gone.
+ */
+export async function getCommentThread(
+  commentId: string,
+  viewer: CommentViewer,
+): Promise<LinkedThread | null> {
+  const [target] = await db
+    .select({ projectId: Comments.projectId, parentId: Comments.parentId })
+    .from(Comments)
+    .where(eq(Comments.id, commentId))
+    .limit(1);
+  if (!target) return null;
+  const rows = await selectThreads(
+    eq(Comments.id, target.parentId ?? commentId),
+    viewer,
+    1,
+  );
+  const [thread] = await withLastReplies(rows, viewer);
+  return thread ? { projectId: target.projectId, thread } : null;
+}
+
+/**
+ * One batch of a comment's replies, oldest first. With `through` (a linked
+ * reply), the first batch reaches that reply and one batch beyond it.
+ */
 export async function getCommentRepliesPage(
   commentId: string,
   cursor: string | undefined,
   viewer: CommentViewer,
   limit = REPLIES_PAGE_SIZE,
+  through?: string,
 ): Promise<{ items: ProjectComment[]; nextCursor: string | null }> {
+  const size =
+    through && !cursor
+      ? limit + (await countRepliesThrough(commentId, through))
+      : limit;
   const rows = await db
     .select(commentFields(viewer))
     .from(Comments)
@@ -478,9 +525,26 @@ export async function getCommentRepliesPage(
       ),
     )
     .orderBy(asc(Comments.createdAt), asc(Comments.id))
-    .limit(limit + 1);
-  const page = toKeysetPage(rows, limit, cursorOf);
+    .limit(size + 1);
+  const page = toKeysetPage(rows, size, cursorOf);
   return { items: page.items.map(withoutCursor), nextCursor: page.nextCursor };
+}
+
+/** Replies up to and including `replyId`; 0 when it isn't there any more. */
+async function countRepliesThrough(commentId: string, replyId: string) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(Comments)
+    .where(
+      and(
+        eq(Comments.parentId, commentId),
+        sql`(${Comments.createdAt}, ${Comments.id}) <= (
+          select t.${sql.identifier(Comments.createdAt.name)}, t.${sql.identifier(Comments.id.name)}
+          from ${Comments} t where t.${sql.identifier(Comments.id.name)} = ${replyId}
+        )`,
+      ),
+    );
+  return row?.n ?? 0;
 }
 
 /**

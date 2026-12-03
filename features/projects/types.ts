@@ -46,6 +46,9 @@ export type ProjectComment = {
   myReaction: ReactionType | null;
 };
 
+/** The thread a "?comment=<id>" link points into (GET /api/comments/:id). */
+export type LinkedThread = { projectId: string; thread: ThreadComment };
+
 /** A top-level comment with its thread summary. */
 export type ThreadComment = ProjectComment & {
   replyCount: number;

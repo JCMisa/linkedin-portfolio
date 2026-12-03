@@ -1,6 +1,6 @@
 # In-app notifications and activity: implementation plan
 
-Status: **Phases 1 to 3 done** (plan written 2026-12-03, revised the same
+Status: **Phases 1 to 4 done** (plan written 2026-12-03, revised the same
 day: no email). Tick each phase and add a "Notes" line as it lands, so a fresh
 session can pick up from here.
 
@@ -206,7 +206,7 @@ owner's to check.**
 
 ---
 
-## Phase 4: Opening the comment ☐
+## Phase 4: Opening the comment ☑
 
 **Model: Sonnet · thinking: medium**
 
@@ -221,6 +221,18 @@ owner's to check.**
 
 **Done when** a link to a reply deep in a long thread opens with it visible,
 a deleted one shows a short "no longer available" note, and `verify` passes.
+
+**Notes (2026-12-03):** `GET /api/comments/[id]` returns the top-level
+comment's thread; the replies come from the existing replies route with
+`?through=<reply id>` (first batch reaches that reply plus one more), so
+paging, reactions, edits and deletes work as in any thread.
+`ProjectDiscussion` reads `?comment=` under `<Suspense>`;
+`CommentsSection` shows that thread first (not twice), `CommentItem` tints
+and scrolls to the target. "Copy link" now writes `?comment=` (old
+`#comment-` links still scroll). The bell and activity links already used
+it. `verify` passes (94 tests; project pages still prerendered; first-load
+JS unchanged). Checked signed out on real comments at 390 and 1280; **replying
+and reacting inside a linked thread, signed in, is the owner's to check.**
 
 ---
 

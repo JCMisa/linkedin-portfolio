@@ -8,7 +8,7 @@ import {
 } from "@/lib/seo";
 import { JsonLd } from "@/components/shared/JsonLd";
 import { z } from "zod";
-import { CommentsSection } from "@/features/projects/components/CommentsSection";
+import { ProjectDiscussion } from "@/features/projects/components/ProjectDiscussion";
 import { getPersonalInfo } from "@/features/profile/queries";
 import {
   getMoreProjects,
@@ -165,7 +165,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
 
             <section id="discussion" className="scroll-mt-20 pt-1 pb-3">
               <h2 className="sr-only">Comments</h2>
-              <CommentsSection
+              <ProjectDiscussion
                 projectId={id}
                 initialPage={comments}
                 ownerHeadline={personalInfo?.industryRole ?? ""}

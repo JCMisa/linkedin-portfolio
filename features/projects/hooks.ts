@@ -14,7 +14,7 @@ import { useRef } from "react";
 import { toast } from "sonner";
 import type { ProjectsType } from "@/db/schema";
 import { getActionError } from "@/lib/action-result";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchJson, HttpError } from "@/lib/fetch-json";
 import {
   createComment,
   deleteComment,
@@ -32,6 +32,7 @@ import {
 } from "./lib/reactions";
 import type { ProjectCategory } from "./schemas";
 import type {
+  LinkedThread,
   OptimizedProject,
   ProjectComment,
   ProjectEngagement,
@@ -58,6 +59,9 @@ export const projectKeys = {
   comments: (projectId: string) => ["projects", projectId, "comments"] as const,
   replies: (projectId: string, commentId: string) =>
     ["projects", projectId, "comments", "replies", commentId] as const,
+  /** The threads opened by "?comment=" links. */
+  linked: (projectId: string) =>
+    ["projects", projectId, "comments", "linked"] as const,
   likes: (projectId: string) => ["projects", projectId, "likes"] as const,
   engagement: (projectId: string) =>
     ["projects", projectId, "engagement"] as const,
@@ -230,19 +234,24 @@ export function useProjectComments(
 
 /**
  * A comment's replies, oldest first, 10 per batch ("See previous replies").
- * Nothing loads until `enabled` (the thread is opened).
+ * Nothing loads until `enabled` (the thread is opened). With `through` (a
+ * linked reply), the first batch reaches that reply.
  */
 export function useCommentReplies(
   projectId: string,
   commentId: string,
   enabled: boolean,
+  through?: string,
 ) {
+  const key = projectKeys.replies(projectId, commentId);
   return useInfiniteQuery({
-    queryKey: projectKeys.replies(projectId, commentId),
+    queryKey: through ? [...key, "through", through] : key,
     queryFn: async ({ pageParam }) => {
-      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
+      const params = new URLSearchParams();
+      if (pageParam) params.set("cursor", pageParam);
+      else if (through) params.set("through", through);
       const page = await fetchJson<RepliesPage>(
-        `/api/comments/${commentId}/replies${qs}`,
+        `/api/comments/${commentId}/replies?${params}`,
       );
       return { ...page, items: page.items.map(reviveComment) };
     },
@@ -250,6 +259,43 @@ export function useCommentReplies(
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
   });
+}
+
+const isNotFound = (error: unknown) =>
+  error instanceof HttpError && error.status === 404;
+
+/**
+ * The thread a "?comment=<id>" link points into. `gone` when the comment was
+ * deleted or belongs to another project. Cached in the shape of a comment
+ * list, so reactions, edits and deletes update it like the others.
+ */
+export function useLinkedThread(projectId: string, commentId?: string) {
+  const query = useInfiniteQuery({
+    queryKey: [...projectKeys.linked(projectId), commentId],
+    queryFn: async () => {
+      const linked = await fetchJson<LinkedThread>(
+        `/api/comments/${commentId}`,
+      );
+      return {
+        projectId: linked.projectId,
+        items: [reviveComment(linked.thread)],
+      };
+    },
+    initialPageParam: null,
+    getNextPageParam: () => undefined,
+    enabled: !!commentId,
+    retry: (failures, error) => !isNotFound(error) && failures < 1,
+  });
+  const page = query.data?.pages[0];
+  // A 404 wins over rows still cached from before the delete
+  const gone =
+    isNotFound(query.error) || (!!page && page.projectId !== projectId);
+  return {
+    thread: gone ? undefined : page?.items[0],
+    gone,
+    failed: query.isError && !page,
+    retry: () => query.refetch(),
+  };
 }
 
 /**
@@ -588,8 +634,28 @@ export function useCreateComment(projectId: string) {
           },
       );
       if (threadId) {
-        qc.setQueryData<InfiniteData<RepliesPage>>(
-          projectKeys.replies(projectId, threadId),
+        // A linked thread shows the reply too
+        qc.setQueriesData<InfiniteData<{ items: ThreadComment[] }>>(
+          { queryKey: projectKeys.linked(projectId) },
+          (data) =>
+            data && {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.map((item) =>
+                  item.id === threadId
+                    ? {
+                        ...item,
+                        replyCount: item.replyCount + 1,
+                        lastReply: draft,
+                      }
+                    : item,
+                ),
+              })),
+            },
+        );
+        qc.setQueriesData<InfiniteData<RepliesPage>>(
+          { queryKey: projectKeys.replies(projectId, threadId) },
           (data) =>
             data && {
               ...data,

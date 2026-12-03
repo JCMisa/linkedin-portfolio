@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
 import {
   useCreateComment,
+  useLinkedThread,
   useProjectComments,
   type CommentsPage,
 } from "../hooks";
@@ -22,6 +23,7 @@ export function CommentsSection({
   ownerHeadline,
   initialPage,
   autoFocus = false,
+  linkedCommentId,
   className,
 }: {
   projectId: string;
@@ -31,15 +33,23 @@ export function CommentsSection({
   initialPage?: CommentsPage;
   /** Focus the composer (opened with the post's Comment button). */
   autoFocus?: boolean;
+  /** From a "?comment=" link: its thread shows first, highlighted. */
+  linkedCommentId?: string;
   className?: string;
 }) {
   const { user: me, isAdmin, isLoading: userLoading } = useCurrentUser();
   const thread = useProjectComments(projectId, initialPage);
   const create = useCreateComment(projectId);
-  const { comments } = thread;
+  const linked = useLinkedThread(projectId, linkedCommentId);
+  const pinned = linkedCommentId ? linked.thread : undefined;
+  // The linked thread isn't listed twice
+  const comments = thread.comments.filter((c) => c.id !== pinned?.id);
 
   // Roughly how many comments and replies aren't on screen yet
-  const shown = comments.reduce((n, c) => n + 1 + c.replyCount, 0);
+  const shown = [...comments, ...(pinned ? [pinned] : [])].reduce(
+    (n, c) => n + 1 + c.replyCount,
+    0,
+  );
   const remaining = Math.max(0, thread.total - shown);
 
   // A "#comment-<id>" link scrolls to that comment once it has loaded
@@ -51,7 +61,7 @@ export function CommentsSection({
     if (!el) return;
     scrolled.current = true;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [comments]);
+  }, [thread.comments]);
 
   return (
     <div className={cn("flex w-full flex-col gap-4", className)}>
@@ -75,6 +85,41 @@ export function CommentsSection({
           }}
         />
       )}
+
+      {linkedCommentId &&
+        (pinned ? (
+          <CommentThread
+            key={linkedCommentId}
+            comment={pinned}
+            projectId={projectId}
+            me={me}
+            isAdmin={isAdmin}
+            ownerHeadline={ownerHeadline}
+            linkedId={linkedCommentId}
+          />
+        ) : linked.gone ? (
+          <p
+            role="status"
+            className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground"
+          >
+            That comment is no longer available.
+          </p>
+        ) : linked.failed ? (
+          <p role="alert" className="text-sm text-muted-foreground">
+            Couldn&apos;t load that comment.{" "}
+            <button
+              type="button"
+              onClick={() => linked.retry()}
+              className="cursor-pointer font-semibold text-primary hover:underline"
+            >
+              Try again
+            </button>
+          </p>
+        ) : (
+          <div aria-busy>
+            <CommentSkeleton />
+          </div>
+        ))}
 
       {thread.isLoading ? (
         <div className="flex flex-col gap-4" aria-busy>

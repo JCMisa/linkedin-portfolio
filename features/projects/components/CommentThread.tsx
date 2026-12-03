@@ -61,27 +61,38 @@ export function CommentThread({
   me,
   isAdmin,
   ownerHeadline,
+  linkedId,
 }: {
   comment: ThreadComment;
   projectId: string;
   me: Viewer | null;
   isAdmin: boolean;
   ownerHeadline: string;
+  /** The comment or reply a link points at: highlighted and on screen. */
+  linkedId?: string;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const linkedReply = linkedId !== comment.id ? linkedId : undefined;
+  const [expanded, setExpanded] = useState(!!linkedReply);
   /** The open reply box: who it answers, its mention, a key to refocus it. */
   const [replyTo, setReplyTo] = useState<{
     targetId: string;
     prefill: string;
     key: number;
   }>();
-  const replies = useCommentReplies(projectId, comment.id, expanded);
+  const replies = useCommentReplies(
+    projectId,
+    comment.id,
+    expanded,
+    linkedReply,
+  );
   const create = useCreateComment(projectId);
   const router = useRouter();
 
   const loaded = replies.data?.pages.flatMap((page) => page.items);
   const shown: ProjectComment[] = expanded
-    ? (loaded ?? (comment.lastReply ? [comment.lastReply] : []))
+    ? (loaded ??
+      // A linked reply appears with the ones above it, so it stays put
+      (comment.lastReply && !linkedReply ? [comment.lastReply] : []))
     : comment.lastReply
       ? [comment.lastReply]
       : [];
@@ -113,6 +124,7 @@ export function CommentThread({
       mentionNames={mentionNames}
       replyCount={top ? comment.replyCount : undefined}
       onReply={startReply}
+      highlighted={c.id === linkedId}
     />
   );
 
