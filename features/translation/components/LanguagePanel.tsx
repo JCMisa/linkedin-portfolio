@@ -60,6 +60,14 @@ function LanguageList() {
   const nameOf = (code: LanguageCode) =>
     LANGUAGES.find((l) => l.code === code)?.name;
 
+  // Languages the browser can't translate yet go to the bottom; the sort is
+  // stable, so the rest keep their order
+  const languages = [...LANGUAGES].sort(
+    (a, b) =>
+      Number(availability[a.code] === "unavailable") -
+      Number(availability[b.code] === "unavailable"),
+  );
+
   return (
     <div className="space-y-2">
       <ul>
@@ -80,7 +88,7 @@ function LanguageList() {
             )}
           </button>
         </li>
-        {LANGUAGES.map(({ code, nativeName }) => {
+        {languages.map(({ code, nativeName }) => {
           const unavailable = availability[code] === "unavailable";
           return (
             <li key={code}>
