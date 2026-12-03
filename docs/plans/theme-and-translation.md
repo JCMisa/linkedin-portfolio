@@ -117,7 +117,7 @@ server):
 ```
 features/translation/
   constants.ts          LANGUAGES: code, English name, own name (日本語…)
-  translator-api.d.ts   the Translator / LanguageDetector types we use
+  lib/translator-api.ts the Translator types we use (+ LanguageDetector in phase 4)
   lib/support.ts        isSupported(), availability per language
   lib/text.ts           pure helpers: what to skip, dedupe, batching (tested)
   lib/page-translator.ts  walk, translate, observe, restore
@@ -158,6 +158,47 @@ features/translation/
 4. **Bundle:** `page-translator.ts` is loaded with a dynamic `import()` on
    first use, so it adds nothing to first-load JS for visitors who never
    translate.
+
+**Done (2026-12-03).** Notes for later phases:
+
+- **Files:** `constants.ts`, `lib/translator-api.ts` (types plus
+  `getTranslatorApi()`, read from `globalThis` instead of a global `.d.ts`),
+  `lib/support.ts`, `lib/text.ts` (+ test) and `lib/page-translator.ts`.
+  `LanguageDetector` types are left for phase 4.
+- **API for phase 3:**
+  - `translationAvailability(code)` returns `"unsupported"` or one of the
+    four availability values.
+  - `getTextTranslator(code, onProgress)` gives a cached
+    `(text) => Promise<string>`. Call it from the click when the language
+    must be downloaded.
+  - `translatePage({ translate, lang })` returns `{ ready, restore }`.
+    Import `page-translator.ts` dynamically.
+- **One call per string, no batching:** the Translator API takes one
+  string per call. Calls run four at a time, nearest the viewport first,
+  and repeat strings are served from the cache.
+- **Hydration:** a node is translated only once its parent element carries
+  React's `__reactFiber$…` property. Anything without one is translated
+  after 5 s (it isn't React's).
+- **Skipped as well:** `svg`, `kbd` and `template`, plus "6mo", "v3" and
+  similar number-and-letter strings. `/admin` is skipped by default.
+- **Checked:** the engine was bundled with esbuild and injected into the
+  production build in headless Chrome, with a fake translator that wraps
+  text in ⟪…⟫. It started at `DOMContentLoaded`, earlier than the real
+  button will, on a project page (1280), the home feed (1280) and
+  `/profile` (390), including client navigation to `/experiences` and
+  `/certificates`:
+  - no hydration or console errors;
+  - 90–98% of visible text translated, and what was left is meant to be
+    skipped;
+  - nothing translated twice;
+  - nothing translated left after `restore()`, and `lang` back to `en`.
+
+  The real Translator API hasn't run yet (headless Chrome can't download
+  models). Phase 3 tests it in desktop Chrome.
+
+- **Phase 4:** names and user-written text (post author, reactors, the
+  activity line) are translated for now, as expected until
+  `translate="no"` goes on them.
 
 ## Phase 3: language button
 
