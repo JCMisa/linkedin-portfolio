@@ -3,7 +3,7 @@ import type { ClerkProvider, SignIn } from "@clerk/nextjs";
 import { shadcn } from "@clerk/ui/themes";
 
 /**
- * Every Clerk widget (forms, account menu, profile modal). Values point at the
+ * Every Clerk widget (forms and the profile modal). Values point at the
  * tokens in app/globals.css, so dark mode and the accent follow by themselves.
  */
 export const clerkAppearance: ComponentProps<

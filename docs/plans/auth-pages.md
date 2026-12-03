@@ -195,6 +195,15 @@ make the label clickable. Replace it with the site's own menu:
 4. Remove the `UserButton` imports from the navbar if nothing else uses
    them.
 
+**Done (2026-12-03).** Notes:
+
+- `features/users/components/MeMenu.tsx` replaced both `UserButton`s
+  (`variant="nav"` or `"icon"`). It isn't modal, so Clerk's profile dialog
+  can take focus.
+- Open, Esc, focus return and clicking "Me" were checked with a temporary
+  fake user. "Manage account", "Sign out" and the owner's "Admin" item need
+  a real sign-in (phase 6).
+
 ## Phase 6: checks and docs
 
 1. `npm run typecheck`, `lint`, `test`, `format:check` and `build`; the

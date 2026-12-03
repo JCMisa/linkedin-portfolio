@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import {
   ActivityIcon,
   BriefcaseBusinessIcon,
-  ChevronDownIcon,
   GalleryVerticalEndIcon,
   HomeIcon,
   LaptopMinimalIcon,
@@ -18,7 +17,7 @@ import {
   UserIcon,
   type LucideIcon,
 } from "lucide-react";
-import { UserButton, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -31,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shared/Logo";
 import { useCurrentUser } from "@/features/users/hooks";
+import { MeMenu } from "@/features/users/components/MeMenu";
 import { cn } from "@/lib/utils";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
@@ -166,26 +166,6 @@ function MainNavItems({ variant }: { variant: NavVariant }) {
   );
 }
 
-/** LinkedIn's "Me ▾": the avatar opens the account menu. */
-function MeItem() {
-  return (
-    <div className={cn(navItemClass, "text-muted-foreground")}>
-      <UserButton
-        appearance={{
-          elements: { avatarBox: "size-6", userButtonTrigger: "rounded-full" },
-        }}
-      />
-      <span
-        aria-hidden
-        className="hidden items-center text-xs leading-none xl:flex"
-      >
-        Me
-        <ChevronDownIcon className="size-3.5" />
-      </span>
-    </div>
-  );
-}
-
 /** The ☰ menu (phones and tablets): every page, plus the footer links. */
 function MenuSheet({ isAdmin }: { isAdmin: boolean }) {
   return (
@@ -258,7 +238,7 @@ const Navbar = () => {
           <ModeToggle variant="nav" />
           {user && <NotificationBell variant="nav" />}
           {user ? (
-            <MeItem />
+            <MeMenu variant="nav" className={navItemClass} />
           ) : (
             <Button variant="outline" size="sm" className="mx-2" asChild>
               <SignInLink>Sign in</SignInLink>
@@ -285,9 +265,7 @@ const Navbar = () => {
           <ModeToggle />
           {user && <NotificationBell variant="icon" />}
           {user ? (
-            <div className="flex size-9 items-center justify-center">
-              <UserButton appearance={{ elements: { avatarBox: "size-7" } }} />
-            </div>
+            <MeMenu />
           ) : (
             <Button variant="outline" size="sm" asChild>
               <SignInLink>Sign in</SignInLink>
