@@ -130,9 +130,30 @@ that fight the site's styles and plain fixes don't work.
   `features/auth/components/AuthFrame.tsx`; `sign-in/layout.tsx` and
   `sign-up/layout.tsx` pass its `variant`, and each segment has its own
   `loading.tsx` (`AuthFormLoading`).
-- `AuthShowcase` shows the latest project (`getLatestProjects(1)`).
-- `ClerkProvider` `localization` replaces Clerk's sign-in subtitle, which
-  also said "Welcome back".
+
+**Redone the same day, after review: a LinkedIn-style page** (the panel and
+form looked like two floating cards):
+
+- **No main navbar or chatbot on auth pages.** They moved out of the root
+  layout into `components/layout/SiteChrome.tsx`, rendered by
+  `app/(routes)/layout.tsx`, `app/admin/layout.tsx`, `app/resume/layout.tsx`,
+  `app/not-found.tsx` and `app/error.tsx` (those two replace the section's
+  layout, so they bring it themselves). The home page and its `loading.tsx`
+  moved into `app/(routes)/` (same URL). A new top-level section needs a
+  layout that renders `<SiteChrome />`.
+- `AuthFrame` is the whole page on `bg-card`: its own header (`Wordmark`
+  "Misa [JC]" from `components/shared/Logo.tsx`, theme button, "Join now",
+  "Sign in"), a big light headline over a flush Clerk form, the illustration
+  on a light circle, and a footer.
+- Illustration: Storyset "Instant information" (Freepik), from the owner's
+  Figma file, turned into `AuthIllustration.tsx`; its colors are `--illo-*`
+  variables in `app/globals.css` (the accent follows the theme). Its free
+  license needs the "Illustration by Storyset" credit, which is in the
+  footer: keep it.
+- Clerk's title stays the h1 but is `sr-only` on the first step
+  (`globals.css`, `.cl-signIn-start` / `.cl-signUp-start`).
+- `AuthShowcase` (perks, latest project) and the Clerk `localization`
+  override are gone.
 
 ## Phase 4: back where you started
 

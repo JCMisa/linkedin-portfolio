@@ -24,17 +24,22 @@ export const clerkAppearance: ComponentProps<
   },
 };
 
-/** <SignIn> and <SignUp>: a flat site card with the site's pill buttons. */
+/**
+ * <SignIn> and <SignUp>: no card, the form sits on the page like LinkedIn's,
+ * with the site's pill buttons.
+ */
 export const authAppearance: ComponentProps<typeof SignIn>["appearance"] = {
   options: {
     logoPlacement: "none",
     socialButtonsPlacement: "top",
     socialButtonsVariant: "blockButton",
+    elevation: "flush",
   },
   elements: {
-    rootBox: "w-full max-w-100",
-    cardBox: "w-full rounded-lg border-0 shadow-none",
-    card: "rounded-lg border-0 bg-card px-5 shadow-none sm:px-8",
+    rootBox: "w-full",
+    cardBox: "w-full max-w-none rounded-none border-0 shadow-none",
+    card: "gap-6 rounded-none border-0 bg-transparent p-0 shadow-none",
+    header: "items-start text-left",
     headerTitle: "text-2xl font-semibold",
     socialButtons: "grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2",
     socialButtonsBlockButton:
@@ -44,8 +49,10 @@ export const authAppearance: ComponentProps<typeof SignIn>["appearance"] = {
     formFieldInput: "h-10 border border-input",
     formButtonPrimary:
       "h-10 rounded-full text-sm font-semibold shadow-none hover:bg-primary-hover",
-    footer: "bg-card bg-none",
+    footer: "bg-transparent bg-none",
+    footerAction: "justify-start px-0",
+    footerActionText: "text-base text-foreground",
     footerActionLink:
-      "font-semibold text-primary hover:text-primary-hover hover:underline",
+      "text-base font-semibold text-primary hover:text-primary-hover hover:underline",
   },
 };

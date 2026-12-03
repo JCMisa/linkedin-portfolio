@@ -149,6 +149,22 @@
   --brand-whatsapp: #25d366;
   --brand-telegram: #26a5e4;
 
+  /* Auth illustration (features/auth/components/AuthIllustration.tsx). It
+     sits on a light circle in both modes, like LinkedIn's, so these values
+     don't change in .dark. */
+  --illo-backdrop: color-mix(in oklch, var(--accent-light) 10%, #ffffff);
+  --illo-accent: var(--accent-light);
+  --illo-ink: #263238;
+  --illo-ink-2: #37474f;
+  --illo-ink-3: #455a64;
+  --illo-gray: #a6a6a6;
+  --illo-gray-2: #c7c7c7;
+  --illo-line: #ebebeb;
+  --illo-line-2: #dbdbdb;
+  --illo-skin: #f7a9a0;
+  --illo-paper: #ffffff;
+  --illo-shade: #000000;
+
   --border: #e0dfdc;
   --input: #b8b7b4;
   --ring: var(--primary);
@@ -240,6 +256,13 @@
   /* Like LinkedIn's dark navbar: a white square with dark letters */
   --logo: #ffffff;
   --logo-foreground: var(--card);
+}
+
+/* Auth pages: on the first step the big line above the form says what Clerk's
+   title says, so the title (the page's h1) is kept for screen readers only.
+   Later steps ("Check your email") show it. */
+:is(.cl-signIn-start, .cl-signUp-start) .cl-header {
+  @apply sr-only;
 }
 
 @layer base {

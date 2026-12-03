@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import Navbar from "@/components/layout/Navbar";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
-import { ChatbotDock } from "@/features/chatbot/components/ChatbotDock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { DragScroll } from "@/components/providers/DragScroll";
@@ -72,13 +69,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider
-      appearance={clerkAppearance}
-      // The side panel already says "Welcome back" (features/auth)
-      localization={{
-        signIn: { start: { subtitle: "Use your email or a social account" } },
-      }}
-    >
+    <ClerkProvider appearance={clerkAppearance}>
       <html lang="en" suppressHydrationWarning>
         <head>
           {/* Saved theme color, applied before paint (no flash of the default) */}
@@ -100,12 +91,9 @@ export default function RootLayout({
             <NuqsAdapter>
               <QueryProvider>
                 <TooltipProvider>
-                  <Navbar />
+                  {/* The navbar and chatbot come from each section's layout
+                      (components/layout/SiteChrome.tsx); auth has its own */}
                   {children}
-                  {/* usePathname() is request data, so it needs a boundary */}
-                  <Suspense fallback={null}>
-                    <ChatbotDock />
-                  </Suspense>
                 </TooltipProvider>
               </QueryProvider>
             </NuqsAdapter>

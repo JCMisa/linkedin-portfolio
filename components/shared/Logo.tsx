@@ -10,6 +10,25 @@ const LETTERS =
  * letters, like LinkedIn's dark navbar. Keep it in sync with
  * public/logo.svg (the static icons are generated from it).
  */
+/**
+ * The long form, "Misa" + the mark, like LinkedIn's wordmark. Decorative:
+ * the link or heading around it carries the accessible name.
+ */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex items-center gap-0.5 text-[1.75rem] leading-none font-bold tracking-tight text-primary",
+        className,
+      )}
+    >
+      Misa
+      <Logo className="size-[1.1em]" />
+    </span>
+  );
+}
+
 export function Logo({ className }: { className?: string }) {
   return (
     <svg
