@@ -124,6 +124,16 @@ that fight the site's styles and plain fixes don't work.
 3. Sentence-case copy and a `title` for each page through `pageMetadata()`
    with `robots` kept as `noindex`.
 
+**Done (2026-12-03).** Notes:
+
+- The frame moved from `app/(auth)/layout.tsx` to
+  `features/auth/components/AuthFrame.tsx`; `sign-in/layout.tsx` and
+  `sign-up/layout.tsx` pass its `variant`, and each segment has its own
+  `loading.tsx` (`AuthFormLoading`).
+- `AuthShowcase` shows the latest project (`getLatestProjects(1)`).
+- `ClerkProvider` `localization` replaces Clerk's sign-in subtitle, which
+  also said "Welcome back".
+
 ## Phase 4: back where you started
 
 1. A helper (e.g. `signInHref(path)` in `lib/`) that builds

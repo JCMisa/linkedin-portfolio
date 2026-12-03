@@ -72,7 +72,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider appearance={clerkAppearance}>
+    <ClerkProvider
+      appearance={clerkAppearance}
+      // The side panel already says "Welcome back" (features/auth)
+      localization={{
+        signIn: { start: { subtitle: "Use your email or a social account" } },
+      }}
+    >
       <html lang="en" suppressHydrationWarning>
         <head>
           {/* Saved theme color, applied before paint (no flash of the default) */}

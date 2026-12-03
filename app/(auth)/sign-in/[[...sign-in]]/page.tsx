@@ -3,9 +3,15 @@ import { Suspense } from "react";
 import { SignIn } from "@clerk/nextjs";
 import { AuthCardSkeleton } from "@/components/shared/AuthCardSkeleton";
 import { authAppearance } from "@/lib/clerk-appearance";
+import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Sign in",
+  ...pageMetadata({
+    title: "Sign in",
+    description:
+      "Sign in to react to projects, comment and ask JCM AI about John Carlo Misa.",
+    path: "/sign-in",
+  }),
   robots: { index: false, follow: false },
 };
 
