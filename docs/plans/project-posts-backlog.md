@@ -67,7 +67,9 @@ phase-by-phase plan and notes are in git history as
 
 ### Navbar and sign-in
 
-Tasks 1 (sign-in and sign-up pages) and 2 ("Me" menu) are done.
+Tasks 1 (sign-in and sign-up pages) and 2 ("Me" menu) are done. Tasks 3
+and 4 are planned in `docs/plans/theme-and-translation.md`: translation uses
+the browser's built-in translator (decided 2026-12-03).
 
 3. **Theme button icon:** it opens light/dark mode and the accent picker, so
    the sun/moon icon undersells it. Switch to a palette or settings-style
