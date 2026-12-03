@@ -34,76 +34,41 @@ phase-by-phase plan and notes are in git history as
   as `docs/plans/notifications.md`): a navbar bell (`features/notifications/`),
   `/admin/activity`, and `?comment=` links that open a comment's thread.
   Rules: `.claude/rules/data-layer.md`, "Notifications and activity".
+- **Auth pages and the "Me" menu** (finished 2026-12-03, plan in git history
+  as `docs/plans/auth-pages.md`): LinkedIn-style `/sign-in` and
+  `/sign-up` (`features/auth/`, own header and footer, no navbar or
+  chatbot), Clerk styled in `lib/clerk-appearance.ts`, return-to-page links
+  (`lib/sign-in-href.ts`) and `MeMenu` instead of Clerk's `UserButton`. The
+  navbar and chatbot come from `SiteChrome` in each section's layout.
+  Rules: `.claude/rules/ui-design.md`, "Auth pages", and
+  `.claude/rules/routes-seo.md`.
+- **Comment images upload on send** (2026-12-03): the image stays in the
+  browser until the comment is sent, and a failed save deletes it
+  (`discardUnusedCommentImage`), so removed or abandoned images never reach
+  Cloudinary. Images left by project and account deletes before 2026-12-01
+  weren't found in `jcm/comments/` (2026-12-03), so there's no cleanup job.
 
-## Open items from notifications
+## Known behavior (by design)
 
-- **Owner:** apply migration `0016` to production if it's a separate database,
-  then deploy.
-- **Owner, with a test account:** comment on a project; check it appears in
-  your bell and reply. The test account's bell should count 1, clear when
-  opened, and open the reply highlighted. Reply to that reply too.
-- **Owner:** react from the test account; check your bell and
-  `/admin/activity` (each filter, scrolling past 30 rows, 390 and 1280 wide,
-  light and dark).
-- **Owner:** inside a highlighted thread, react and reply; then delete the
-  linked comment and look for "no longer available".
-- Your bell shows "9+" the first time: nothing is marked seen yet. Activity
-  from your **other** accounts shows like a visitor's.
+- Activity from the owner's **other** accounts shows like a visitor's, in the
+  bell, the activity line and the admin counts (only `OWNER_CLERK_USER_ID`
+  is excluded).
+- The bell shows "9+" the first time: nothing is marked seen yet.
 - Replies written before `comments.replyToId` notify the top-level comment's
-  author. So does a reply whose answered reply was later deleted.
-
-## Open items from the redesign
-
-- **Owner:** add `GIPHY_API_KEY` to `.env.local` and Vercel (GIFs are off
-  until then).
-- **Owner:** signed-in manual checks are still pending: posting, replying,
-  editing, hiding and deleting comments, image and GIF comments, reacting
-  and sharing from the feed and the project page, and the owner's edit and
-  delete buttons on the activity line.
-- **Known gap:** an image uploaded and then removed before posting stays in
-  Cloudinary (`jcm/comments/`), as do images orphaned by project or account
-  deletes before 2026-12-01. A cleanup job could fix both.
-- The activity line can show the owner's **other** accounts (only
-  `OWNER_CLERK_USER_ID` is excluded). That's expected.
-
-## Open items from the admin analytics
-
-- **Owner:** look at `/admin`, `/admin/posts`, a post's page and the hidden
-  comments tab with your real data (it all needs your sign-in), and try
-  Unhide, Delete and "Edit post".
-- **Counts include everyone,** the owner's own accounts too, and "reactions
-  over time" counts new reactors only (changing a reaction isn't new).
-- `/admin/posts` returns every project, unpaged, which is fine for dozens of
-  projects; page it if there are hundreds.
-- The Posts nav badge is the number of hidden comments, but its screen-reader
-  text reads "waiting", like the other badges.
-- Posts that were deleted don't appear (their activity goes with them).
-
-## Open items from the project page redesign
-
-- **Owner, signed in, on a project page:** react, comment, reply and share;
-  check that "Engagement" catches up (it can trail the post's own stats row);
-  edit the project from the header; delete a throwaway project and see that
-  you land on `/` (watch for a flash of "not found").
-- **Owner:** check that feed posts still show Edit and Delete, and that
-  `/admin` and a post's analytics page look as before (the bar list moved).
-- **Owner, after deploying:** paste a project's URL into Google's Rich
-  Results Test. The structured data was checked against the schema.org
-  vocabulary locally, not with an online validator.
+  author, as does a reply whose answered reply was later deleted.
+- "Reactions over time" counts new reactors only (changing a reaction isn't
+  new). Deleted posts and their activity don't appear in the analytics.
+- `/admin/posts` returns every project, unpaged: fine for dozens, page it if
+  there are hundreds.
+- The Posts nav badge counts hidden comments, but its screen-reader text
+  reads "waiting", like the other badges.
 
 ## Suggested next tasks
 
 ### Navbar and sign-in
 
-Tasks 1 and 2 are done (2026-12-03, plan and notes in
-`docs/plans/auth-pages.md`).
+Tasks 1 (sign-in and sign-up pages) and 2 ("Me" menu) are done.
 
-1. **Sign-in and sign-up pages:** redesign them (they look plain now) to match
-   the site: a branded side panel or hero next to the Clerk form, styled with
-   Clerk's `appearance` using the site's tokens, accent and dark mode.
-2. **"Me" menu in the navbar:** the whole avatar + "Me ▾" block should open
-   the menu. Today only the avatar does; the "Me" label and the chevron don't
-   respond.
 3. **Theme button icon:** it opens light/dark mode and the accent picker, so
    the sun/moon icon undersells it. Switch to a palette or settings-style
    icon (the language picker below gets its own button).
@@ -203,8 +168,8 @@ Tasks 1 and 2 are done (2026-12-03, plan and notes in
 21. **Per-project share images:** each project gets its own Open Graph
     image (title, cover, stats) instead of the site-wide one, so shared
     links stand out on LinkedIn and chat apps.
-22. **Cloudinary cleanup job:** a scheduled job that deletes comment images
-    no comment uses (the known gap above).
+22. **Cloudinary cleanup job:** not needed since images upload on send (see
+    "Already built").
 23. **Chatbot analytics for the owner:** questions asked, refusals and
     chats used per day in `/admin`, to see what visitors want to know
     (storing questions is new personal data: update the privacy page and

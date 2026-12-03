@@ -10,7 +10,10 @@ import {
   type CommentGif,
   type CommentImage,
 } from "../lib/attachments";
-import { verifyCommentImage } from "../lib/comment-image";
+import {
+  discardUnusedCommentImage,
+  verifyCommentImage,
+} from "../lib/comment-image";
 import { enforceLimit } from "@/lib/rate-limit";
 import { adminActionClient, authActionClient } from "@/lib/safe-action";
 import type { UsersType } from "@/db/schema";
@@ -26,6 +29,7 @@ import { COMMENTS_TAG } from "../queries";
 import {
   commentIdSchema,
   createCommentSchema,
+  type CreateCommentInput,
   editCommentSchema,
   setCommentHiddenSchema,
   setCommentReactionSchema,
@@ -44,25 +48,40 @@ const actorOf = (user: UsersType): Actor => ({
 /** Adds a comment, or a reply when `parentId` is set. */
 export const createComment = authActionClient
   .inputSchema(createCommentSchema)
-  .action(async ({ parsedInput: { image, gif, ...input }, ctx: { user } }) => {
-    await enforceLimit("comment", user.userId, "commenting");
-
-    // Never trust what the browser says it attached
-    let attachment: CommentImage | CommentGif | undefined;
-    if (image) attachment = await verifyCommentImage(image);
-    if (gif) {
-      const parsed = parseGif(gif);
-      if (!parsed) throw new ActionError("That GIF can't be used.");
-      attachment = parsed;
+  .action(async ({ parsedInput, ctx: { user } }) => {
+    try {
+      return await saveComment(user, parsedInput);
+    } catch (error) {
+      // The browser uploads the image only when sending, so a failed save
+      // would leave it unused in Cloudinary
+      const { image } = parsedInput;
+      if (image) after(() => discardUnusedCommentImage(image));
+      throw error;
     }
-
-    const comment = await insertComment(actorOf(user), {
-      ...input,
-      attachment,
-    });
-    updateTag(COMMENTS_TAG);
-    return comment;
   });
+
+async function saveComment(
+  user: UsersType,
+  { image, gif, ...input }: CreateCommentInput,
+) {
+  await enforceLimit("comment", user.userId, "commenting");
+
+  // Never trust what the browser says it attached
+  let attachment: CommentImage | CommentGif | undefined;
+  if (image) attachment = await verifyCommentImage(image);
+  if (gif) {
+    const parsed = parseGif(gif);
+    if (!parsed) throw new ActionError("That GIF can't be used.");
+    attachment = parsed;
+  }
+
+  const comment = await insertComment(actorOf(user), {
+    ...input,
+    attachment,
+  });
+  updateTag(COMMENTS_TAG);
+  return comment;
+}
 
 /**
  * The author changes their comment's text, or removes its image or GIF

@@ -1,5 +1,8 @@
 import "server-only";
 import { after } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { Comments } from "@/db/schema";
 import { deleteImageById, getImageInfo } from "@/lib/cloudinary";
 import { env } from "@/lib/env";
 import { ActionError } from "@/lib/errors";
@@ -42,4 +45,26 @@ export async function verifyCommentImage(input: {
     );
   }
   return { imageUrl: info.secureUrl, imagePublicId: parsed.imagePublicId };
+}
+
+/**
+ * After a comment failed to save: deletes the image the browser uploaded
+ * for it. Only one of ours in jcm/comments/ and only when no comment uses
+ * it, so a request naming someone else's image can't remove it.
+ */
+export async function discardUnusedCommentImage(input: {
+  url: string;
+  publicId: string;
+}) {
+  const parsed = parseCommentImage(
+    input,
+    env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+  );
+  if (!parsed) return;
+  const [used] = await db
+    .select({ id: Comments.id })
+    .from(Comments)
+    .where(eq(Comments.imagePublicId, parsed.imagePublicId))
+    .limit(1);
+  if (!used) await deleteImageById(parsed.imagePublicId);
 }

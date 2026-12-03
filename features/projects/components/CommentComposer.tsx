@@ -45,15 +45,21 @@ const GifPanel = dynamic(loadGifPanel, { loading: PanelLoading });
 /** Hovering or focusing a picker button starts its download early. */
 const preload = { emoji: loadEmojiPanel, gif: loadGifPanel };
 
-/** A new attachment in the box: an image (uploading or done) or a GIF. */
+/**
+ * A new attachment in the box: an image or a GIF. The image stays on the
+ * visitor's device until they send, so a removed or abandoned one never
+ * reaches Cloudinary.
+ */
 type Attachment =
   | {
       kind: "image";
-      /** Local preview (object URL) while it uploads. */
+      file: File;
+      /** Local preview (object URL). */
       previewUrl: string;
-      progress: number;
-      uploaded?: UploadedCommentImage;
-      abort: AbortController;
+      /** Upload progress from 0 to 1 while sending, otherwise null. */
+      progress: number | null;
+      /** Cancels the upload in progress. */
+      abort?: AbortController;
     }
   | { kind: "gif"; gif: PickedGif };
 
@@ -123,11 +129,11 @@ export function CommentComposer({
 
   const editing = !!onCancel;
   const hasText = value.trim().length > 0;
-  const uploading = attachment?.kind === "image" && !attachment.uploaded;
+  const uploading =
+    attachment?.kind === "image" && attachment.progress !== null;
   const hasAttachment = !!attachment || (!!existingAttachment && keepExisting);
   const expanded = hasText || hasAttachment || editing;
-  const canSend =
-    (hasText || (hasAttachment && !uploading)) && !uploading && !sending;
+  const canSend = (hasText || hasAttachment) && !sending;
   const avatarClass = size === "sm" ? "size-8" : "size-10";
 
   // Grow with the text up to MAX_TEXT_HEIGHT
@@ -147,7 +153,7 @@ export function CommentComposer({
     el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [autoFocus]);
 
-  // Free the local preview and stop an upload when it's no longer needed
+  // Free the local preview when it's no longer shown
   const previewUrl =
     attachment?.kind === "image" ? attachment.previewUrl : null;
   useEffect(
@@ -156,6 +162,7 @@ export function CommentComposer({
     },
     [previewUrl],
   );
+  // Removing the image or leaving mid-upload cancels the upload
   const abort = attachment?.kind === "image" ? attachment.abort : null;
   useEffect(() => () => abort?.abort(), [abort]);
 
@@ -190,48 +197,67 @@ export function CommentComposer({
     selection.current = { start: caret, end: caret };
   };
 
-  const pickImage = async (file: File | undefined) => {
+  const pickImage = (file: File | undefined) => {
     if (!file) return;
     const problem = checkCommentImage(file);
     if (problem) {
       toast.error(problem);
       return;
     }
-    const controller = new AbortController();
-    const localUrl = URL.createObjectURL(file);
-    const mine = (a: Attachment | null) =>
-      a?.kind === "image" && a.previewUrl === localUrl;
     setAttachment({
       kind: "image",
-      previewUrl: localUrl,
-      progress: 0,
-      abort: controller,
+      file,
+      previewUrl: URL.createObjectURL(file),
+      progress: null,
     });
+  };
+
+  /** Uploads the attached image; null when it failed or was cancelled. */
+  const uploadImage = async (
+    image: Extract<Attachment, { kind: "image" }>,
+  ): Promise<UploadedCommentImage | null> => {
+    const setProgress = (progress: number | null) =>
+      setAttachment((a) =>
+        a?.kind === "image" && a.previewUrl === image.previewUrl
+          ? { ...a, progress }
+          : a,
+      );
+    const controller = new AbortController();
+    setAttachment((a) =>
+      a?.kind === "image" && a.previewUrl === image.previewUrl
+        ? { ...a, progress: 0, abort: controller }
+        : a,
+    );
     try {
-      const uploaded = await uploadCommentImage(
-        file,
-        (progress) =>
-          setAttachment((a) =>
-            mine(a) ? ({ ...a!, progress } as Attachment) : a,
-          ),
+      return await uploadCommentImage(
+        image.file,
+        setProgress,
         controller.signal,
       );
-      setAttachment((a) => (mine(a) ? ({ ...a!, uploaded } as Attachment) : a));
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setAttachment((a) => (mine(a) ? null : a));
-      toast.error(
-        error instanceof Error ? error.message : "Upload failed. Try again.",
-      );
+      setProgress(null);
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        toast.error(
+          error instanceof Error ? error.message : "Upload failed. Try again.",
+        );
+      }
+      return null;
     }
   };
 
   const submit = async () => {
     if (!canSend) return;
+    setSending(true);
     const content = value.trim();
     const draft: ComposerDraft = { content };
-    if (attachment?.kind === "image" && attachment.uploaded) {
-      draft.image = attachment.uploaded;
+    if (attachment?.kind === "image") {
+      // Only now does the image leave the device
+      const uploaded = await uploadImage(attachment);
+      if (!uploaded) {
+        setSending(false);
+        return;
+      }
+      draft.image = uploaded;
     } else if (attachment?.kind === "gif") {
       draft.gif = { id: attachment.gif.id, url: attachment.gif.url };
     }
@@ -239,8 +265,9 @@ export function CommentComposer({
       draft.removeAttachment = true;
     }
 
-    setSending(true);
-    // Cleared at once (the comment shows optimistically); restored on failure
+    // Cleared at once (the comment shows optimistically); restored on failure.
+    // A failed save deletes the uploaded image on the server, so a retry
+    // uploads it again.
     const before = { value, attachment };
     if (!editing) {
       setValue("");
@@ -250,7 +277,17 @@ export function CommentComposer({
     setSending(false);
     if (!ok && !editing) {
       setValue(before.value);
-      setAttachment(before.attachment);
+      setAttachment(
+        before.attachment?.kind === "image"
+          ? {
+              ...before.attachment,
+              // The old preview URL was released when the box cleared
+              previewUrl: URL.createObjectURL(before.attachment.file),
+              progress: null,
+              abort: undefined,
+            }
+          : before.attachment,
+      );
     }
   };
 
@@ -346,6 +383,8 @@ export function CommentComposer({
           rows={1}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          // The text is already in the draft while its image uploads
+          readOnly={sending}
           onKeyDown={onKeyDown}
           onSelect={rememberSelection}
           onBlur={rememberSelection}
@@ -372,10 +411,10 @@ export function CommentComposer({
                     alt="Image to attach"
                     className={cn(
                       "max-h-48 w-auto max-w-full",
-                      !attachment.uploaded && "opacity-60",
+                      attachment.progress !== null && "opacity-60",
                     )}
                   />
-                  {!attachment.uploaded && (
+                  {attachment.progress !== null && (
                     <div
                       role="progressbar"
                       aria-label="Uploading image"

@@ -91,6 +91,7 @@ export const createCommentSchema = z
   .refine((c) => !(c.image && c.gif), {
     message: "Attach an image or a GIF, not both.",
   });
+export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
 /**
  * May be "" when the comment keeps an image or GIF (checked by the action).
