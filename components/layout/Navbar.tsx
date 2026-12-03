@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
 import { SignInLink } from "@/features/auth/components/SignInLink";
+import { LanguageMenu } from "@/features/translation/components/LanguageMenu";
 
 /** Signed-out visitors never download the account menu either. */
 const MeMenu = dynamic(
@@ -186,7 +187,10 @@ function MenuSheet({ isAdmin }: { isAdmin: boolean }) {
           <MenuIcon className="size-6" aria-hidden />
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-75 bg-card sm:w-100">
+      <SheetContent
+        side="right"
+        className="w-75 overflow-y-auto bg-card sm:w-100"
+      >
         <SheetHeader className="space-y-4">
           <SheetTitle className="flex items-center gap-2 text-left text-lg font-bold">
             <Logo className="size-7" />
@@ -207,6 +211,7 @@ function MenuSheet({ isAdmin }: { isAdmin: boolean }) {
           </nav>
           <Separator />
           <nav aria-label="Site" className="space-y-2">
+            <LanguageMenu variant="sheet" />
             {footerItems.map((item) => (
               <MobileNavLink key={item.path} item={item} />
             ))}
@@ -247,6 +252,14 @@ const Navbar = () => {
         {/* Right: theme, account | about, contact (admin) */}
         <div className="hidden h-full items-center justify-end md:flex">
           <ModeToggle variant="nav" />
+          {/* Tablets have no room: it's in the ☰ menu there */}
+          <LanguageMenu
+            variant="nav"
+            className={cn(
+              navItemClass,
+              "hidden justify-center text-muted-foreground hover:text-foreground lg:flex",
+            )}
+          />
           {user && <NotificationBell variant="nav" />}
           {user ? (
             <MeMenu variant="nav" className={navItemClass} />

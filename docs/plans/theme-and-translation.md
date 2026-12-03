@@ -202,6 +202,26 @@ features/translation/
 
 ## Phase 3: language button
 
+**Done (2026-12-03).** What was built differs from the steps below in two
+places: the navbar button shows from `lg` (1024) up, and below that
+(tablets and phones) it is a "Language" row in the ☰ menu; the notice is a
+10-second toast with "Show original", and a dot stays on the icon while
+translated.
+
+- **Files:** `components/LanguageMenu.tsx` (button, `nav` and `sheet`),
+  `components/LanguagePanel.tsx` (list and help, loaded on first open),
+  `components/RestoreLanguage.tsx` (in `SiteChrome`), `lib/store.ts` (shared
+  state) and `lib/controller.tsx` (apply, show original, restore; loaded on
+  demand).
+- **Checked** in headless Chrome with a stand-in `Translator`: download
+  progress, translating from a real click, re-applying after reload, "Show
+  original", the unsupported-browser help, no horizontal overflow at 390,
+  768, 1024 and 1280 (signed out), no console errors.
+- **Real API:** headless Chrome reports `ja`, `es` and `zh` as
+  "downloadable" and `fil` as "unavailable", but never finishes a download
+  (the menu stays on "Preparing…"). **Owner:** try it in desktop Chrome.
+- **Not checked:** the navbar signed in (bell, "Me", Admin) at 1024 and 1280.
+
 1. **`features/translation/components/LanguageMenu.tsx`**, same two
    variants as `ModeToggle`: a `Languages` icon over "Language" on desktop
    (between Theme and the bell), and an item in `MenuSheet` on phones (the
