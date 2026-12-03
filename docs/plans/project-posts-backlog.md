@@ -71,9 +71,9 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-1. **Notifications for the owner:** an email (Resend, batched daily) when
-   someone comments, replies or reacts, plus an in-app bell for visitors
-   when the owner replies to them.
+1. **In-app notifications:** a navbar bell for visitors (the owner replied
+   to them) and for the owner (visitor activity), plus a full activity list
+   in `/admin`. Plan: [notifications.md](notifications.md).
 2. **"Most relevant" comment sorting**, ranked by reactions, replies and
    recency.
 3. **User headline:** let members set a one-line headline, shown under
