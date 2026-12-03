@@ -1,5 +1,6 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
+import { unstable_rethrow } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { Users, type UsersType } from "@/db/schema";
@@ -20,7 +21,7 @@ export function isOwner(user: Pick<UsersType, "userId"> | null | undefined) {
   return !!user && user.userId === env.OWNER_CLERK_USER_ID;
 }
 
-/** Returns the signed-in user's DB record, or null. Never throws. */
+/** Returns the signed-in user's DB record, or null. Only rethrows Next.js control-flow errors. */
 export async function getSessionUser(): Promise<UsersType | null> {
   try {
     const { userId } = await auth();
@@ -33,7 +34,11 @@ export async function getSessionUser(): Promise<UsersType | null> {
       .limit(1);
 
     return user ?? null;
-  } catch {
+  } catch (error) {
+    // Let Next's own signals through: while a page prerenders, `auth()`
+    // throws to mark the caller as request-time. Swallowing that made the
+    // feed query run anyway, and Next then aborted its in-flight fetch.
+    unstable_rethrow(error);
     return null;
   }
 }
