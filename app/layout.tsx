@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import Navbar from "@/components/layout/Navbar";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
-import AIChatbot from "@/features/chatbot/components/AIChatbot";
+import { ChatbotDock } from "@/features/chatbot/components/ChatbotDock";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { DragScroll } from "@/components/providers/DragScroll";
@@ -99,9 +100,10 @@ export default function RootLayout({
                 <TooltipProvider>
                   <Navbar />
                   {children}
-                  <div className="fixed right-3 bottom-3">
-                    <AIChatbot />
-                  </div>
+                  {/* usePathname() is request data, so it needs a boundary */}
+                  <Suspense fallback={null}>
+                    <ChatbotDock />
+                  </Suspense>
                 </TooltipProvider>
               </QueryProvider>
             </NuqsAdapter>

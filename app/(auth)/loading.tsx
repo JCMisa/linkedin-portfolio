@@ -1,16 +1,13 @@
 import { AuthCardSkeleton } from "@/components/shared/AuthCardSkeleton";
 
+/** Stands in for the form only: (auth)/layout.tsx keeps the rest on screen. */
 export default function AuthLoading() {
   return (
-    <main
-      id="main-content"
-      aria-busy="true"
-      className="mt-20 flex min-h-screen items-center justify-center sm:mt-3"
-    >
+    <div aria-busy="true" className="flex w-full justify-center">
       <span className="sr-only" role="status">
         Loading…
       </span>
       <AuthCardSkeleton />
-    </main>
+    </div>
   );
 }
