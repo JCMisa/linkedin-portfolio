@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageMetadata, siteConfig, toMetaDescription } from "@/lib/seo";
 import { z } from "zod";
-import Link from "next/link";
-import { Globe, ArrowLeft } from "lucide-react";
 import { CommentsSection } from "@/features/projects/components/CommentsSection";
 import { getPersonalInfo } from "@/features/profile/queries";
-import { FaGithub } from "react-icons/fa";
 import {
+  getMoreProjects,
   getProjectById,
   getProjectComments,
   getProjectLikesPreview,
@@ -26,6 +24,10 @@ import {
   ProjectFormDialog,
 } from "@/features/projects/components/admin-dialogs";
 import { AdminOnly } from "@/features/users/components/AdminOnly";
+import { AboutProject } from "@/features/projects/components/AboutProject";
+import { MoreProjects } from "@/features/projects/components/MoreProjects";
+import ProfileCard from "@/features/profile/components/ProfileCard";
+import Footer from "@/components/layout/Footer";
 
 interface ProjectDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -76,7 +78,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   // Fetch all data in parallel for speed
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [project, likes, stats, engagement, comments, personalInfo] =
+  const [project, likes, stats, engagement, comments, personalInfo, others] =
     await Promise.all([
       getProjectById(id),
       getProjectLikesPreview(id),
@@ -84,6 +86,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
       getPublicProjectEngagement(id),
       getProjectComments(id),
       getPersonalInfo(),
+      getMoreProjects(id, 4),
     ]);
 
   if (!project) notFound();
@@ -93,126 +96,84 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   return (
     <main
       id="main-content"
-      className="min-h-screen bg-secondary/30 px-4 py-13 md:px-10 lg:px-16 lg:py-17"
+      className="min-h-screen px-4 py-14 md:px-10 lg:px-6 lg:py-18 xl:px-16"
     >
-      <div className="mx-auto max-w-6xl">
-        {/* Back Button */}
-        <Link
-          href="/"
-          className="group mb-6 flex w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-primary"
-        >
-          <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
-          <span className="text-sm font-medium">Back to feed</span>
-        </Link>
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 py-3 lg:flex-row lg:gap-4 lg:py-0 xl:gap-6">
+        {/* Desktop only, as on the home page */}
+        <aside aria-label="Author" className="hidden w-60 shrink-0 lg:block">
+          {personalInfo && (
+            <div className="sticky top-18.25">
+              <ProfileCard personalInfo={personalInfo} />
+            </div>
+          )}
+        </aside>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* LEFT COLUMN: Main Content */}
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            {/* The post, as in the feed, with its comments open */}
-            <article
-              aria-labelledby={titleId}
-              className="flex w-full flex-col gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
-            >
-              <PostAuthor
-                personalInfo={personalInfo}
-                createdAt={project.createdAt}
-                actions={
-                  <>
-                    <AdminOnly>
-                      <ProjectFormDialog project={project} />
-                      <DeleteProject project={project} redirectTo="/" />
-                    </AdminOnly>
-                    <PostMenu project={project} onProjectPage />
-                  </>
-                }
+        <div className="w-full min-w-0 lg:max-w-160">
+          {/* The post, as in the feed, with its comments open */}
+          <article
+            aria-labelledby={titleId}
+            className="flex w-full flex-col gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
+          >
+            <PostAuthor
+              personalInfo={personalInfo}
+              createdAt={project.createdAt}
+              actions={
+                <>
+                  <AdminOnly>
+                    <ProjectFormDialog project={project} />
+                    <DeleteProject project={project} redirectTo="/" />
+                  </AdminOnly>
+                  <PostMenu project={project} onProjectPage />
+                </>
+              }
+            />
+
+            <PostCaption
+              title={project.title}
+              description={project.description}
+              techStacks={project.techStacks}
+              titleId={titleId}
+              headingLevel="h1"
+            />
+
+            <PostMedia
+              title={project.title}
+              image={project.image}
+              previewLink={project.liveLink || project.githubLink}
+              isFirst
+            />
+
+            <ProjectEngagementBar
+              project={{ id, title: project.title }}
+              initialEngagement={engagement}
+              initialComments={comments}
+              discussionId="discussion"
+            />
+
+            <section id="discussion" className="scroll-mt-20 pt-1 pb-3">
+              <h2 className="sr-only">Comments</h2>
+              <CommentsSection
+                projectId={id}
+                initialPage={comments}
+                ownerHeadline={personalInfo?.industryRole ?? ""}
               />
-
-              <PostCaption
-                title={project.title}
-                description={project.description}
-                techStacks={project.techStacks}
-                titleId={titleId}
-                headingLevel="h1"
-              />
-
-              <PostMedia
-                title={project.title}
-                image={project.image}
-                previewLink={project.liveLink || project.githubLink}
-                isFirst
-              />
-
-              <ProjectEngagementBar
-                project={{ id, title: project.title }}
-                initialEngagement={engagement}
-                initialComments={comments}
-                discussionId="discussion"
-              />
-
-              <section id="discussion" className="scroll-mt-20 pt-1 pb-3">
-                <h2 className="sr-only">Comments</h2>
-                <CommentsSection
-                  projectId={id}
-                  initialPage={comments}
-                  ownerHeadline={personalInfo?.industryRole ?? ""}
-                />
-              </section>
-            </article>
-          </div>
-
-          {/* RIGHT COLUMN: Sidebar Details */}
-          <div className="flex flex-col gap-6">
-            {/* Actions & Links Card */}
-            <section className="rounded-lg bg-card p-6">
-              <h2 className="mb-4 text-base font-semibold text-foreground">
-                Project links
-              </h2>
-              <div className="flex flex-col gap-3">
-                {project.liveLink && (
-                  <Link
-                    href={project.liveLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-2.5 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-                  >
-                    <Globe className="size-4" />
-                    Live demo
-                  </Link>
-                )}
-                {project.githubLink && (
-                  <Link
-                    href={project.githubLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-primary py-2.5 font-semibold text-primary transition-colors hover:bg-primary/5"
-                  >
-                    <FaGithub className="size-4" />
-                    Source code
-                  </Link>
-                )}
-              </div>
             </section>
-
-            {/* Tech Stack Card */}
-            <section className="rounded-lg bg-card p-6">
-              <h2 className="mb-4 text-base font-semibold text-foreground">
-                Tech stack
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                {project.techStacks?.map((tech: string) => (
-                  <span
-                    key={tech}
-                    className="rounded-md border border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </section>
-
-            <EngagementCard projectId={id} stats={stats} likers={likes.top} />
-          </div>
+          </article>
         </div>
+
+        <aside
+          aria-label="About this project and more"
+          className="flex w-full shrink-0 flex-col gap-2 lg:w-70 xl:w-80"
+        >
+          <AboutProject project={project} />
+          <EngagementCard projectId={id} stats={stats} likers={likes.top} />
+
+          {/* Stays in view while the comments scroll; desktop only */}
+          <div className="sticky top-18.25 hidden flex-col gap-4 lg:flex">
+            <MoreProjects projects={others} />
+            <Footer />
+          </div>
+        </aside>
       </div>
     </main>
   );

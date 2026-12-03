@@ -12,6 +12,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   or,
   sql,
   type SQL,
@@ -265,6 +266,41 @@ export async function getPublicPostStats(projectId: string) {
   cacheTag(LIKES_TAG, COMMENTS_TAG, SHARES_TAG, projectTag(projectId));
   cacheLife("hours");
   return getPostStats(projectId);
+}
+
+/**
+ * Other projects for the project page's rail, newest first, with the counts
+ * anyone may see (hidden comments left out).
+ */
+export async function getOtherProjects(excludeId: string, limit: number) {
+  // Nested so Drizzle keeps the "projects". prefix inside the subqueries
+  const outerId = sql`${Projects.id}`;
+  return db
+    .select({
+      id: Projects.id,
+      title: Projects.title,
+      image: Projects.image,
+      reactionsCount: sql<number>`(
+        select count(*)::int from ${Likes} where ${Likes.projectId} = ${outerId}
+      )`,
+      commentsCount: sql<number>`(
+        select count(*)::int from ${Comments}
+        where ${Comments.projectId} = ${outerId} and ${Comments.hiddenAt} is null
+      )`,
+    })
+    .from(Projects)
+    .where(ne(Projects.id, excludeId))
+    .orderBy(desc(Projects.createdAt), desc(Projects.id))
+    .limit(limit);
+}
+
+export type OtherProject = Awaited<ReturnType<typeof getOtherProjects>>[number];
+
+export async function getMoreProjects(excludeId: string, limit: number) {
+  "use cache";
+  cacheTag(PROJECTS_TAG, LIKES_TAG, COMMENTS_TAG);
+  cacheLife("hours");
+  return getOtherProjects(excludeId, limit);
 }
 
 /**

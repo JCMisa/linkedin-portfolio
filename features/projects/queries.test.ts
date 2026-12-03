@@ -12,6 +12,7 @@ import {
 import {
   getCommentRepliesPage,
   getCommentTotal,
+  getOtherProjects,
   getPostStats,
   getProjectCommentsPage,
   getProjectsPage,
@@ -308,6 +309,32 @@ describe("public post stats", () => {
       expect(await getPostStats(project.id)).toMatchObject({
         comments: 1,
         replies: 1,
+      });
+    }));
+});
+
+describe("other projects", () => {
+  it("leave out the current one and count only what visitors see", () =>
+    withRollback(async (tx) => {
+      const { project, other, users, A } = await thread(tx);
+      const hidden = await insertComment(A, {
+        projectId: other.id,
+        content: "to hide",
+      });
+      await insertComment(A, { projectId: other.id, content: "shown" });
+      await updateCommentHidden({ commentId: hidden.id, hidden: true });
+      await tx
+        .insert(Likes)
+        .values({ projectId: other.id, userId: users.bob.id, type: "like" });
+
+      // Both test projects are the newest rows
+      const list = await getOtherProjects(project.id, 4);
+      expect(list.length).toBeLessThanOrEqual(4);
+      expect(list.map((p) => p.id)).not.toContain(project.id);
+      expect(list[0]).toMatchObject({
+        id: other.id,
+        reactionsCount: 1,
+        commentsCount: 1,
       });
     }));
 });

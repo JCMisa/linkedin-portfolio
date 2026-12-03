@@ -1,6 +1,6 @@
 # Project page redesign: implementation plan
 
-Status: **in progress**, Phases 1–3 done (plan written 2026-12-03). Tick each phase and add a
+Status: **in progress**, Phases 1–4 done (plan written 2026-12-03). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: `/projects/[id]` looks like a LinkedIn single-post page. It shows the
@@ -207,9 +207,25 @@ project (minus hidden comments), the test passes, and `verify` passes.
 
 ---
 
-## Phase 4: Rails, layout and More projects ☐
+## Phase 4: Rails, layout and More projects ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-03.
+
+- Left rail: `ProfileCard` alone (the slimmer option), sticky. Right rail:
+  new `AboutProject`, then `EngagementCard`, then a sticky desktop-only
+  block with `MoreProjects` and `Footer`.
+- `getOtherProjects` (uncached, tested) and `getMoreProjects` (cached). It
+  is tagged `LIKES_TAG` and `COMMENTS_TAG` as well as `PROJECTS_TAG`, or
+  its counts would go stale.
+- The back link, "Project links" and "Tech stack" cards are gone, and so is
+  the page's own `bg-secondary/30` (it uses the site background now).
+- Checked at 390, 768, 1280 and 1600 in light and dark, plus 1024: no
+  overflow, one `h1`, headings in order, rails stay put on scroll.
+  `loading.tsx` viewed through a temporary page (since removed);
+  `not-found.tsx` still fits unchanged.
+- First-load JS on the project page stayed at 328 KB.
 
 - Three-column layout from `lg` (Decision 4), with the right rail sticky
   like the home page's. Below `lg`, use the order in Decision 5.
