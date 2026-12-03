@@ -30,9 +30,9 @@ node .claude/skills/verify/scripts/first-load-js.mjs . http://localhost:3123 / /
 ```
 
 The script sums the gzip size of every JS file a route's HTML loads.
-Reference numbers (2026-12-03, after the auth pages): `/` ≈ 339 KB,
-`/projects` ≈ 331 KB, `/profile` ≈ 335 KB, `/certificates` ≈ 318 KB,
-`/contact` ≈ 366 KB, `/sign-in` ≈ 298 KB. The notification bell and the
+Reference numbers (2026-12-03, after the language button): `/` ≈ 340 KB,
+`/projects` ≈ 332 KB, `/profile` ≈ 336 KB, `/certificates` ≈ 319 KB,
+`/contact` ≈ 367 KB, `/sign-in` ≈ 298 KB. The notification bell and the
 "Me" menu load only for signed-in people, so they aren't in these. Anything
 `app/error.tsx` or `app/not-found.tsx` imports ships with every page. Admin code must stay out of these: the admin pages are
 server-rendered, and only their few client components (buttons, the chart)

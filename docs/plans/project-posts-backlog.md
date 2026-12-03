@@ -47,6 +47,14 @@ phase-by-phase plan and notes are in git history as
   (`discardUnusedCommentImage`), so removed or abandoned images never reach
   Cloudinary. Images left by project and account deletes before 2026-12-01
   weren't found in `jcm/comments/` (2026-12-03), so there's no cleanup job.
+- **Theme icon and translation** (finished 2026-12-03, plan in git history
+  as `docs/plans/theme-and-translation.md`): the theme button is a palette.
+  A language button (navbar from `lg`, ☰ menu below) translates the page
+  into Filipino, Japanese, Spanish or Chinese with the browser's built-in
+  translator (`features/translation/`), and comments have "See
+  translation". Rules: `.claude/rules/ui-design.md`, "Translation".
+  **Owner:** only tested with a stand-in translator; try each language in
+  desktop Chrome.
 
 ## Known behavior (by design)
 
@@ -62,24 +70,14 @@ phase-by-phase plan and notes are in git history as
   there are hundreds.
 - The Posts nav badge counts hidden comments, but its screen-reader text
   reads "waiting", like the other badges.
+- Translation works only where the browser has the Translator API (desktop
+  Chrome 138+); elsewhere the button explains the browser's own Translate.
+  Search engines see English only. Headless Chrome reported Filipino as
+  unavailable. Long navbar labels are cut with "…".
 
 ## Suggested next tasks
 
-### Navbar and sign-in
-
-Tasks 1 (sign-in and sign-up pages) and 2 ("Me" menu) are done. Tasks 3
-and 4 are planned in `docs/plans/theme-and-translation.md`: translation uses
-the browser's built-in translator (decided 2026-12-03).
-
-3. **Theme button icon:** it opens light/dark mode and the accent picker, so
-   the sun/moon icon undersells it. Switch to a palette or settings-style
-   icon (the language picker below gets its own button).
-4. **One-click translation:** a language picker in the navbar that
-   translates the site's content into the visitor's language. Decide first:
-   machine translation at request time (cached per page and language) or a
-   fixed list of languages translated ahead of time. Either way, user-written
-   text (comments) stays as written unless the visitor asks, and the
-   privacy page must name the translation service.
+Tasks 1–4 (sign-in pages, "Me" menu, theme icon, translation) are done.
 
 ### Pages as dashboards
 

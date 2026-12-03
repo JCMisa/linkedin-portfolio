@@ -198,6 +198,17 @@ export default function PrivacyPage() {
             </p>
           </Section>
 
+          <Section id="translation" title="Translation">
+            <p>
+              The <strong>language</strong> button and{" "}
+              <strong>See translation</strong> use the translator built into
+              your browser, which works on your device. This site sends no text
+              to a translation service. Your browser may download a language
+              model from its maker the first time, and the language you pick is
+              remembered in your browser only.
+            </p>
+          </Section>
+
           <Section id="services" title="Services this site uses">
             <p>
               Vercel (hosting), Neon (database, Singapore), Upstash (rate

@@ -87,6 +87,21 @@ another version:
   the project page and `/admin`. Public numbers leave hidden comments out
   and never show channels, trends or who engages most.
 
+## Translation
+
+- `features/translation` translates in the visitor's browser (the built-in
+  Translator API, desktop Chrome): no server, key or third-party service.
+- Mark what stays as written `translate="no"`: people's names, the brand,
+  tech chips and hashtags, code, emails and links shown as text, and other
+  people's words (comments, testimonials, feedback, notification quotes).
+  Comments are translated one at a time (`useCommentTranslation`).
+- The page translator only rewrites existing text nodes and a few
+  attributes. Never wrap, split or add nodes for translation: React breaks.
+- Only the button and `lib/store.ts` ship with the navbar; import the rest
+  on demand. Ask the browser what it supports only after a click or in an
+  effect, never during render.
+- Labels must survive longer languages: truncate in fixed-width spots.
+
 ## Auth pages
 
 - `/sign-in` and `/sign-up` render `AuthFrame` (`features/auth`): their

@@ -93,7 +93,9 @@ const adminItem: NavLink = {
  */
 const navItemClass =
   "relative flex h-13 w-14 shrink-0 flex-col items-center justify-center gap-1 transition-colors xl:w-18 2xl:w-20";
-const navLabelClass = "sr-only text-xs leading-none xl:not-sr-only";
+// Translated labels can be longer than the item: cut, never wrap
+const navLabelClass =
+  "sr-only text-xs leading-none xl:not-sr-only xl:max-w-full xl:truncate xl:py-px";
 
 function DesktopNavLink({
   item,
