@@ -1,5 +1,10 @@
+/* Layer order: Clerk's widgets (lib/clerk-appearance.ts) sit below utilities */
+@layer theme, base, clerk, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Generates the classes Clerk's shadcn theme uses */
+@import "@clerk/ui/themes/shadcn.css";
 
 @custom-variant dark (&:is(.dark *));
 

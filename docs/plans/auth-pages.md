@@ -97,6 +97,15 @@ that fight the site's styles and plain fixes don't work.
 3. Keep Clerk's own error, verification-code and password-strength UI:
    restyle it, don't replace it.
 
+**Done (2026-12-03).** Notes:
+
+- Both appearance objects are in `lib/clerk-appearance.ts`.
+- Clerk's CSS now has its own layer (`cssLayerName: "clerk"`, order declared
+  at the top of `app/globals.css`). Before, it overrode Tailwind classes, so
+  `elements` classes (and the navbar's avatar size) didn't apply.
+- Not checked, as it needs a real account: the email-code step, the account
+  menu and the profile modal (phase 6).
+
 ## Phase 3: the side panel and wording
 
 1. A server component `AuthShowcase` (`components/shared/` or a new
