@@ -3,19 +3,11 @@
 import { AdminOnly } from "@/features/users/components/AdminOnly";
 
 import { Separator } from "@/components/ui/separator";
-import {
-  EarthIcon,
-  ExternalLinkIcon,
-  MessageSquareMoreIcon,
-} from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
+import { MessageSquareMoreIcon } from "lucide-react";
 import { useState } from "react";
 import { useProjectReaction } from "@/features/projects/hooks";
 import dynamic from "next/dynamic";
 import { CommentSkeleton } from "@/components/shared/skeletons";
-import { useNow } from "@/hooks/use-now";
-import { timeAgo } from "@/lib/time";
 
 /** Comments load with their code the first time a post's comments open. */
 const CommentsSection = dynamic(
@@ -32,9 +24,10 @@ import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
 import { PersonalInfoType } from "@/db/schema";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
-import { hashtag, linkDomain } from "../lib/post";
 import { ActivityLine, useDismissedActivity } from "./ActivityLine";
-import { ClampedText } from "./ClampedText";
+import { PostAuthor } from "./PostAuthor";
+import { PostCaption } from "./PostCaption";
+import { PostMedia } from "./PostMedia";
 import { PostMenu } from "./PostMenu";
 import { postActionClass, PostStats } from "./PostStats";
 import { ReactionButton } from "./ReactionButton";
@@ -54,16 +47,12 @@ const ProjectPostCard = ({
   const [focusComposer, setFocusComposer] = useState(false);
   const { summary, react } = useProjectReaction(project);
   const [activityHidden, hideActivity] = useDismissedActivity(project.id);
-  const now = useNow();
 
   const titleId = `project-${project.id}-title`;
   const commentsId = `project-${project.id}-comments`;
   const projectHref = `/projects/${project.id}`;
   const { commentsCount, sharesCount } = project;
   const activity = activityHidden ? null : project.activity;
-  const techStacks = project.techStacks ?? [];
-  /** The link preview card shows the live demo, or else the code. */
-  const previewLink = project.liveLink || project.githubLink;
 
   const adminActions = (
     <AdminOnly>
@@ -85,126 +74,34 @@ const ProjectPostCard = ({
         />
       )}
 
-      {/* Author */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2">
-          <Image
-            src={personalInfo.profileImg || "/empty-img.webp"}
-            alt=""
-            width={48}
-            height={48}
-            className="size-12 flex-none rounded-full object-cover"
-          />
-          <div className="flex min-w-0 flex-col">
-            <Link
-              href="/profile"
-              className="w-fit max-w-full truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
-            >
-              {personalInfo.name}
-            </Link>
-            <p className="truncate text-xs text-muted-foreground">
-              {personalInfo.industryRole}
-            </p>
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              {now && (
-                <>
-                  <time dateTime={new Date(project.createdAt).toISOString()}>
-                    {timeAgo(project.createdAt, now)}
-                  </time>
-                  <span aria-hidden>·</span>
-                </>
-              )}
-              <EarthIcon className="size-3.5" />
-              <span className="sr-only">Public</span>
-            </p>
-          </div>
-        </div>
+      <PostAuthor
+        personalInfo={personalInfo}
+        createdAt={project.createdAt}
+        actions={
+          <>
+            {/* The owner's buttons sit on the activity line when there is one */}
+            {!activity && adminActions}
+            <PostMenu project={project} />
+          </>
+        }
+      />
 
-        <div className="flex shrink-0 items-center gap-2">
-          {/* The owner's buttons sit on the activity line when there is one */}
-          {!activity && adminActions}
-          <PostMenu project={project} />
-        </div>
-      </div>
+      <PostCaption
+        title={project.title}
+        description={project.description}
+        techStacks={project.techStacks}
+        titleId={titleId}
+        href={projectHref}
+        clamp
+      />
 
-      {/* Caption */}
-      <div className="flex flex-col gap-1">
-        <ClampedText as="div" className="whitespace-normal">
-          {(expanded) => (
-            <>
-              <h2 id={titleId} className="font-semibold text-foreground">
-                <Link
-                  href={projectHref}
-                  className="hover:text-primary hover:underline"
-                >
-                  {project.title}
-                </Link>
-              </h2>
-              {project.description && (
-                <p className="whitespace-pre-wrap">
-                  {/* A blank line would spend one of the three on "…" */}
-                  {expanded
-                    ? project.description
-                    : project.description.replace(/\n\s*\n/g, "\n")}
-                </p>
-              )}
-            </>
-          )}
-        </ClampedText>
-
-        {techStacks.length > 0 && (
-          <ul aria-label="Tech stack" className="flex flex-wrap gap-x-1.5">
-            {techStacks.map((tech) => (
-              <li key={tech} className="max-w-full">
-                <Link
-                  href={`/projects?q=${encodeURIComponent(tech)}`}
-                  prefetch={false}
-                  className="block truncate text-sm font-semibold text-primary hover:underline"
-                >
-                  {hashtag(tech)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* Image and link preview, edge to edge */}
-      <div className="-mx-3">
-        <Link href={projectHref} className="block bg-muted" tabIndex={-1}>
-          <Image
-            src={project.image || "/empty-img.webp"}
-            alt={`${project.title} preview`}
-            width={800}
-            height={600}
-            sizes="(max-width: 768px) 100vw, 640px"
-            // The first post's image is the page's largest paint: fetch it now
-            loading={isFirst ? "eager" : undefined}
-            fetchPriority={isFirst ? "high" : undefined}
-            className="h-auto w-full object-contain sm:max-h-150"
-          />
-        </Link>
-
-        {previewLink && (
-          <a
-            href={previewLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-between gap-3 bg-muted px-3 py-2 transition-colors hover:bg-accent focus-visible:-outline-offset-2"
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-xs text-muted-foreground">
-                {linkDomain(previewLink)}
-              </span>
-              <span className="truncate text-sm font-semibold text-foreground">
-                {project.title}
-              </span>
-            </span>
-            <ExternalLinkIcon className="size-4 shrink-0 text-muted-foreground" />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
-        )}
-      </div>
+      <PostMedia
+        title={project.title}
+        image={project.image}
+        previewLink={project.liveLink || project.githubLink}
+        href={projectHref}
+        isFirst={isFirst}
+      />
 
       <PostStats
         projectId={project.id}

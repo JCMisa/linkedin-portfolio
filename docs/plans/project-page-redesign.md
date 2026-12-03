@@ -1,6 +1,6 @@
 # Project page redesign: implementation plan
 
-Status: **not started** (plan written 2026-12-03). Tick each phase and add a
+Status: **in progress**, Phase 1 done (plan written 2026-12-03). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: `/projects/[id]` looks like a LinkedIn single-post page. It shows the
@@ -93,9 +93,24 @@ docs/plans/project-page-redesign.md and do Phase N."_
 
 ---
 
-## Phase 1: Shared post parts ☐
+## Phase 1: Shared post parts ☑
 
 **Model: Sonnet · thinking: medium**
+
+Notes: done 2026-12-03.
+
+- New in `features/projects/components/`: `PostAuthor` (`personalInfo`,
+  `createdAt`, `actions` slot for the owner buttons and `PostMenu`),
+  `PostCaption` (title, description and hashtags; `clamp`, `headingLevel`,
+  optional `href` for the title) and `PostMedia` (image and link preview;
+  optional `href` for the image, `isFirst`). On the project page, leave
+  `href` out so the post doesn't link to itself.
+- `PostMedia` cancels the card's `px-3` with `-mx-3`, so use it inside a
+  card with that padding.
+- Home feed compared pixel by pixel before and after: 390 dark identical;
+  1280 light and dark differ only inside the live news widget; 390 light
+  matches the 390 dark height (its "before" shot was 42px taller, likely an
+  image still loading). First-load JS: `/` 328 → 329 KB, `/projects` 321 KB.
 
 - Split `ProjectPostCard` into reusable pieces (e.g. `PostAuthor`,
   `PostCaption`, `PostMedia`) in `features/projects/components/`. Keep the
