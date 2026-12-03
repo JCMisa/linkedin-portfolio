@@ -90,10 +90,16 @@ export function NotificationList({
               <div className="min-w-0 flex-1 text-sm">
                 <p className="line-clamp-3 break-words">
                   {item.unread && <span className="sr-only">Unread: </span>}
-                  <span className="font-semibold">{item.who}</span> {item.text}
+                  <span translate="no" className="font-semibold">
+                    {item.who}
+                  </span>{" "}
+                  {item.text}
                 </p>
                 {item.quote && (
-                  <p className="mt-1 line-clamp-2 border-l-2 pl-2 break-words text-muted-foreground">
+                  <p
+                    translate="no"
+                    className="mt-1 line-clamp-2 border-l-2 pl-2 break-words text-muted-foreground"
+                  >
                     {item.quote}
                   </p>
                 )}

@@ -53,6 +53,7 @@ export function PersonAvatar({
       {src && <AvatarImage src={src} alt="" className="object-cover" />}
       <AvatarFallback
         aria-hidden
+        translate="no"
         className={cn("text-sm font-semibold", toneOf(name))}
       >
         {initialsOf(name)}

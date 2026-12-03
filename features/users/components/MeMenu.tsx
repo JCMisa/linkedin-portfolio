@@ -75,7 +75,10 @@ export function MeMenu({
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="flex items-center gap-3 py-2">
           {avatar("size-12")}
-          <span className="min-w-0 truncate text-base font-semibold">
+          <span
+            translate="no"
+            className="min-w-0 truncate text-base font-semibold"
+          >
             {name}
           </span>
         </DropdownMenuLabel>

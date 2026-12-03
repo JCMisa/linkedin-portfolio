@@ -48,7 +48,7 @@ const SkillsContent = ({ skills }: SkillsContentProps) => {
           >
             <p className="text-sm font-bold text-foreground">{skill.title}</p>
             <span className="mt-1 text-xs text-muted-foreground italic">
-              {skill.items.join(", ")}
+              <span translate="no">{skill.items.join(", ")}</span>
             </span>
           </div>
         ))}

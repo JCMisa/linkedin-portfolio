@@ -53,7 +53,10 @@ export default async function FeedbackSection() {
                   <div className="flex items-center gap-3">
                     <PersonAvatar name={item.name} src={item.image} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
+                      <p
+                        translate="no"
+                        className="truncate text-sm font-semibold"
+                      >
                         {item.name}
                       </p>
                       {item.headline && (
@@ -64,7 +67,10 @@ export default async function FeedbackSection() {
                     </div>
                   </div>
                   <StarRatingDisplay rating={item.rating} />
-                  <p className="line-clamp-6 text-sm whitespace-pre-line text-muted-foreground">
+                  <p
+                    translate="no"
+                    className="line-clamp-6 text-sm whitespace-pre-line text-muted-foreground"
+                  >
                     {item.message}
                   </p>
                   {item.reviewedAt && (

@@ -121,7 +121,10 @@ const ProjectGridCard = memo(
                   <p className="text-sm underline">Tech Stack</p>
                 </PopoverTrigger>
                 <PopoverContent align="start">
-                  <span className="max-w-sm text-xs text-muted-foreground">
+                  <span
+                    translate={project.techStacks?.length ? "no" : undefined}
+                    className="max-w-sm text-xs text-muted-foreground"
+                  >
                     {project.techStacks?.join(" | ") || "No tech stacks"}
                   </span>
                 </PopoverContent>

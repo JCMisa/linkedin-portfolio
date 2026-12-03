@@ -59,7 +59,7 @@ export function PostCaption({
       {techStacks && techStacks.length > 0 && (
         <ul aria-label="Tech stack" className="flex flex-wrap gap-x-1.5">
           {techStacks.map((tech) => (
-            <li key={tech} className="max-w-full">
+            <li key={tech} translate="no" className="max-w-full">
               <Link
                 href={`/projects?q=${encodeURIComponent(tech)}`}
                 prefetch={false}

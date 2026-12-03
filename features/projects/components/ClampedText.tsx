@@ -11,12 +11,18 @@ export function ClampedText({
   children,
   className,
   as: Tag = "p",
+  translate,
+  lang,
 }: {
   /** A function can render the collapsed text more compactly. */
   children: ReactNode | ((expanded: boolean) => ReactNode);
   className?: string;
   /** "div" when the children are blocks (a heading and a paragraph). */
   as?: "p" | "div";
+  /** "no" keeps the text as written (the "…more" button still translates). */
+  translate?: "no";
+  /** Set when the text is in another language than the page. */
+  lang?: string;
 }) {
   const ref = useRef<HTMLParagraphElement & HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -36,6 +42,8 @@ export function ClampedText({
     <div className="relative">
       <Tag
         ref={ref}
+        translate={translate}
+        lang={lang}
         className={cn(
           "text-sm break-words whitespace-pre-wrap",
           !expanded && "line-clamp-3",

@@ -196,7 +196,11 @@ const ProfileBasicInfo = ({
             {isOwner ? (
               <Tooltip>
                 <TooltipTrigger asChild disabled={!isOwner}>
-                  <h1 id="profile-name" className="text-2xl font-semibold">
+                  <h1
+                    id="profile-name"
+                    translate="no"
+                    className="text-2xl font-semibold"
+                  >
                     <button
                       type="button"
                       onClick={() => setIsNameDialogOpen(true)}
@@ -211,7 +215,11 @@ const ProfileBasicInfo = ({
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <h1 id="profile-name" className="text-2xl font-semibold">
+              <h1
+                id="profile-name"
+                translate="no"
+                className="text-2xl font-semibold"
+              >
                 {personalInfo?.name}
               </h1>
             )}

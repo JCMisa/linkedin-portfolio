@@ -34,6 +34,7 @@ export function PostAuthor({
         <div className="flex min-w-0 flex-col">
           <Link
             href="/profile"
+            translate="no"
             className="w-fit max-w-full truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
           >
             {personalInfo?.name ?? "Profile"}

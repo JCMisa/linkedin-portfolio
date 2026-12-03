@@ -26,28 +26,31 @@ export async function translationAvailability(
 
 export type TextTranslator = (text: string) => Promise<string>;
 
-// One translator and one cache per language for the life of the tab, so
+// One translator and one cache per language pair for the life of the tab, so
 // switching back and forth or navigating never translates a string twice
-const translators = new Map<LanguageCode, Promise<TextTranslator>>();
+const translators = new Map<string, Promise<TextTranslator>>();
 
 /**
- * A function that translates one English string into `target`, with a
- * cache. Downloads the language model first when needed: that needs a
- * click (user activation), so call it from one unless the language is
- * already "available". `onProgress` gets 0–1 while downloading.
+ * A function that translates one string into `target` (from English unless
+ * `source` says otherwise), with a cache. Downloads the language model first
+ * when needed: that needs a click (user activation), so call it from one
+ * unless the pair is already "available". `onProgress` gets 0–1 while
+ * downloading.
  */
 export function getTextTranslator(
-  target: LanguageCode,
+  target: string,
   onProgress?: (loaded: number) => void,
+  source: string = SOURCE_LANGUAGE,
 ): Promise<TextTranslator> {
-  const existing = translators.get(target);
+  const pair = `${source}>${target}`;
+  const existing = translators.get(pair);
   if (existing) return existing;
 
   const created = (async () => {
     const api = getTranslatorApi();
     if (!api) throw new Error("This browser has no built-in translator.");
     const translator = await api.create({
-      sourceLanguage: SOURCE_LANGUAGE,
+      sourceLanguage: source,
       targetLanguage: target,
       monitor(monitor) {
         monitor.addEventListener("downloadprogress", (event) =>
@@ -69,7 +72,7 @@ export function getTextTranslator(
   })();
 
   // A failed create (download refused, no click) can be retried
-  created.catch(() => translators.delete(target));
-  translators.set(target, created);
+  created.catch(() => translators.delete(pair));
+  translators.set(pair, created);
   return created;
 }

@@ -55,7 +55,7 @@ const PreferenceAndProfileLink = () => {
             url={PUBLIC_URL}
             className="min-w-0 truncate text-xs text-muted-foreground hover:underline"
           >
-            {PUBLIC_URL}
+            <span translate="no">{PUBLIC_URL}</span>
           </LinkPreview>
 
           <button

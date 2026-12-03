@@ -186,13 +186,19 @@ const ProfileTestimonials = async () => {
                   aria-hidden
                   className="size-5 shrink-0 fill-primary/15 text-primary"
                 />
-                <blockquote className="line-clamp-4 text-sm leading-relaxed">
+                <blockquote
+                  translate="no"
+                  className="line-clamp-4 text-sm leading-relaxed"
+                >
                   {item.comment}
                 </blockquote>
                 <figcaption className="mt-auto flex items-center gap-3 border-t pt-3">
                   <PersonAvatar name={item.name} src={item.profileImg} />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">
+                    <p
+                      translate="no"
+                      className="truncate text-sm font-semibold"
+                    >
                       {item.name}
                     </p>
                     {item.company && (

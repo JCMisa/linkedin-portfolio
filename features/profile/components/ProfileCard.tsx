@@ -46,6 +46,7 @@ const ProfileCard = ({ personalInfo }: { personalInfo: PersonalInfoType }) => {
       <div className="p-4 pt-2">
         <Link
           href={"/profile"}
+          translate="no"
           className="text-base font-semibold text-foreground transition-all duration-200 ease-linear hover:underline hover:opacity-[0.8]"
         >
           {personalInfo.name}

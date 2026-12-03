@@ -56,6 +56,7 @@ export function ContactDetails({ info }: { info: PersonalInfoType }) {
                 <p className="text-xs text-muted-foreground">{label}</p>
                 <a
                   href={href}
+                  translate="no"
                   className="block truncate text-sm font-semibold hover:text-primary hover:underline"
                 >
                   {value}

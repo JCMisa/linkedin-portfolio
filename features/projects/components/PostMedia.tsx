@@ -54,7 +54,10 @@ export function PostMedia({
           className="flex items-center justify-between gap-3 bg-muted px-3 py-2 transition-colors hover:bg-accent focus-visible:-outline-offset-2"
         >
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-xs text-muted-foreground">
+            <span
+              translate="no"
+              className="truncate text-xs text-muted-foreground"
+            >
               {linkDomain(previewLink)}
             </span>
             <span className="truncate text-sm font-semibold text-foreground">

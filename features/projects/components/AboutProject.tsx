@@ -75,6 +75,7 @@ export function AboutProject({ project }: { project: ProjectsType }) {
           {techStacks.map((tech) => (
             <li
               key={tech}
+              translate="no"
               className="max-w-full truncate rounded-md border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
             >
               {tech}

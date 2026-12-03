@@ -262,6 +262,28 @@ translated.
 3. Leave `/admin` alone (owner only, English); the engine skips it when the
    path starts with `/admin`.
 
+**Done (2026-12-03).**
+
+- **`translate="no"`:** names (profile, post author, comments, reactors,
+  activity line, bell, "Me" menu, testimonials, feedback, avatar initials),
+  the wordmark and footer brand, tech chips, hashtags, skills lists, email,
+  phone, profile URL, link-preview domains, notification quotes, and the
+  text of testimonials and feedback (other people's words, like comments).
+- **"See translation":** `components/useCommentTranslation.ts` with
+  `lib/comment-translator.ts` and the pure `lib/language.ts` (+ test). The
+  translation is React state, line by line, so edits and language switches
+  drop it. `getTextTranslator` now takes a source language.
+- If the language detector isn't downloaded yet, a comment is offered as if
+  English; the click downloads it and may then say "Already in your
+  language". Testimonials and feedback have no "See translation".
+- **Checked** in headless Chrome with stand-in `Translator` and
+  `LanguageDetector`: no button for an English reader, comments untouched by
+  page translation, translate and "See original", a Spanish browser without
+  page translation, nothing offered without the APIs, no console errors.
+- **For phase 5:** with long translations the desktop nav labels wrap to two
+  lines and crowd the 53px bar (seen with the stand-in, which pads every
+  label). Check with real Spanish and fix if it happens.
+
 ## Phase 5: privacy, rules and checks
 
 1. **Privacy page:** a short "Translation" item: translation runs in your

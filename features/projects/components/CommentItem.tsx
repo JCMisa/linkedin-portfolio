@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useId, useState, type ReactNode, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { useCommentTranslation } from "@/features/translation/components/useCommentTranslation";
 import { useNow } from "@/hooks/use-now";
 import type { Viewer } from "@/lib/auth";
 import { formatMonthYear, timeAgo } from "@/lib/time";
@@ -112,6 +113,7 @@ export function CommentItem({
   /** The ⋯ menu was asked for: its code loads and it opens. */
   const [menuWanted, setMenuWanted] = useState(false);
   const { summary, react } = useCommentReaction(projectId, comment);
+  const translation = useCommentTranslation(comment.content);
   const edit = useEditComment(projectId);
   const hide = useSetCommentHidden(projectId);
   const remove = useDeleteComment(projectId);
@@ -164,6 +166,7 @@ export function CommentItem({
             <p className="flex min-w-0 items-center gap-1.5">
               <span
                 id={nameId}
+                translate="no"
                 className="truncate text-sm font-semibold text-foreground"
               >
                 {author.name}
@@ -265,10 +268,24 @@ export function CommentItem({
                   Hidden from others
                 </p>
               )}
-              {comment.content && (
-                <ClampedText>
-                  {withMentions(comment.content, mentionNames)}
+              {translation.text && (
+                // Other people's words stay as written unless asked
+                <ClampedText translate="no" lang={translation.lang}>
+                  {withMentions(translation.text, mentionNames)}
                 </ClampedText>
+              )}
+              {translation.label && (
+                <button
+                  type="button"
+                  onClick={() => void translation.toggle()}
+                  disabled={translation.disabled}
+                  className={cn(
+                    footerButton,
+                    "mt-0.5 -ml-1 disabled:opacity-100",
+                  )}
+                >
+                  {translation.label}
+                </button>
               )}
               {comment.imageUrl && <CommentImage src={comment.imageUrl} />}
               {comment.gifUrl && (

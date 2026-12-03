@@ -39,7 +39,7 @@ export function LikerRow({ liker }: { liker: Omit<Liker, "likeId"> }) {
       </span>
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-semibold text-foreground">
-          {name}
+          <span translate="no">{name}</span>
           <span className="sr-only">
             , reacted with {REACTION_LABELS[liker.type]}
           </span>

@@ -18,6 +18,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
+      translate="no"
       className={cn(
         "flex items-center gap-0.5 text-[1.75rem] leading-none font-bold tracking-tight text-primary",
         className,

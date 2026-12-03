@@ -67,7 +67,7 @@ export function ActivityLine({
             className="size-6 shrink-0 rounded-full object-cover"
           />
           <p className="truncate text-xs text-muted-foreground">
-            <span className="font-semibold text-foreground">
+            <span translate="no" className="font-semibold text-foreground">
               {activity.name}
             </span>{" "}
             {activityVerb(activity)}

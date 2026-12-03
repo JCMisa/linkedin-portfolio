@@ -29,6 +29,23 @@ export interface TranslatorStatic {
   ): Promise<BrowserTranslator>;
 }
 
+export interface BrowserDetector {
+  detect(
+    input: string,
+  ): Promise<{ detectedLanguage: string; confidence: number }[]>;
+}
+
+export interface DetectorStatic {
+  availability(): Promise<Availability>;
+  create(): Promise<BrowserDetector>;
+}
+
+/** The browser's `LanguageDetector`, or undefined where it doesn't exist. */
+export function getDetectorApi(): DetectorStatic | undefined {
+  if (typeof globalThis === "undefined") return undefined;
+  return (globalThis as { LanguageDetector?: DetectorStatic }).LanguageDetector;
+}
+
 /** The browser's `Translator`, or undefined where it doesn't exist. */
 export function getTranslatorApi(): TranslatorStatic | undefined {
   if (typeof globalThis === "undefined") return undefined;

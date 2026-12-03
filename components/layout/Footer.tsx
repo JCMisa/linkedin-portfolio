@@ -38,7 +38,7 @@ const Footer = async () => {
 
       <p className="flex items-center gap-1 text-xs font-bold">
         <Logo className="size-4" />
-        JCM Portfolio © {new Date().getFullYear()}
+        <span translate="no">JCM Portfolio</span> © {new Date().getFullYear()}
       </p>
     </footer>
   );
