@@ -42,6 +42,10 @@ assistant.
   day across all visitors)
 - **Owner dashboard** (`/admin`): overview charts, feedback moderation, one
   inbox for messages and voice calls, members and comment clean-up
+- **Notifications:** a navbar bell for signed-in people. Visitors see the
+  owner's replies to them; the owner sees what visitors did, with the full,
+  filterable list in `/admin/activity`. Comment links open that thread with
+  the comment highlighted
 - **Post analytics** (`/admin/posts`): every project's reactions, comments,
   replies and shares for the last 7, 30 or 90 days against the period before,
   a page per post (daily chart, reactions by type, shares by channel, most
@@ -121,7 +125,7 @@ CLOUDINARY_URL=
 
 # Vapi: Dashboard > API Keys > Private key, and Organization ID (a UUID,
 # under org settings). Server only: calls are created by /api/voice/call with
-# the 3-minute cap, so no Vapi key ships to the browser.
+# the 90-second cap, so no Vapi key ships to the browser.
 VAPI_PRIVATE_API_KEY=
 VAPI_ORG_ID=
 
@@ -192,7 +196,8 @@ is only a display label (e.g. "Admin" next to your name).
 app/                Routes only: pages, layouts, loading/error states, metadata,
                     API route handlers, sitemap/robots/manifest, OG images
 features/<domain>/  projects, certificates, profile, contact, chatbot, users,
-                    feedback, resumes, concerns, admin
+                    feedback, resumes, concerns,
+                    notifications, admin
   schemas.ts          zod schemas shared by server actions and forms
   queries.ts          server-only database reads
   actions.ts          server actions (mutations)

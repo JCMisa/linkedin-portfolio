@@ -30,6 +30,28 @@ phase-by-phase plan and notes are in git history as
   "More projects" from `getMoreProjects`, structured data from
   `projectPostJsonLd` (`lib/seo.ts`).
 
+- **Notifications and activity** (finished 2026-12-03, plan in git history
+  as `docs/plans/notifications.md`): a navbar bell (`features/notifications/`),
+  `/admin/activity`, and `?comment=` links that open a comment's thread.
+  Rules: `.claude/rules/data-layer.md`, "Notifications and activity".
+
+## Open items from notifications
+
+- **Owner:** apply migration `0016` to production if it's a separate database,
+  then deploy.
+- **Owner, with a test account:** comment on a project; check it appears in
+  your bell and reply. The test account's bell should count 1, clear when
+  opened, and open the reply highlighted. Reply to that reply too.
+- **Owner:** react from the test account; check your bell and
+  `/admin/activity` (each filter, scrolling past 30 rows, 390 and 1280 wide,
+  light and dark).
+- **Owner:** inside a highlighted thread, react and reply; then delete the
+  linked comment and look for "no longer available".
+- Your bell shows "9+" the first time: nothing is marked seen yet. Activity
+  from your **other** accounts shows like a visitor's.
+- Replies written before `comments.replyToId` notify the top-level comment's
+  author. So does a reply whose answered reply was later deleted.
+
 ## Open items from the redesign
 
 - **Owner:** add `GIPHY_API_KEY` to `.env.local` and Vercel (GIFs are off
@@ -71,9 +93,7 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-1. **In-app notifications:** a navbar bell for visitors (the owner replied
-   to them) and for the owner (visitor activity), plus a full activity list
-   in `/admin`. Plan: [notifications.md](notifications.md).
+1. **Email notifications** for replies, once a domain is verified in Resend.
 2. **"Most relevant" comment sorting**, ranked by reactions, replies and
    recency.
 3. **User headline:** let members set a one-line headline, shown under
@@ -81,3 +101,6 @@ phase-by-phase plan and notes are in git history as
 4. **@mentions with autocomplete** among people in the thread.
 5. **Post impressions:** count unique views per post for the analytics
    (a new column on `/admin/posts` and the post page).
+6. **More visitor notifications:** your reactions to their comments, and
+   @mentions.
+7. **Mark single notifications read,** instead of all of them on opening.

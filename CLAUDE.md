@@ -40,8 +40,9 @@ app/                 routes only: page/layout/loading/error/not-found, metadata,
   api/               route handlers (read APIs, AI chat, Clerk webhook)
 features/<name>/     one folder per domain: projects, certificates, profile,
                      contact, chatbot, users, feedback, resumes, concerns,
-                     admin (owner dashboard: every page and query calls
-                     assertOwner() itself; a layout check is not enough)
+                     notifications, admin (owner dashboard: every page and
+                     query calls assertOwner() itself; a layout check is
+                     not enough)
   actions/ or actions.ts   "use server" mutations (next-safe-action)
   queries.ts               server-only reads (import "server-only")
   schemas.ts               zod schemas shared by actions and forms

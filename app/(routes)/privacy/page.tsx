@@ -101,9 +101,7 @@ export default function PrivacyPage() {
               Sign-in is handled by <strong>Clerk</strong>. When you create an
               account, this site saves your <strong>name</strong>,{" "}
               <strong>email address</strong> and <strong>profile photo</strong>{" "}
-              from it. Your email is never shown to other visitors. It also
-              saves when you last opened your notifications, to mark what&apos;s
-              new.
+              from it. Your email is never shown to other visitors.
             </p>
           </Section>
 
@@ -140,6 +138,21 @@ export default function PrivacyPage() {
             <p>
               Questions to the <strong>AI chatbot</strong> are answered by
               Google Gemini and are not saved by this site.
+            </p>
+          </Section>
+
+          <Section id="notifications" title="Notifications and activity">
+            <p>
+              When you&apos;re signed in, the <strong>bell</strong> shows you
+              John&apos;s replies to your comments. The site saves when you last
+              opened it, to mark what&apos;s new. No notification emails are
+              sent to you.
+            </p>
+            <p>
+              John sees <strong>activity</strong> on his portfolio with your
+              name and photo: joining, reactions, comments, replies, shares,
+              messages, voice calls and feedback. A share made while signed out
+              has no name. Anything you delete leaves these lists too.
             </p>
           </Section>
 
