@@ -514,14 +514,16 @@ async function run<T>(result: Promise<{ data?: T } | undefined>): Promise<T> {
 /** What the composer sends: text and at most one attachment. */
 export type NewComment = {
   content: string;
-  /** A top-level comment, to reply to it. */
+  /** The comment being replied to: a top-level comment or one of its replies. */
   parentId?: string;
+  /** With `parentId`: the thread's top-level comment (for the cache only). */
+  threadId?: string;
   image?: { url: string; publicId: string };
   gif?: { id: string; url: string };
 };
 
 /**
- * Posts a comment, or a reply when `parentId` (a top-level comment) is set.
+ * Posts a comment, or a reply when `parentId` is set.
  * It shows at once: a comment at the top of the list, a reply at the end of
  * its thread. It's removed again if the server refuses it.
  */
@@ -531,16 +533,16 @@ export function useCreateComment(projectId: string) {
   const key = projectKeys.comments(projectId);
 
   return useMutation({
-    mutationFn: (input: NewComment) =>
+    mutationFn: ({ threadId: _threadId, ...input }: NewComment) =>
       run(createComment({ projectId, ...input })),
-    onMutate: async ({ content, parentId, image, gif }) => {
+    onMutate: async ({ content, threadId, image, gif }) => {
       if (!me) return;
       await qc.cancelQueries({ queryKey: key });
       const snapshot = qc.getQueriesData({ queryKey: key });
 
       const draft: ProjectComment = {
         id: `${PENDING_COMMENT}${crypto.randomUUID()}`,
-        parentId: parentId ?? null,
+        parentId: threadId ?? null,
         content,
         imageUrl: image?.url ?? null,
         gifUrl: gif?.url ?? null,
@@ -568,13 +570,13 @@ export function useCreateComment(projectId: string) {
               ...page,
               total: page.total === undefined ? undefined : page.total + 1,
               items:
-                i === 0 && !parentId
+                i === 0 && !threadId
                   ? [
                       { ...draft, replyCount: 0, lastReply: null },
                       ...page.items,
                     ]
                   : page.items.map((item) =>
-                      item.id === parentId
+                      item.id === threadId
                         ? {
                             ...item,
                             replyCount: item.replyCount + 1,
@@ -585,9 +587,9 @@ export function useCreateComment(projectId: string) {
             })),
           },
       );
-      if (parentId) {
+      if (threadId) {
         qc.setQueryData<InfiniteData<RepliesPage>>(
-          projectKeys.replies(projectId, parentId),
+          projectKeys.replies(projectId, threadId),
           (data) =>
             data && {
               ...data,

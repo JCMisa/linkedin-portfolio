@@ -69,8 +69,12 @@ export function CommentThread({
   ownerHeadline: string;
 }) {
   const [expanded, setExpanded] = useState(false);
-  /** The open reply box: its prefilled mention, and a key to refocus it. */
-  const [replyTo, setReplyTo] = useState<{ prefill: string; key: number }>();
+  /** The open reply box: who it answers, its mention, a key to refocus it. */
+  const [replyTo, setReplyTo] = useState<{
+    targetId: string;
+    prefill: string;
+    key: number;
+  }>();
   const replies = useCommentReplies(projectId, comment.id, expanded);
   const create = useCreateComment(projectId);
   const router = useRouter();
@@ -96,7 +100,7 @@ export function CommentThread({
       return;
     }
     const mention = target.author.id === me.id ? "" : `@${target.author.name} `;
-    setReplyTo({ prefill: mention, key: Date.now() });
+    setReplyTo({ targetId: target.id, prefill: mention, key: Date.now() });
   };
 
   const item = (c: ProjectComment, top = false) => (
@@ -197,7 +201,11 @@ export function CommentThread({
           onCancel={() => setReplyTo(undefined)}
           onSubmit={async (draft) => {
             try {
-              await create.mutateAsync({ ...draft, parentId: comment.id });
+              await create.mutateAsync({
+                ...draft,
+                parentId: replyTo.targetId,
+                threadId: comment.id,
+              });
               setReplyTo(undefined);
               return true;
             } catch {

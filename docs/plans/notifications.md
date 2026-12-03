@@ -1,6 +1,6 @@
 # In-app notifications and activity: implementation plan
 
-Status: **Phase 1 done** (plan written 2026-12-03, revised the same day: no
+Status: **Phases 1 and 2 done** (plan written 2026-12-03, revised the same day: no
 email). Tick each phase and add a "Notes" line as it lands, so a fresh
 session can pick up from here.
 
@@ -140,7 +140,7 @@ by hand.
 
 ---
 
-## Phase 2: The two new columns ☐
+## Phase 2: The two new columns ☑
 
 **Model: Sonnet · thinking: medium** (use the `db-change` skill)
 
@@ -159,6 +159,13 @@ by hand.
 
 **Done when** the tests pass, the migration SQL is reviewed, and `verify`
 passes.
+
+**Notes (2026-12-03):** migration `0016_dizzy_living_mummy.sql` (two
+columns, one FK, seven indexes, no drops) is applied and `verify` passes
+(87 tests; first-load JS unchanged, `/` 330 KB). The reply box used to send
+the thread's top-level id even when answering a reply, so it now sends the
+answered comment as `parentId`, plus a client-only `threadId` for the
+optimistic cache (`useCreateComment`).
 
 ---
 

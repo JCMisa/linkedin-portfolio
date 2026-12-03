@@ -66,6 +66,8 @@ export const Users = pgTable(
     image: text("image"),
     role: varchar("role").default("user").notNull(),
     remainingContactReq: integer("remainingContactReq").default(3).notNull(),
+    // when this person last opened the bell: "unread" means newer than this
+    notificationsSeenAt: timestamp("notificationsSeenAt"),
     createdAt: timestamp("createdAt")
       .$defaultFn(() => /* @__PURE__ */ new Date())
       .notNull(),
@@ -73,7 +75,11 @@ export const Users = pgTable(
       .$defaultFn(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [uniqueIndex("users_userId_idx").on(table.userId)],
+  (table) => [
+    uniqueIndex("users_userId_idx").on(table.userId),
+    // the activity feed reads each source newest first
+    index("users_created_idx").on(table.createdAt),
+  ],
 );
 export type UsersType = InferSelectModel<typeof Users>;
 
@@ -128,6 +134,7 @@ export const Likes = pgTable(
   (table) => [
     uniqueIndex("likes_user_project_idx").on(table.userId, table.projectId),
     index("likes_project_type_idx").on(table.projectId, table.type),
+    index("likes_created_idx").on(table.createdAt),
     check("likes_type_valid", inList(table.type, REACTION_TYPES)),
   ],
 );
@@ -155,6 +162,10 @@ export const Comments = pgTable(
     // the top-level comment this replies to (null = top level)
     parentId: uuid("parentId").references((): AnyPgColumn => Comments.id, {
       onDelete: "cascade",
+    }),
+    // the comment this reply answers, which may itself be a reply
+    replyToId: uuid("replyToId").references((): AnyPgColumn => Comments.id, {
+      onDelete: "set null",
     }),
 
     // Cloudinary image in the jcm/comments/ folder
@@ -184,6 +195,8 @@ export const Comments = pgTable(
     ),
     // replies of one comment, oldest first
     index("comments_parent_created_idx").on(table.parentId, table.createdAt),
+    index("comments_reply_to_idx").on(table.replyToId),
+    index("comments_created_idx").on(table.createdAt),
     check(
       "comments_not_empty",
       sql`${table.content} <> '' or ${table.imageUrl} is not null or ${table.gifUrl} is not null`,
@@ -252,6 +265,7 @@ export const ProjectShares = pgTable(
       table.projectId,
       table.createdAt,
     ),
+    index("project_shares_created_idx").on(table.createdAt),
     check(
       "project_shares_channel_valid",
       inList(table.channel, SHARE_CHANNELS),
@@ -316,31 +330,35 @@ export const PersonalInfo = pgTable("personalInfo", {
 });
 export type PersonalInfoType = InferSelectModel<typeof PersonalInfo>;
 
-export const ContactInquiries = pgTable("contact_inquiries", {
-  id: uuid("id").defaultRandom().primaryKey(),
+export const ContactInquiries = pgTable(
+  "contact_inquiries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
 
-  // The signed-in user who made the call (null for rows created before v3).
-  // Their own data: deleted with their account, like their messages.
-  userId: integer("userId").references(() => Users.id, {
-    onDelete: "cascade",
-  }),
+    // The signed-in user who made the call (null for rows created before v3).
+    // Their own data: deleted with their account, like their messages.
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "cascade",
+    }),
 
-  // Extracted Info
-  visitorName: varchar("visitor_name").default("Guest"),
-  email: varchar("email"),
-  phoneNumber: varchar("phone_number"),
-  purpose: text("purpose"), // Project, Job, General, etc.
+    // Extracted Info
+    visitorName: varchar("visitor_name").default("Guest"),
+    email: varchar("email"),
+    phoneNumber: varchar("phone_number"),
+    purpose: text("purpose"), // Project, Job, General, etc.
 
-  // Meta
-  summary: text("summary"), // AI generated summary
-  rawTranscript: jsonb("raw_transcript").notNull(), // The full conversation logs
+    // Meta
+    summary: text("summary"), // AI generated summary
+    rawTranscript: jsonb("raw_transcript").notNull(), // The full conversation logs
 
-  // Status tracking for you (the owner)
-  isReviewed: boolean("is_reviewed").default(false), // Have you seen this?
-  actionTaken: varchar("action_taken").default("pending"), // pending, emailed, called
+    // Status tracking for you (the owner)
+    isReviewed: boolean("is_reviewed").default(false), // Have you seen this?
+    actionTaken: varchar("action_taken").default("pending"), // pending, emailed, called
 
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("contact_inquiries_created_idx").on(table.createdAt)],
+);
 export type ContactInquiryType = typeof ContactInquiries.$inferSelect;
 
 /**
@@ -369,6 +387,7 @@ export const Feedback = pgTable(
   (table) => [
     uniqueIndex("feedback_userId_idx").on(table.userId),
     index("feedback_status_idx").on(table.status),
+    index("feedback_updated_idx").on(table.updatedAt),
     check("feedback_rating_range", sql`${table.rating} between 1 and 5`),
     check(
       "feedback_status_valid",

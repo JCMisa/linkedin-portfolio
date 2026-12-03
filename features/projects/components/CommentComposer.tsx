@@ -60,7 +60,7 @@ type Attachment =
 export type ExistingAttachment = { kind: "image" | "gif"; url: string };
 
 /** What the composer submits. */
-export type ComposerDraft = Omit<NewComment, "parentId"> & {
+export type ComposerDraft = Omit<NewComment, "parentId" | "threadId"> & {
   /** Editing: the existing image or GIF was removed. */
   removeAttachment?: boolean;
 };

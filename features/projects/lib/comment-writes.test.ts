@@ -84,6 +84,53 @@ describe("creating comments and replies", () => {
       expect(r2.parentId).toBe(c1.id);
     }));
 
+  it("remember which comment a reply answers", () =>
+    withRollback(async (tx) => {
+      const { project, A, B } = await seed(tx);
+      const projectId = project.id;
+      const answered = async (id: string) => {
+        const [row] = await tx
+          .select({
+            parentId: Comments.parentId,
+            replyToId: Comments.replyToId,
+          })
+          .from(Comments)
+          .where(eq(Comments.id, id));
+        return row;
+      };
+      const c1 = await insertComment(A, { projectId, content: "hi" });
+      const r1 = await insertComment(B, {
+        projectId,
+        parentId: c1.id,
+        content: "reply",
+      });
+      const r2 = await insertComment(A, {
+        projectId,
+        parentId: r1.id,
+        content: "reply to a reply",
+      });
+
+      expect(await answered(c1.id)).toEqual({
+        parentId: null,
+        replyToId: null,
+      });
+      expect(await answered(r1.id)).toEqual({
+        parentId: c1.id,
+        replyToId: c1.id,
+      });
+      expect(await answered(r2.id)).toEqual({
+        parentId: c1.id,
+        replyToId: r1.id,
+      });
+
+      // Deleting the answered reply keeps the newer one, no longer pointing
+      await removeComment(B, r1.id);
+      expect(await answered(r2.id)).toEqual({
+        parentId: c1.id,
+        replyToId: null,
+      });
+    }));
+
   it("refuses replies across projects, to missing comments or projects", () =>
     withRollback(async (tx) => {
       const { project, other, A, B } = await seed(tx);

@@ -38,13 +38,15 @@ async function findComment(commentId: string) {
 
 /**
  * Adds a comment, or a reply when `parentId` is set. Replies are one level
- * deep: replying to a reply attaches to that reply's top-level comment. The
- * parent must belong to the same project.
+ * deep: replying to a reply attaches to that reply's top-level comment, and
+ * `replyToId` keeps the comment actually answered. That comment must belong
+ * to the same project.
  */
 export async function insertComment(
   actor: Actor,
   input: {
     projectId: string;
+    /** The comment being replied to (top level or a reply). */
     parentId?: string;
     content: string;
     /** Already checked by the action (lib/attachments.ts). */
@@ -73,6 +75,7 @@ export async function insertComment(
     .values({
       projectId: input.projectId,
       parentId,
+      replyToId: input.parentId,
       content: input.content,
       userId: actor.id,
       ...input.attachment,
