@@ -5,6 +5,7 @@ import { AssistantGuide } from "@/features/contact/components/AssistantGuide";
 import VoiceAgent from "@/features/contact/components/VoiceAgent";
 import { CallStageSkeleton } from "@/features/contact/components/AssistantSkeletons";
 import { getSessionUser } from "@/lib/auth";
+import { signInHref } from "@/lib/sign-in-href";
 
 export const metadata: Metadata = {
   title: "AI Assistant",
@@ -39,7 +40,7 @@ const ContactAssistant = () => {
 async function AssistantStage() {
   // This page's own check: proxy.ts has no route rules
   const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect(signInHref("/contact/assistant"));
 
   return <VoiceAgent userName={user.name} credits={user.remainingContactReq} />;
 }

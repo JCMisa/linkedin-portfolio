@@ -72,6 +72,7 @@ export function CommentsSection({
         </div>
       ) : (
         <CommentComposer
+          signInPath={`/projects/${projectId}`}
           me={me}
           label="Add a comment"
           autoFocus={autoFocus}

@@ -19,7 +19,11 @@ const SigninPage = () => {
   return (
     // Clerk reads the URL for its routing, so the form streams in
     <Suspense fallback={<AuthCardSkeleton />}>
-      <SignIn appearance={authAppearance} fallback={<AuthCardSkeleton />} />
+      <SignIn
+        appearance={authAppearance}
+        fallbackRedirectUrl="/"
+        fallback={<AuthCardSkeleton />}
+      />
     </Suspense>
   );
 };

@@ -8,6 +8,7 @@ import { MessageSquarePlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_STATUS_COPY } from "../constants";
 import { useMyFeedback } from "../hooks";
+import { signInHref } from "@/lib/sign-in-href";
 
 // The form (react-hook-form + zod) loads only when someone opens it
 const FeedbackDialog = dynamic(() => import("./FeedbackDialog"));
@@ -24,7 +25,7 @@ export function LeaveFeedbackButton() {
   if (!isLoaded || !isSignedIn) {
     return (
       <Button variant="outline" size="sm" asChild>
-        <Link href="/sign-in?redirect_url=%2Fprofile%23feedback">
+        <Link href={signInHref("/profile#feedback")}>
           <MessageSquarePlusIcon />
           Sign in to leave feedback
         </Link>

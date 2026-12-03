@@ -29,6 +29,7 @@ import {
   CONCERN_TOPICS,
 } from "../constants";
 import { submitConcernSchema, type SubmitConcernInput } from "../schemas";
+import { signInHref } from "@/lib/sign-in-href";
 
 const EMPTY: SubmitConcernInput = {
   name: "",
@@ -99,7 +100,7 @@ export function ConcernForm() {
             here, and John can reply to you directly.
           </p>
           <Button asChild className="w-full">
-            <Link href="/sign-in?redirect_url=%2Fcontact">
+            <Link href={signInHref("/contact")}>
               <LogInIcon />
               Sign in to message John
             </Link>

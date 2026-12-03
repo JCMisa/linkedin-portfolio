@@ -9,6 +9,7 @@ import { useCommentReplies, useCreateComment } from "../hooks";
 import type { ProjectComment, ThreadComment } from "../types";
 import { CommentComposer } from "./CommentComposer";
 import { CommentItem } from "./CommentItem";
+import { signInHref } from "@/lib/sign-in-href";
 
 /*
  * Connector geometry. The parent avatar is 40px wide, so its centre is 20px
@@ -107,7 +108,7 @@ export function CommentThread({
 
   const startReply = (target: ProjectComment) => {
     if (!me) {
-      router.push("/sign-in");
+      router.push(signInHref(`/projects/${projectId}?comment=${target.id}`));
       return;
     }
     const mention = target.author.id === me.id ? "" : `@${target.author.name} `;

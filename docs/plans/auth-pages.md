@@ -165,6 +165,16 @@ form looked like two floating cards):
    "Join now" ↔ "Sign in" keep the `redirect_url` when switching between
    them. Clerk accepts only same-origin redirect URLs; don't loosen that.
 
+**Done (2026-12-03).** Notes:
+
+- `lib/sign-in-href.ts`: `signInHref(path)` (tested) and `withReturn()`.
+- Links without a fixed target use
+  `features/auth/components/SignInLink.tsx` (comes back to the current page,
+  path only); the auth header uses `AuthSwitchLink`, which passes
+  `redirect_url` on unchanged (Clerk rewrites it to a full URL).
+- Checked in the browser signed out. Landing back after a real sign-in is
+  for the owner (phase 6).
+
 ## Phase 5: the "Me" menu
 
 Clerk's `UserButton` opens only from its own avatar, so wrapping it can't

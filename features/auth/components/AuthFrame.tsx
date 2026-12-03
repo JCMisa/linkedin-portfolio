@@ -5,6 +5,7 @@ import ModeToggle from "@/components/layout/ModeToggle";
 import { Wordmark } from "@/components/shared/Logo";
 import type { AuthVariant } from "../constants";
 import { AuthIllustration } from "./AuthIllustration";
+import { AuthSwitchLink } from "./AuthSwitchLink";
 
 const COPY: Record<AuthVariant, { headline: string; text: string }> = {
   "sign-in": {
@@ -56,20 +57,20 @@ export function AuthFrame({
               asChild
               className="hidden min-[360px]:inline-flex"
             >
-              <Link
-                href="/sign-up"
+              <AuthSwitchLink
+                to="sign-up"
                 aria-current={variant === "sign-up" ? "page" : undefined}
               >
                 Join now
-              </Link>
+              </AuthSwitchLink>
             </Button>
             <Button size="sm" asChild>
-              <Link
-                href="/sign-in"
+              <AuthSwitchLink
+                to="sign-in"
                 aria-current={variant === "sign-in" ? "page" : undefined}
               >
                 Sign in
-              </Link>
+              </AuthSwitchLink>
             </Button>
           </nav>
         </div>

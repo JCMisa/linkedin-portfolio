@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { COMMENT_IMAGE_TYPES, COMMENT_MAX_LENGTH } from "../constants";
 import type { NewComment } from "../hooks";
 import type { PickedGif } from "./GifPanel";
+import { signInHref } from "@/lib/sign-in-href";
 
 /** About 8 lines of text; taller drafts scroll inside the box. */
 const MAX_TEXT_HEIGHT = 192;
@@ -77,6 +78,7 @@ export type ComposerDraft = Omit<NewComment, "parentId" | "threadId"> & {
  */
 export function CommentComposer({
   me,
+  signInPath,
   label,
   placeholder = "Add a comment…",
   submitLabel = "Comment",
@@ -90,6 +92,8 @@ export function CommentComposer({
 }: {
   /** The signed-in user; null shows a sign-in prompt instead. */
   me: Viewer | null;
+  /** Where signing in from that prompt returns to. */
+  signInPath?: string;
   /** Accessible name of the text box. */
   label: string;
   placeholder?: string;
@@ -162,7 +166,7 @@ export function CommentComposer({
           <PersonAvatar name="?" className={cn(avatarClass, "opacity-60")} />
         )}
         <Link
-          href="/sign-in"
+          href={signInPath ? signInHref(signInPath) : "/sign-in"}
           className="flex min-h-10 flex-1 items-center rounded-3xl border border-input px-4 text-sm text-muted-foreground transition-colors hover:bg-accent"
         >
           Sign in to comment

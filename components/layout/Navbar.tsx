@@ -34,6 +34,7 @@ import { useCurrentUser } from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
+import { SignInLink } from "@/features/auth/components/SignInLink";
 
 /** Signed-out visitors never download the bell. */
 const NotificationBell = dynamic(
@@ -260,7 +261,7 @@ const Navbar = () => {
             <MeItem />
           ) : (
             <Button variant="outline" size="sm" className="mx-2" asChild>
-              <Link href="/sign-in">Sign in</Link>
+              <SignInLink>Sign in</SignInLink>
             </Button>
           )}
           <div
@@ -289,7 +290,7 @@ const Navbar = () => {
             </div>
           ) : (
             <Button variant="outline" size="sm" asChild>
-              <Link href="/sign-in">Sign in</Link>
+              <SignInLink>Sign in</SignInLink>
             </Button>
           )}
           <MenuSheet isAdmin={isAdmin} />

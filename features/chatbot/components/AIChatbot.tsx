@@ -22,13 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Image from "next/image";
-import Link from "next/link";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import dynamic from "next/dynamic";
+import { SignInLink } from "@/features/auth/components/SignInLink";
 
 // Markdown renderer is only needed once the bot replies
 const BotMarkdown = dynamic(() => import("./BotMarkdown"), {
@@ -167,8 +167,7 @@ const AIChatbot = () => {
     <Tooltip>
       <TooltipTrigger asChild>
         {/* Signed out: the robot links to sign-in instead of doing nothing */}
-        <Link
-          href="/sign-in"
+        <SignInLink
           aria-label="Sign in to chat with JCM AI"
           className="block rounded-md"
         >
@@ -186,7 +185,7 @@ const AIChatbot = () => {
               height: "auto",
             }}
           />
-        </Link>
+        </SignInLink>
       </TooltipTrigger>
       <TooltipContent side="left" className="bg-card">
         <p>Sign in to unlock JCM AI</p>
