@@ -1,7 +1,7 @@
 # In-app notifications and activity: implementation plan
 
-Status: **Phases 1 and 2 done** (plan written 2026-12-03, revised the same day: no
-email). Tick each phase and add a "Notes" line as it lands, so a fresh
+Status: **Phases 1 to 3 done** (plan written 2026-12-03, revised the same
+day: no email). Tick each phase and add a "Notes" line as it lands, so a fresh
 session can pick up from here.
 
 Goal: a bell in the navbar for every signed-in person. Visitors see when the
@@ -169,7 +169,7 @@ optimistic cache (`useCreateComment`).
 
 ---
 
-## Phase 3: The bell ☐
+## Phase 3: The bell ☑
 
 **Model: Sonnet · thinking: medium**
 
@@ -191,6 +191,18 @@ optimistic cache (`useCreateComment`).
 **Done when** a test account's bell counts the owner's reply and clears when
 opened, the owner's bell lists visitor activity, both look right at 390 and
 1280 in light and dark, and `verify` passes.
+
+**Notes (2026-12-03):** `features/notifications/` (`getMyNotifications` →
+`readNotifications(user, ownerClerkId)` for tests; rows arrive ready to
+show, so the client has no per-kind logic beyond the icon, now in
+`features/admin/activity-icons.ts`). Unread is counted within the newest 20,
+which is more than the "9+" badge needs. Opening refetches, then marks seen;
+rows stay tinted until the next refresh. Hidden replies never reach
+visitors. Nav items are `xl:w-18 2xl:w-20` so the owner's right side still
+fits. The privacy page already mentions the "last opened" time. `verify`
+passes (90 tests; first-load JS unchanged). Looks checked with sample data
+at 390, 768, 1024 and 1280; **the signed-in flow with real accounts is the
+owner's to check.**
 
 ---
 

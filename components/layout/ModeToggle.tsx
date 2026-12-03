@@ -34,7 +34,7 @@ const ModeToggle = ({ variant = "icon" }: { variant?: "icon" | "nav" }) => {
           <button
             type="button"
             aria-label="Appearance settings"
-            className="flex h-13 w-14 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-foreground xl:w-20"
+            className="flex h-13 w-14 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-foreground xl:w-18 2xl:w-20"
           >
             <span className="relative flex size-6 items-center justify-center">
               <Sun className="size-6 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />

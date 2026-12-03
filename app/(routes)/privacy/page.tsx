@@ -24,7 +24,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /** Bump when the content changes (no Date in render: the page is static). */
-const LAST_UPDATED = "December 1, 2026";
+const LAST_UPDATED = "December 3, 2026";
 
 const SUMMARY: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -101,7 +101,9 @@ export default function PrivacyPage() {
               Sign-in is handled by <strong>Clerk</strong>. When you create an
               account, this site saves your <strong>name</strong>,{" "}
               <strong>email address</strong> and <strong>profile photo</strong>{" "}
-              from it. Your email is never shown to other visitors.
+              from it. Your email is never shown to other visitors. It also
+              saves when you last opened your notifications, to mark what&apos;s
+              new.
             </p>
           </Section>
 

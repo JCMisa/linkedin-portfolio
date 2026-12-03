@@ -1,47 +1,24 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  ActivityIcon,
-  BotIcon,
-  EyeOffIcon,
-  MailIcon,
-  MessageCircleIcon,
-  ReplyIcon,
-  SendIcon,
-  StarIcon,
-  ThumbsUpIcon,
-  UserPlusIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ActivityIcon, EyeOffIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { activityLink, activityText, activityWho } from "../activity";
+import { ACTIVITY_ICONS } from "../activity-icons";
 import type { ActivityEvent } from "../activity-queries";
 import {
   ACTIVITY_FILTERS,
   ADMIN_TIME_ZONE,
   activityHref,
   type ActivityFilter,
-  type ActivityKind,
 } from "../constants";
 
 /*
  * /admin/activity: filter pills, then rows grouped by day in the owner's
  * time zone. Every row links to the thing itself (see activityLink).
  */
-
-export const ACTIVITY_ICONS: Record<ActivityKind, LucideIcon> = {
-  member: UserPlusIcon,
-  reaction: ThumbsUpIcon,
-  comment: MessageCircleIcon,
-  reply: ReplyIcon,
-  share: SendIcon,
-  message: MailIcon,
-  voice: BotIcon,
-  feedback: StarIcon,
-};
 
 const EMPTY: Record<ActivityFilter, { title: string; description: string }> = {
   all: {

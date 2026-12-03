@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -33,6 +34,12 @@ import { useCurrentUser } from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
 import ModeToggle from "./ModeToggle";
 import SearchDialog from "./SearchDialog";
+
+/** Signed-out visitors never download the bell. */
+const NotificationBell = dynamic(
+  () => import("@/features/notifications/components/NotificationBell"),
+  { ssr: false },
+);
 
 type NavLink = { title: string; icon: LucideIcon; path: string };
 
@@ -72,7 +79,7 @@ const adminItem: NavLink = {
  * the label stays as the accessible name.
  */
 const navItemClass =
-  "relative flex h-13 w-14 shrink-0 flex-col items-center justify-center gap-1 transition-colors xl:w-20";
+  "relative flex h-13 w-14 shrink-0 flex-col items-center justify-center gap-1 transition-colors xl:w-18 2xl:w-20";
 const navLabelClass = "sr-only text-xs leading-none xl:not-sr-only";
 
 function DesktopNavLink({
@@ -248,6 +255,7 @@ const Navbar = () => {
         {/* Right: theme, account | about, contact (admin) */}
         <div className="hidden h-full items-center justify-end md:flex">
           <ModeToggle variant="nav" />
+          {user && <NotificationBell variant="nav" />}
           {user ? (
             <MeItem />
           ) : (
@@ -274,6 +282,7 @@ const Navbar = () => {
         {/* Phones: theme, account and the menu sheet */}
         <div className="flex shrink-0 items-center gap-1 md:hidden">
           <ModeToggle />
+          {user && <NotificationBell variant="icon" />}
           {user ? (
             <div className="flex size-9 items-center justify-center">
               <UserButton appearance={{ elements: { avatarBox: "size-7" } }} />
