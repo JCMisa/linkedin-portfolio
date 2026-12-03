@@ -135,8 +135,12 @@ export default function ProjectsList({
             isUpdating && "pointer-events-none opacity-60",
           )}
         >
-          {projects.map((project) => (
-            <ProjectGridCard key={project.id} project={project} />
+          {projects.map((project, i) => (
+            <ProjectGridCard
+              key={project.id}
+              project={project}
+              isFirst={i === 0}
+            />
           ))}
           <ListEnd
             query={grid}

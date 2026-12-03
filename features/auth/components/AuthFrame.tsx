@@ -7,24 +7,13 @@ import type { AuthVariant } from "../constants";
 import { AuthIllustration } from "./AuthIllustration";
 import { AuthSwitchLink } from "./AuthSwitchLink";
 
-const COPY: Record<AuthVariant, { headline: string; text: string }> = {
-  "sign-in": {
-    headline: "Welcome back to John's network",
-    text: "React to projects, join the conversation and ask JCM AI about John.",
-  },
-  "sign-up": {
-    headline: "Join John's network",
-    text: "A free account lets you react to projects, comment and ask JCM AI about John.",
-  },
-};
-
 /**
  * The whole auth page, LinkedIn's sign-in page in shape: its own header (no
- * main navbar or chatbot), a big line of text over the form on the left, an
+ * main navbar or chatbot), the form on the left under a big headline, an
  * illustration on the right, and a slim footer.
  *
- * Clerk's card title is the page's h1. On the first step it is visually
- * hidden (app/globals.css) because the line above the form says the same.
+ * The headline is Clerk's own title (the page's h1): its words are in
+ * `authLocalization` (../constants.ts), its look in lib/clerk-appearance.ts.
  */
 export function AuthFrame({
   variant,
@@ -33,8 +22,6 @@ export function AuthFrame({
   variant: AuthVariant;
   children: React.ReactNode;
 }) {
-  const { headline, text } = COPY[variant];
-
   return (
     <div className="flex min-h-dvh flex-col bg-card">
       <header className="w-full">
@@ -80,13 +67,7 @@ export function AuthFrame({
         id="main-content"
         className="mx-auto grid w-full max-w-6xl flex-1 content-center items-center gap-10 px-4 py-8 md:px-6 lg:grid-cols-2 lg:gap-16"
       >
-        <div className="flex w-full max-w-100 flex-col gap-6 justify-self-center lg:justify-self-start">
-          <div className="space-y-3">
-            <p className="text-4xl leading-tight font-light text-balance sm:text-5xl">
-              {headline}
-            </p>
-            <p className="text-muted-foreground">{text}</p>
-          </div>
+        <div className="flex w-full max-w-100 justify-self-center lg:justify-self-start">
           {children}
         </div>
 

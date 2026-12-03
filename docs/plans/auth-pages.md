@@ -150,8 +150,11 @@ form looked like two floating cards):
   variables in `app/globals.css` (the accent follows the theme). Its free
   license needs the "Illustration by Storyset" credit, which is in the
   footer: keep it.
-- Clerk's title stays the h1 but is `sr-only` on the first step
-  (`globals.css`, `.cl-signIn-start` / `.cl-signUp-start`).
+- The big headline is Clerk's own title (the h1), worded through
+  `authLocalization` (`features/auth/constants.ts`, passed to
+  `ClerkProvider`) and styled in `authAppearance`. Don't target Clerk's
+  internal classes (`.cl-…` selectors) in CSS: Clerk warns that they can
+  break on updates ("structural CSS").
 - `AuthShowcase` (perks, latest project) and the Clerk `localization`
   override are gone.
 

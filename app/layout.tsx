@@ -8,6 +8,7 @@ import { QueryProvider } from "@/components/providers/QueryProvider";
 import { DragScroll } from "@/components/providers/DragScroll";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { clerkAppearance } from "@/lib/clerk-appearance";
+import { authLocalization } from "@/features/auth/constants";
 import { siteConfig } from "@/lib/seo";
 import { ACCENT_INIT_SCRIPT } from "@/lib/accent";
 
@@ -69,7 +70,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider appearance={clerkAppearance}>
+    <ClerkProvider appearance={clerkAppearance} localization={authLocalization}>
       <html lang="en" suppressHydrationWarning>
         <head>
           {/* Saved theme color, applied before paint (no flash of the default) */}

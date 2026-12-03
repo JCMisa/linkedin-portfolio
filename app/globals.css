@@ -258,13 +258,6 @@
   --logo-foreground: var(--card);
 }
 
-/* Auth pages: on the first step the big line above the form says what Clerk's
-   title says, so the title (the page's h1) is kept for screen readers only.
-   Later steps ("Check your email") show it. */
-:is(.cl-signIn-start, .cl-signUp-start) .cl-header {
-  @apply sr-only;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

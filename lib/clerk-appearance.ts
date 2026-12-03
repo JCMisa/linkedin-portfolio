@@ -39,8 +39,11 @@ export const authAppearance: ComponentProps<typeof SignIn>["appearance"] = {
     rootBox: "w-full",
     cardBox: "w-full max-w-none rounded-none border-0 shadow-none",
     card: "gap-6 rounded-none border-0 bg-transparent p-0 shadow-none",
-    header: "items-start text-left",
-    headerTitle: "text-2xl font-semibold",
+    // LinkedIn's big, light headline (the words: features/auth/constants.ts)
+    header: "items-start gap-3 text-left",
+    headerTitle:
+      "text-4xl leading-tight font-light text-balance text-foreground sm:text-5xl",
+    headerSubtitle: "mt-2 text-base text-muted-foreground",
     socialButtons: "grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2",
     socialButtonsBlockButton:
       "h-10 rounded-full border border-input bg-transparent shadow-none hover:bg-accent",
