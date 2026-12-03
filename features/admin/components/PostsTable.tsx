@@ -21,7 +21,8 @@ import {
   type PostsView,
 } from "../constants";
 import type { PostAnalyticsRow, PostStat } from "../posts-queries";
-import { fmt, timeAgo } from "./OverviewCards";
+import { fmt } from "@/components/shared/BarList";
+import { timeAgo } from "./OverviewCards";
 
 type Metric = {
   label: string;

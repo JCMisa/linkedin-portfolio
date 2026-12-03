@@ -29,7 +29,8 @@ import {
 } from "../constants";
 import type { PostAnalytics, PostEngager, PostMetric } from "../posts-queries";
 import { EditPostButton } from "./EditPostButton";
-import { BarList, fmt, Panel, StatTile } from "./OverviewCards";
+import { BarList, fmt } from "@/components/shared/BarList";
+import { Panel, StatTile } from "./OverviewCards";
 import { TrendChart } from "./TrendChart";
 
 const plural = (n: number, word: string) =>

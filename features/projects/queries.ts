@@ -9,6 +9,7 @@ import {
   getTableColumns,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   lt,
   or,
@@ -221,6 +222,49 @@ export async function getPublicProjectEngagement(projectId: string) {
   cacheTag(LIKES_TAG, SHARES_TAG);
   cacheLife("hours");
   return getProjectEngagement(projectId, null);
+}
+
+/**
+ * What anyone may know about a post's engagement (the project page's card):
+ * reactions by type, comments, replies and shares. Hidden comments and
+ * replies aren't counted, as visitors can't read them.
+ */
+export async function getPostStats(projectId: string) {
+  const visible = and(
+    eq(Comments.projectId, projectId),
+    isNull(Comments.hiddenAt),
+  );
+  const [reactionTypes, [comments], [replies], [shares]] = await Promise.all([
+    getReactionCounts(projectId),
+    db
+      .select({ n: count() })
+      .from(Comments)
+      .where(and(visible, isNull(Comments.parentId))),
+    db
+      .select({ n: count() })
+      .from(Comments)
+      .where(and(visible, isNotNull(Comments.parentId))),
+    db
+      .select({ n: count() })
+      .from(ProjectShares)
+      .where(eq(ProjectShares.projectId, projectId)),
+  ]);
+  return {
+    reactionTypes,
+    reactions: reactionTypes.reduce((sum, r) => sum + r.count, 0),
+    comments: comments?.n ?? 0,
+    replies: replies?.n ?? 0,
+    shares: shares?.n ?? 0,
+  };
+}
+
+export type PostStatsSummary = Awaited<ReturnType<typeof getPostStats>>;
+
+export async function getPublicPostStats(projectId: string) {
+  "use cache";
+  cacheTag(LIKES_TAG, COMMENTS_TAG, SHARES_TAG, projectTag(projectId));
+  cacheLife("hours");
+  return getPostStats(projectId);
 }
 
 /**

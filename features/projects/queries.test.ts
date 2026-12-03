@@ -12,6 +12,7 @@ import {
 import {
   getCommentRepliesPage,
   getCommentTotal,
+  getPostStats,
   getProjectCommentsPage,
   getProjectsPage,
 } from "./queries";
@@ -269,5 +270,44 @@ describe("paging", () => {
         cursor = page.nextCursor ?? undefined;
       } while (cursor && seen.length < 20);
       expect(seen).toEqual([r1.id, r2.id]);
+    }));
+});
+
+describe("public post stats", () => {
+  it("count this post only, leaving hidden comments and replies out", () =>
+    withRollback(async (tx) => {
+      const { project, other, users, A, c1, r1 } = await thread(tx);
+      await insertComment(A, { projectId: project.id, content: "second" });
+      await insertComment(A, { projectId: other.id, content: "elsewhere" });
+      await tx.insert(Likes).values([
+        { projectId: project.id, userId: users.alice.id, type: "love" },
+        { projectId: project.id, userId: users.bob.id, type: "love" },
+        { projectId: project.id, userId: users.owner.id, type: "like" },
+        { projectId: other.id, userId: users.bob.id, type: "like" },
+      ]);
+      await tx.insert(ProjectShares).values([
+        { projectId: project.id, channel: "copy" },
+        { projectId: project.id, userId: users.bob.id, channel: "linkedin" },
+        { projectId: other.id, channel: "copy" },
+      ]);
+
+      expect(await getPostStats(project.id)).toEqual({
+        reactionTypes: [
+          { type: "love", count: 2 },
+          { type: "like", count: 1 },
+        ],
+        reactions: 3,
+        comments: 2,
+        replies: 2,
+        shares: 2,
+      });
+
+      // A hidden comment drops out; its visible replies still count
+      await updateCommentHidden({ commentId: c1.id, hidden: true });
+      await updateCommentHidden({ commentId: r1.id, hidden: true });
+      expect(await getPostStats(project.id)).toMatchObject({
+        comments: 1,
+        replies: 1,
+      });
     }));
 });

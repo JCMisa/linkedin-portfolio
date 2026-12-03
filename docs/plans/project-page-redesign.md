@@ -1,6 +1,6 @@
 # Project page redesign: implementation plan
 
-Status: **in progress**, Phases 1–2 done (plan written 2026-12-03). Tick each phase and add a
+Status: **in progress**, Phases 1–3 done (plan written 2026-12-03). Tick each phase and add a
 "Notes" line as it lands, so a fresh session can pick up from here.
 
 Goal: `/projects/[id]` looks like a LinkedIn single-post page. It shows the
@@ -165,9 +165,25 @@ owner sees Edit/Delete, and `verify` passes.
 
 ---
 
-## Phase 3: Public engagement stats ☐
+## Phase 3: Public engagement stats ☑
 
 **Model: Sonnet · thinking: medium** (Opus if the query shape gets awkward)
+
+Notes: done 2026-12-03.
+
+- `getPostStats` (uncached, tested) and `getPublicPostStats` (cached) in
+  `features/projects/queries.ts`. A visible reply under a hidden comment
+  still counts, as visitors can read it.
+- `EngagementCard` replaced the "Reactions (N)" card in the right column:
+  comment, reply and share totals, reaction bars, newest 5 reactors and
+  "View all". With nothing at all it shows only the empty state.
+- `BarList` and `fmt` moved to `components/shared/BarList.tsx`. The bar's
+  label row is now `items-center`, which also lines up the emoji rows in
+  admin's "Reactions by type".
+- Compared with raw database counts for every project: no mismatches.
+- Checked the card at 390 (light, and dark with the green accent), 1024 and
+  1280, and the empty state at 390.
+- **Owner still to check:** admin overview and a post's page look as before.
 
 - Add a cached query to `features/projects/queries.ts`, e.g.
   `getPublicPostStats(projectId)`. It returns reactions by type (reuse

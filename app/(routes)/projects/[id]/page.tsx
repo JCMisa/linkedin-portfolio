@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { pageMetadata, siteConfig, toMetaDescription } from "@/lib/seo";
 import { z } from "zod";
 import Link from "next/link";
-import { Globe, ThumbsUp, ArrowLeft } from "lucide-react";
+import { Globe, ArrowLeft } from "lucide-react";
 import { CommentsSection } from "@/features/projects/components/CommentsSection";
 import { getPersonalInfo } from "@/features/profile/queries";
 import { FaGithub } from "react-icons/fa";
@@ -12,14 +12,11 @@ import {
   getProjectComments,
   getProjectLikesPreview,
   getProjectSitemapEntries,
+  getPublicPostStats,
   getPublicProjectEngagement,
 } from "@/features/projects/queries";
 import { ProjectEngagementBar } from "@/features/projects/components/ProjectEngagementBar";
-import {
-  LikerRow,
-  ReactionsDialog,
-} from "@/features/projects/components/Reactions";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { EngagementCard } from "@/features/projects/components/EngagementCard";
 import { PostAuthor } from "@/features/projects/components/PostAuthor";
 import { PostCaption } from "@/features/projects/components/PostCaption";
 import { PostMedia } from "@/features/projects/components/PostMedia";
@@ -79,10 +76,11 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   // Fetch all data in parallel for speed
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [project, likes, engagement, comments, personalInfo] =
+  const [project, likes, stats, engagement, comments, personalInfo] =
     await Promise.all([
       getProjectById(id),
       getProjectLikesPreview(id),
+      getPublicPostStats(id),
       getPublicProjectEngagement(id),
       getProjectComments(id),
       getPersonalInfo(),
@@ -212,35 +210,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
               </div>
             </section>
 
-            {/* People who liked this project */}
-            <section className="rounded-lg bg-card p-6">
-              <div className="mb-4 flex items-center gap-2">
-                <div className="rounded-full bg-primary/10 p-1.5">
-                  <ThumbsUp className="size-4 fill-primary text-primary" />
-                </div>
-                <h2 className="text-base font-semibold text-foreground">
-                  Reactions ({likes.total})
-                </h2>
-              </div>
-
-              <div className="flex flex-col gap-4">
-                {likes.top.map((liker) => (
-                  <LikerRow key={liker.likeId} liker={liker} />
-                ))}
-
-                {/* The newest 5 here; everyone in a dialog */}
-                {likes.total > likes.top.length ? (
-                  <ReactionsDialog projectId={id} total={likes.total} />
-                ) : likes.total === 0 ? (
-                  <EmptyState
-                    size="compact"
-                    icon={ThumbsUp}
-                    title="No reactions yet"
-                    description="Be the first to react to this project."
-                  />
-                ) : null}
-              </div>
-            </section>
+            <EngagementCard projectId={id} stats={stats} likers={likes.top} />
           </div>
         </div>
       </div>
