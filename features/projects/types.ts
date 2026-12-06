@@ -15,6 +15,13 @@ export interface OptimizedProject extends ProjectsType {
   activity: PostActivity | null;
 }
 
+/** A project card on /projects, carrying public engagement totals. */
+export interface ProjectGridItem extends ProjectsType {
+  reactionsCount: number;
+  commentsCount: number;
+  sharesCount: number;
+}
+
 /** A post's reactions and shares (the project page's stats row). */
 export type ProjectEngagement = ReactionSummary & { sharesCount: number };
 

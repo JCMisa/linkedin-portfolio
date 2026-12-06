@@ -16,6 +16,8 @@ import {
   getPostStats,
   getProjectCommentsPage,
   getProjectsPage,
+  queryProjectsDashboardStats,
+  searchProjectsPage,
 } from "./queries";
 
 /*
@@ -336,5 +338,60 @@ describe("other projects", () => {
         reactionsCount: 1,
         commentsCount: 1,
       });
+    }));
+});
+
+describe("projects grid search and dashboard stats", () => {
+  it("returns public engagement counts per project, excluding hidden comments", () =>
+    withRollback(async (tx) => {
+      const { run, project, users, A } = await seed(tx);
+      const hidden = await insertComment(A, {
+        projectId: project.id,
+        content: "hidden comment",
+      });
+      await insertComment(A, { projectId: project.id, content: "visible" });
+      await updateCommentHidden({ commentId: hidden.id, hidden: true });
+      await tx.insert(Likes).values([
+        { projectId: project.id, userId: users.alice.id, type: "like" },
+        { projectId: project.id, userId: users.bob.id, type: "celebrate" },
+      ]);
+      await tx
+        .insert(ProjectShares)
+        .values({ projectId: project.id, channel: "copy" });
+
+      const page = await searchProjectsPage({ q: run, limit: 8 });
+      const row = page.items.find((item) => item.id === project.id);
+      expect(row).toMatchObject({
+        id: project.id,
+        reactionsCount: 2,
+        commentsCount: 1,
+        sharesCount: 1,
+      });
+    }));
+
+  it("aggregates dashboard KPIs without counting hidden comments", () =>
+    withRollback(async (tx) => {
+      const before = await queryProjectsDashboardStats();
+      const { project, users, A } = await seed(tx);
+      const hidden = await insertComment(A, {
+        projectId: project.id,
+        content: "hidden",
+      });
+      await insertComment(A, { projectId: project.id, content: "visible" });
+      await updateCommentHidden({ commentId: hidden.id, hidden: true });
+      await tx.insert(Likes).values({
+        projectId: project.id,
+        userId: users.alice.id,
+        type: "like",
+      });
+      await tx
+        .insert(ProjectShares)
+        .values({ projectId: project.id, channel: "linkedin" });
+
+      const after = await queryProjectsDashboardStats();
+      expect(after.kpis.projects).toBe(before.kpis.projects + 2);
+      expect(after.kpis.reactions).toBe(before.kpis.reactions + 1);
+      expect(after.kpis.comments).toBe(before.kpis.comments + 1);
+      expect(after.kpis.shares).toBe(before.kpis.shares + 1);
     }));
 });

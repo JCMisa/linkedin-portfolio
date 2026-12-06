@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { toast } from "sonner";
-import type { ProjectsType } from "@/db/schema";
 import { getActionError } from "@/lib/action-result";
 import { fetchJson, HttpError } from "@/lib/fetch-json";
 import {
@@ -36,6 +35,7 @@ import type {
   OptimizedProject,
   ProjectComment,
   ProjectEngagement,
+  ProjectGridItem,
   ThreadComment,
 } from "./types";
 import { useCurrentUser } from "@/features/users/hooks";
@@ -43,7 +43,7 @@ import { useCurrentUser } from "@/features/users/hooks";
 type Filters = { q?: string; category?: ProjectCategory | null };
 type FeedPage = { items: OptimizedProject[]; nextCursor: string | null };
 type GridPage = {
-  items: ProjectsType[];
+  items: ProjectGridItem[];
   nextCursor: string | null;
   /** Matches in total; only on the first page. */
   total: number | null;

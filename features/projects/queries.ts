@@ -35,6 +35,10 @@ import {
   toPage as toKeysetPage,
 } from "@/lib/keyset";
 import type { ReactionType } from "./constants";
+import {
+  buildProjectsDashboard,
+  type ProjectsDashboardStats,
+} from "./lib/dashboard";
 import type { PostActivity } from "./lib/post";
 import { TOP_REACTIONS, type ReactionCount } from "./lib/reactions";
 import type { ProjectsQuery } from "./schemas";
@@ -43,6 +47,7 @@ import type {
   OptimizedProject,
   ProjectComment,
   ProjectEngagement,
+  ProjectGridItem,
   LinkedThread,
   ThreadComment,
 } from "./types";
@@ -107,6 +112,43 @@ export async function getCommentCount() {
   cacheLife("hours");
   const [row] = await db.select({ value: count() }).from(Comments);
   return row?.value ?? 0;
+}
+
+/**
+ * Uncached read for /projects dashboard KPIs and charts (tested directly
+ * against rolled-back DB transactions). Counts visible comments only.
+ */
+export async function queryProjectsDashboardStats(): Promise<ProjectsDashboardStats> {
+  const [projects, [reactions], [comments], [shares]] = await Promise.all([
+    db
+      .select({
+        category: Projects.category,
+        techStacks: Projects.techStacks,
+        createdAt: Projects.createdAt,
+      })
+      .from(Projects)
+      .orderBy(asc(Projects.createdAt)),
+    db.select({ value: count() }).from(Likes),
+    db
+      .select({ value: count() })
+      .from(Comments)
+      .where(isNull(Comments.hiddenAt)),
+    db.select({ value: count() }).from(ProjectShares),
+  ]);
+
+  return buildProjectsDashboard(projects, {
+    reactions: reactions?.value ?? 0,
+    comments: comments?.value ?? 0,
+    shares: shares?.value ?? 0,
+  });
+}
+
+/** Cached portfolio-wide stats for the /projects dashboard shell. */
+export async function getProjectsDashboardStats(): Promise<ProjectsDashboardStats> {
+  "use cache";
+  cacheTag(PROJECTS_TAG, LIKES_TAG, COMMENTS_TAG, SHARES_TAG);
+  cacheLife("hours");
+  return queryProjectsDashboardStats();
 }
 
 /** People per batch in the reactions dialog. */
@@ -650,20 +692,40 @@ function toPage<T extends { createdAt: Date; id: string }>(
 }
 
 /**
- * One page of the /projects grid. The first page (no cursor) also returns
- * how many projects match in total, for the "Showing N projects" line.
+ * One page of the /projects grid with public engagement counts (hidden
+ * comments excluded). The first page (no cursor) also returns how many
+ * projects match in total, for the "Showing N projects" line.
  */
 export async function searchProjectsPage({
   q,
   category,
   cursor,
   limit,
-}: ProjectsQuery) {
+}: ProjectsQuery): Promise<{
+  items: ProjectGridItem[];
+  nextCursor: string | null;
+  total: number | null;
+}> {
   const filters = searchConditions({ q, category });
   const where = and(...filters, afterCursor(cursor));
+  // Nested so Drizzle keeps the "projects". prefix inside the subqueries
+  const outerId = sql`${Projects.id}`;
   const [rows, total] = await Promise.all([
     db
-      .select()
+      .select({
+        ...getTableColumns(Projects),
+        reactionsCount: sql<number>`(
+          select count(*)::int from ${Likes} where ${Likes.projectId} = ${outerId}
+        )`,
+        commentsCount: sql<number>`(
+          select count(*)::int from ${Comments}
+          where ${Comments.projectId} = ${outerId} and ${Comments.hiddenAt} is null
+        )`,
+        sharesCount: sql<number>`(
+          select count(*)::int from ${ProjectShares}
+          where ${ProjectShares.projectId} = ${outerId}
+        )`,
+      })
       .from(Projects)
       .where(where)
       .orderBy(desc(Projects.createdAt), desc(Projects.id))
@@ -676,7 +738,17 @@ export async function searchProjectsPage({
           .where(and(...filters))
           .then(([row]) => row?.value ?? 0),
   ]);
-  return { ...toPage(rows, limit), total };
+  const page = toPage(rows, limit);
+  return {
+    ...page,
+    items: page.items.map((row) => ({
+      ...row,
+      reactionsCount: Number(row.reactionsCount),
+      commentsCount: Number(row.commentsCount),
+      sharesCount: Number(row.sharesCount),
+    })),
+    total,
+  };
 }
 
 /**
