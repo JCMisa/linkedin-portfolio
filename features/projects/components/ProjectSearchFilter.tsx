@@ -43,7 +43,7 @@ interface Props {
   setSearch: (value: string) => void;
   category: ProjectCategory | null;
   setCategory: (value: ProjectCategory | null) => void;
-  personalInfo: PersonalInfoType;
+  personalInfo?: PersonalInfoType;
 }
 
 /**
@@ -63,20 +63,21 @@ export default function ProjectSearchFilter({
     <div className="@container flex w-full flex-col rounded-lg bg-card px-4 pt-3 pb-1">
       {/* Search */}
       <div className="flex w-full items-center gap-2">
-        {personalInfo?.profileImg ? (
-          <Image
-            src={personalInfo.profileImg}
-            alt=""
-            width={48}
-            height={48}
-            className="size-12 shrink-0 rounded-full object-cover"
-            draggable={false}
-          />
-        ) : (
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">
-            <UserIcon className="size-4 text-muted-foreground" />
-          </div>
-        )}
+        {personalInfo &&
+          (personalInfo.profileImg ? (
+            <Image
+              src={personalInfo.profileImg}
+              alt=""
+              width={48}
+              height={48}
+              className="size-12 shrink-0 rounded-full object-cover"
+              draggable={false}
+            />
+          ) : (
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">
+              <UserIcon className="size-4 text-muted-foreground" />
+            </div>
+          ))}
 
         <div className="relative flex h-12 min-w-0 flex-1 items-center rounded-full border border-input transition-colors focus-within:border-foreground hover:bg-accent focus-within:hover:bg-transparent">
           <SearchIcon

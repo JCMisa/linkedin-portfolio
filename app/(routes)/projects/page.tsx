@@ -1,13 +1,14 @@
-import { pageMetadata } from "@/lib/seo";
-import CertificatesPreview from "@/features/certificates/components/CertificatesPreview";
-import ProfileCard from "@/features/profile/components/ProfileCard";
-import Footer from "@/components/layout/Footer";
-import ProjectsList from "@/features/projects/components/ProjectsList";
-import type { Metadata } from "next";
-import { getPersonalInfo } from "@/features/profile/queries";
-import { PersonalInfoType } from "@/db/schema";
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ProjectFormDialog } from "@/features/projects/components/admin-dialogs";
+import { ProjectsDashboard } from "@/features/projects/components/ProjectsDashboard";
 import ProjectsGridSkeleton from "@/features/projects/components/ProjectsGridSkeleton";
+import ProjectsList from "@/features/projects/components/ProjectsList";
+import { getProjectsDashboardStats } from "@/features/projects/queries";
+import { AdminOnly } from "@/features/users/components/AdminOnly";
+import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Projects",
@@ -25,33 +26,40 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const ProjectsPage = async () => {
-  const personalInfo = await getPersonalInfo();
+  const stats = await getProjectsDashboardStats();
 
   return (
     <main id="main-content" className="relative px-6 py-18 md:px-10 lg:px-16">
-      <h1 className="sr-only">Projects</h1>
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Projects
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Portfolio overview, tech stack breakdown, and shipped work.
+            </p>
+          </div>
+
+          <AdminOnly>
+            <ProjectFormDialog
+              trigger={
+                <Button size="sm">
+                  <PlusIcon className="size-4" aria-hidden />
+                  Add project
+                </Button>
+              }
+            />
+          </AdminOnly>
+        </header>
+
+        <ProjectsDashboard stats={stats} />
+
         {/* filters live in the URL, so the list renders in the browser and
             loads its projects in batches as the page scrolls */}
         <Suspense fallback={<ProjectsGridSkeleton />}>
-          <ProjectsList personalInfo={personalInfo as PersonalInfoType} />
+          <ProjectsList />
         </Suspense>
-
-        {/* profile, latest certificates and footer. Desktop only: on phones
-            the list stands alone (like LinkedIn); see the ☰ menu */}
-        <aside
-          aria-label="Sidebar"
-          className="hidden w-full flex-col gap-2 rounded-lg lg:flex lg:w-[320px]"
-        >
-          <ProfileCard personalInfo={personalInfo as PersonalInfoType} />
-
-          <div className="sticky top-18.25">
-            <CertificatesPreview />
-            <div className="mt-4">
-              <Footer />
-            </div>
-          </div>
-        </aside>
       </div>
     </main>
   );

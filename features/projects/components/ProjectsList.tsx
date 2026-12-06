@@ -1,10 +1,10 @@
 "use client";
 
+import { useId } from "react";
 import { FolderOpenIcon, SearchXIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ListEnd } from "@/components/shared/ListEnd";
 import { Button } from "@/components/ui/button";
-import type { PersonalInfoType } from "@/db/schema";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { PROJECT_CATEGORY_LABELS } from "../constants";
@@ -16,18 +16,15 @@ import ProjectSearchFilter from "./ProjectSearchFilter";
 
 /**
  * The /projects list: search and category filters (kept in the URL), then
- * project cards that load in batches as the page scrolls.
+ * project cards in a responsive grid that loads in batches as the page scrolls.
  */
-export default function ProjectsList({
-  personalInfo,
-}: {
-  personalInfo: PersonalInfoType;
-}) {
+export default function ProjectsList() {
+  const headingId = useId();
   const { search, setSearch, category, setCategory, reset } =
     useProjectFilters();
   const query = useDebounce(search, 300).trim();
 
-  const grid = useProjectGrid({ q: query, category });
+  const grid = useProjectGrid({ q: query, category }, 6);
   const pages = grid.data?.pages ?? [];
   const projects = pages.flatMap((page) => page.items);
   const total = pages[0]?.total ?? projects.length;
@@ -36,61 +33,72 @@ export default function ProjectsList({
   const categoryLabel = category ? PROJECT_CATEGORY_LABELS[category] : null;
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4">
+    <section
+      id="projects-list"
+      aria-labelledby={headingId}
+      className="flex w-full min-w-0 flex-col gap-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={headingId} className="text-xl font-semibold">
+          All projects
+        </h2>
+        {grid.data && projects.length > 0 && (
+          <div
+            role="status"
+            className="flex min-w-0 items-center gap-3 text-sm"
+          >
+            <p className="min-w-0 truncate text-muted-foreground">
+              Showing{" "}
+              <span className="font-semibold text-foreground">
+                {total.toLocaleString()}
+              </span>{" "}
+              {total === 1 ? "project" : "projects"}
+              {query && (
+                <>
+                  {" "}
+                  for{" "}
+                  <span className="font-semibold text-foreground">
+                    “{query}”
+                  </span>
+                </>
+              )}
+              {categoryLabel && (
+                <>
+                  {" "}
+                  in{" "}
+                  <span className="font-semibold text-foreground">
+                    {categoryLabel}
+                  </span>
+                </>
+              )}
+            </p>
+            {filtered && (
+              <button
+                type="button"
+                onClick={reset}
+                className="shrink-0 cursor-pointer rounded-sm font-semibold text-primary hover:underline"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       <ProjectSearchFilter
         search={search}
         setSearch={setSearch}
         category={category}
         setCategory={setCategory}
-        personalInfo={personalInfo}
       />
-
-      {grid.data && projects.length > 0 && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 px-1 text-sm"
-        >
-          <p className="min-w-0 truncate text-muted-foreground">
-            Showing{" "}
-            <span className="font-semibold text-foreground">
-              {total.toLocaleString()}
-            </span>{" "}
-            {total === 1 ? "project" : "projects"}
-            {query && (
-              <>
-                {" "}
-                for{" "}
-                <span className="font-semibold text-foreground">“{query}”</span>
-              </>
-            )}
-            {categoryLabel && (
-              <>
-                {" "}
-                in{" "}
-                <span className="font-semibold text-foreground">
-                  {categoryLabel}
-                </span>
-              </>
-            )}
-          </p>
-          {filtered && (
-            <button
-              type="button"
-              onClick={reset}
-              className="shrink-0 cursor-pointer rounded-sm font-semibold text-primary hover:underline"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-      )}
 
       {projects.length === 0 ? (
         grid.isPending || isUpdating ? (
-          <>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <ProjectGridCardSkeleton />
             <ProjectGridCardSkeleton />
-          </>
+            <ProjectGridCardSkeleton />
+          </div>
         ) : grid.isError ? (
           <EmptyState
             icon={FolderOpenIcon}
@@ -128,20 +136,22 @@ export default function ProjectsList({
           />
         )
       ) : (
-        <div
-          aria-busy={isUpdating}
-          className={cn(
-            "flex flex-col gap-4 transition-opacity",
-            isUpdating && "pointer-events-none opacity-60",
-          )}
-        >
-          {projects.map((project, i) => (
-            <ProjectGridCard
-              key={project.id}
-              project={project}
-              isFirst={i === 0}
-            />
-          ))}
+        <>
+          <div
+            aria-busy={isUpdating}
+            className={cn(
+              "grid grid-cols-1 gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3",
+              isUpdating && "pointer-events-none opacity-60",
+            )}
+          >
+            {projects.map((project, i) => (
+              <ProjectGridCard
+                key={project.id}
+                project={project}
+                isFirst={i === 0}
+              />
+            ))}
+          </div>
           <ListEnd
             query={grid}
             itemCount={projects.length}
@@ -149,8 +159,8 @@ export default function ProjectsList({
             showEnd={pages.length > 1}
             paused={isUpdating}
           />
-        </div>
+        </>
       )}
-    </div>
+    </section>
   );
 }
