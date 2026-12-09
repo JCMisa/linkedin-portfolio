@@ -86,13 +86,23 @@ phase-by-phase plan and notes are in git history as
   1/2/3-column grid of redesigned `CertificateCard`s with lightbox modal.
   Issuer inference and stats in `features/certificates/lib/dashboard.ts`;
   cached stats in `getCertificatesDashboardStats`.
-- **Profile page header** (finished 2026-12-09, plan in
+- **Profile page header** (finished 2026-12-09, plan in git history as
   `docs/plans/profile-header.md`): fixed `ProfileBasicInfo` cover framing
   (`h-32 sm:h-44 lg:h-52`), 50% avatar overlap (`size-24 sm:size-36 lg:size-40`),
   flow action row (`Message` + `Resume`), and `ProfileCard` `object-cover`
   cropping. Switched photo triggers to `<CameraIcon>`, `EditIconButton` +
   `EditAboutMessageDialog` to `<PencilIcon>`, and added a top-right intro
   edit menu.
+- **Profile page sections** (finished 2026-12-09, plan in
+  `docs/plans/profile-sections.md`): standardized `p-4 sm:p-6` section spacing
+  on `/profile`; redesigned `ProfileAnalytics` (3-column `sm:grid-cols-3` metric
+  tiles) and `ProfileServices` (semantic pill chips replacing `🟢` emojis);
+  upgraded `SkillsContent` to preview 3 categories with scannable skill pills
+  and an accessible `"Show all N skills"` / `"Show less"` `<button>`; upgraded
+  `About` to safe rich text (`@tiptap/react` lazy-loaded inside
+  `admin-dialogs.tsx`, pure-TS allowlist sanitizer `sanitize-about.ts` with
+  legacy plain-text `<p>` normalization on save and server-side display, and
+  `"…see more"` / `"Show less"` toggle in `ProfileAboutContent`).
 
 ## Known behavior (by design)
 
@@ -115,15 +125,12 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–8 (sign-in pages, "Me" menu, theme icon, translation, projects
-dashboard, experience dashboard, certificates dashboard, profile header) are
-done.
+Tasks 1–9 (sign-in pages, "Me" menu, theme icon, translation, projects
+dashboard, experience dashboard, certificates dashboard, profile header,
+profile sections) are done.
 
 ### Profile page (closer to LinkedIn's)
 
-9. **Sections:** tidy the engagement, about, services and skills
-   containers. About gets "see more / show less" and rich text (edited
-   with a rich-text editor, stored safely and sanitized on display).
 10. **Featured projects:** replace "Latest projects" with "Featured". The
     owner marks a project as featured (a new column), and the row scrolls
     sideways with no scrollbar and a grab cursor, reusing the existing

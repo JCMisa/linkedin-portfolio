@@ -49,10 +49,49 @@ export default function ProfileLoading() {
 
           <ProfileAnalyticsSkeleton />
 
+          {/* About skeleton */}
           <SectionCardSkeleton lines={4} />
-          <SectionCardSkeleton lines={2} />
+
+          {/* Services skeleton */}
+          <CardSkeleton className="p-4 sm:p-6">
+            <Skeleton className="h-6 w-24" />
+            <div className="mt-4 flex flex-wrap gap-2">
+              {[24, 32, 28, 36, 20].map((w, i) => (
+                <Skeleton
+                  key={i}
+                  className="h-7 rounded-full"
+                  style={{ width: `${w * 4}px` }}
+                />
+              ))}
+            </div>
+          </CardSkeleton>
 
           <LatestProjectsSkeleton className="hidden sm:block" />
+
+          {/* Skills skeleton */}
+          <CardSkeleton>
+            <div className="p-4 sm:p-6">
+              <Skeleton className="h-6 w-20" />
+              <div className="mt-3 divide-y divide-border">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="space-y-2 py-3.5 first:pt-2 last:pb-0"
+                  >
+                    <Skeleton className="h-4 w-36" />
+                    <div className="flex flex-wrap gap-1.5">
+                      {[1, 2, 3, 4].map((j) => (
+                        <Skeleton key={j} className="h-6 w-20 rounded-md" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-border px-4 py-3">
+              <Skeleton className="mx-auto h-4 w-32" />
+            </div>
+          </CardSkeleton>
         </div>
 
         <SidebarSkeleton

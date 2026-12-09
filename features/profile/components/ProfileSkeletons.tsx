@@ -2,16 +2,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CardSkeleton, TextLinesSkeleton } from "@/components/shared/skeletons";
 import { cn } from "@/lib/utils";
 
-/** Mirrors ProfileAnalytics: three stats in a card. */
+/** Mirrors ProfileAnalytics: title, subtitle, and three metric tiles. */
 export function ProfileAnalyticsSkeleton() {
   return (
-    <CardSkeleton className="grid grid-cols-3 gap-4 p-4 sm:p-6">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="space-y-2">
-          <Skeleton className="h-3 w-16" />
-          <Skeleton className="h-5 w-10" />
-        </div>
-      ))}
+    <CardSkeleton className="p-4 sm:p-6">
+      <Skeleton className="h-6 w-32" />
+      <Skeleton className="mt-2 h-4 w-64 max-w-full" />
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex items-start gap-2.5">
+            <Skeleton className="size-8 shrink-0 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
     </CardSkeleton>
   );
 }

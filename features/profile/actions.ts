@@ -8,6 +8,7 @@ import { deleteImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
 import { adminActionClient } from "@/lib/safe-action";
 import { PERSONAL_INFO_TAG } from "./queries";
+import { sanitizeAboutHtml } from "./lib/sanitize-about";
 import {
   aboutSchema,
   contactInfoSchema,
@@ -115,7 +116,8 @@ export const updateContactInfo = adminActionClient
 export const updateAboutMessage = adminActionClient
   .inputSchema(aboutSchema)
   .action(async ({ parsedInput }) => {
-    const row = await saveProfile((await loadProfile()).id, parsedInput);
+    const about = sanitizeAboutHtml(parsedInput.about);
+    const row = await saveProfile((await loadProfile()).id, { about });
     return { about: row.about };
   });
 

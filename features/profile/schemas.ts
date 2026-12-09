@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ABOUT_MAX_HTML_LENGTH, ABOUT_MAX_PLAIN_LENGTH } from "./constants";
+import { aboutHtmlToPlainText, sanitizeAboutHtml } from "./lib/sanitize-about";
 
 /** Dates inside JSON columns arrive as Date or ISO string; store as ISO string. */
 const jsonDate = z.union([z.date(), z.string()]).transform((v) => new Date(v));
@@ -34,7 +36,21 @@ export const contactInfoSchema = z.object({
 export type ContactInfoInput = z.input<typeof contactInfoSchema>;
 
 export const aboutSchema = z.object({
-  about: z.string().trim().min(1, "About can't be empty").max(5000),
+  about: z
+    .string()
+    .transform((value) => sanitizeAboutHtml(value))
+    .refine((value) => aboutHtmlToPlainText(value).length > 0, {
+      message: "About can't be empty",
+    })
+    .refine(
+      (value) => aboutHtmlToPlainText(value).length <= ABOUT_MAX_PLAIN_LENGTH,
+      {
+        message: `About must be ${ABOUT_MAX_PLAIN_LENGTH} characters or fewer`,
+      },
+    )
+    .refine((value) => value.length <= ABOUT_MAX_HTML_LENGTH, {
+      message: `About formatting is too long`,
+    }),
 });
 
 export const servicesSchema = z.object({
