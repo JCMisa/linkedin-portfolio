@@ -78,7 +78,7 @@ phase-by-phase plan and notes are in git history as
   Optional `company` and `skills` fields live in `ExperiencesType` (`jsonb`).
   Aggregation in `features/profile/lib/experience-dashboard.ts`; cached read in
   `getExperienceDashboardData`.
-- **Certificates page dashboard** (finished 2026-12-09, plan in
+- **Certificates page dashboard** (finished 2026-12-09, plan in git history as
   `docs/plans/certificates-dashboard.md`): `/certificates` is a full-width
   dashboard (sidebar aside dropped) with `CertificatesKpiRow` (total, issuers,
   latest year, top issuer), lazy-loaded shadcn `CertificatesYearChart` and
@@ -86,6 +86,13 @@ phase-by-phase plan and notes are in git history as
   1/2/3-column grid of redesigned `CertificateCard`s with lightbox modal.
   Issuer inference and stats in `features/certificates/lib/dashboard.ts`;
   cached stats in `getCertificatesDashboardStats`.
+- **Profile page header** (finished 2026-12-09, plan in
+  `docs/plans/profile-header.md`): fixed `ProfileBasicInfo` cover framing
+  (`h-32 sm:h-44 lg:h-52`), 50% avatar overlap (`size-24 sm:size-36 lg:size-40`),
+  flow action row (`Message` + `Resume`), and `ProfileCard` `object-cover`
+  cropping. Switched photo triggers to `<CameraIcon>`, `EditIconButton` +
+  `EditAboutMessageDialog` to `<PencilIcon>`, and added a top-right intro
+  edit menu.
 
 ## Known behavior (by design)
 
@@ -108,14 +115,12 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–7 (sign-in pages, "Me" menu, theme icon, translation, projects
-dashboard, experience dashboard, certificates dashboard) are done.
+Tasks 1–8 (sign-in pages, "Me" menu, theme icon, translation, projects
+dashboard, experience dashboard, certificates dashboard, profile header) are
+done.
 
 ### Profile page (closer to LinkedIn's)
 
-8. **Header:** fix the cover photo and profile image (sizes, overlap and
-   cropping at 390 and 1280 wide) and the owner's edit buttons (placement
-   and icons: a camera on the cover and photo, a pencil on sections).
 9. **Sections:** tidy the engagement, about, services and skills
    containers. About gets "see more / show less" and rich text (edited
    with a rich-text editor, stored safely and sanitized on display).

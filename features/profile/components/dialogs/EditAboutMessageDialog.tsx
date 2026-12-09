@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { EditIconButton } from "@/components/forms/EditIconButton";
 import { getActionError } from "@/lib/action-result";
 import { showConfetti } from "@/lib/confetti";
-import { toast } from "sonner";
 import { updateAboutMessage } from "../../actions";
 import { TextFieldEditorDialog } from "./TextFieldEditorDialog";
 
-/** "Edit About Message" button + dialog (owner only). */
+/** Pencil trigger + dialog for editing the About section (owner only). */
 const EditAboutMessageDialog = ({ currentAbout }: { currentAbout: string }) => {
   const [open, setOpen] = useState(false);
 
@@ -21,14 +21,7 @@ const EditAboutMessageDialog = ({ currentAbout }: { currentAbout: string }) => {
 
   return (
     <>
-      <Button
-        className="w-full cursor-pointer sm:w-auto"
-        variant="outline"
-        size="sm"
-        onClick={() => setOpen(true)}
-      >
-        Edit About Message
-      </Button>
+      <EditIconButton label="Edit about" onClick={() => setOpen(true)} />
       <TextFieldEditorDialog
         open={open}
         onOpenChange={setOpen}

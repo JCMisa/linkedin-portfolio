@@ -22,7 +22,7 @@ const ProfileAboutMessage = async () => {
 
   return (
     <div className="flex w-full flex-col rounded-lg bg-card p-2.5 px-5">
-      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">About Me</h2>
         <AdminOnly>
           <EditAboutMessageDialog currentAbout={personalInfo.about || ""} />

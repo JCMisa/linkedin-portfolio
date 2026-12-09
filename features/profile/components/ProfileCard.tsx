@@ -12,13 +12,13 @@ const ProfileCard = ({ personalInfo }: { personalInfo: PersonalInfoType }) => {
     <div className="overflow-hidden rounded-lg bg-card">
       {/* Cover photo */}
       {personalInfo.coverImg ? (
-        <div className="relative h-16 w-full sm:h-20">
+        <div className="relative h-16 w-full overflow-hidden bg-muted sm:h-20">
           <Image
-            src={personalInfo.coverImg || "/empty-img.webp"}
+            src={personalInfo.coverImg}
             alt=""
-            width={1000}
-            height={1000}
-            className="h-full w-full rounded-t-lg object-cover"
+            fill
+            sizes="320px"
+            className="object-cover object-center"
           />
         </div>
       ) : (
@@ -26,17 +26,17 @@ const ProfileCard = ({ personalInfo }: { personalInfo: PersonalInfoType }) => {
       )}
 
       {/* Avatar */}
-      <div className="relative z-10 -mt-8 px-4">
+      <div className="relative z-10 -mt-8 px-4 sm:-mt-9">
         {personalInfo.profileImg ? (
           <Image
-            src={personalInfo.profileImg || "/empty-img.webp"}
+            src={personalInfo.profileImg}
             alt=""
-            width={1000}
-            height={1000}
-            className="h-16 w-16 rounded-full border-4 border-card bg-accent object-fill dark:border-dark"
+            width={128}
+            height={128}
+            className="size-16 rounded-full border-4 border-card bg-card object-cover sm:size-18"
           />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border-4 border-card bg-accent text-2xl font-bold text-primary">
+          <div className="flex size-16 items-center justify-center rounded-full border-4 border-card bg-accent text-2xl font-bold text-primary sm:size-18">
             JC
           </div>
         )}
@@ -67,9 +67,9 @@ const ProfileCard = ({ personalInfo }: { personalInfo: PersonalInfoType }) => {
               <Image
                 src={currentExperience.bannerImg || "/empty-img.webp"}
                 alt={currentExperience.title}
-                width={1000}
-                height={1000}
-                className="size-4 rounded-sm object-cover sm:size-5 md:size-6 lg:size-7"
+                width={28}
+                height={28}
+                className="size-5 shrink-0 rounded-sm object-cover sm:size-6"
               />
               <p className="mt-0.5 text-sm font-medium text-foreground">
                 {currentExperience.title}
