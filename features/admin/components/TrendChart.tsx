@@ -116,10 +116,7 @@ export function TrendChart({
         </div>
       </div>
 
-      <ChartContainer
-        config={chartConfig}
-        className="aspect-auto h-[220px] w-full"
-      >
+      <ChartContainer config={chartConfig} className="aspect-auto h-55 w-full">
         <AreaChart
           data={chartData}
           margin={{ top: 10, right: 12, left: 0, bottom: 0 }}

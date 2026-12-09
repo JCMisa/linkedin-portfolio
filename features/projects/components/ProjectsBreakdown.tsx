@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
+import dynamic from "next/dynamic";
 import { LayersIcon } from "lucide-react";
-import { BarList } from "@/components/shared/BarList";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { ProjectCategory } from "../constants";
 import type {
@@ -11,6 +12,15 @@ import type {
   TechBreakdownItem,
 } from "../lib/dashboard";
 import { useProjectFilters } from "../use-project-filters";
+import type { BreakdownChartDatum } from "./ProjectsBreakdownChartCanvas";
+
+const BreakdownBarChart = dynamic(
+  () => import("./ProjectsBreakdownChartCanvas"),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-65 w-full rounded-md" />,
+  },
+);
 
 type BreakdownView = "stack" | "categories";
 
@@ -31,44 +41,9 @@ const VIEW_TABS: { key: BreakdownView; label: string }[] = [
   { key: "categories", label: "By category" },
 ];
 
-function FilterLabel({
-  label,
-  active,
-  onClick,
-  translateNo = false,
-}: {
-  label: string;
-  active: boolean;
-  onClick?: () => void;
-  translateNo?: boolean;
-}) {
-  if (!onClick) {
-    return (
-      <span translate={translateNo ? "no" : undefined} className="truncate">
-        {label}
-      </span>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      translate={translateNo ? "no" : undefined}
-      className={cn(
-        "cursor-pointer truncate rounded-sm text-left transition-colors hover:text-primary hover:underline",
-        active && "font-semibold text-primary",
-      )}
-    >
-      {label}
-    </button>
-  );
-}
-
 /**
- * Horizontal bar breakdown of projects by top technology or category.
- * Supports optional click-to-filter callbacks wired in the dashboard.
+ * Horizontal shadcn BarChart breakdown of projects by top technology or
+ * category, supporting click-to-filter in the browser.
  */
 export function ProjectsBreakdown({
   categories,
@@ -82,33 +57,27 @@ export function ProjectsBreakdown({
   const headingId = useId();
   const normalizedQuery = activeQuery?.trim().toLowerCase() ?? "";
 
-  const items: { key: string; label: ReactNode; value: number }[] =
+  const data: BreakdownChartDatum[] =
     view === "stack"
       ? topTechnologies.map((tech) => ({
           key: tech.name,
-          value: tech.count,
-          label: (
-            <FilterLabel
-              label={tech.name}
-              translateNo
-              active={normalizedQuery === tech.name.toLowerCase()}
-              onClick={onSelectTech ? () => onSelectTech(tech.name) : undefined}
-            />
-          ),
+          name: tech.name,
+          count: tech.count,
+          active: normalizedQuery === tech.name.toLowerCase(),
         }))
       : categories.map((cat) => ({
           key: cat.key,
-          value: cat.count,
-          label: (
-            <FilterLabel
-              label={cat.label}
-              active={activeCategory === cat.key}
-              onClick={
-                onSelectCategory ? () => onSelectCategory(cat.key) : undefined
-              }
-            />
-          ),
+          name: cat.label,
+          count: cat.count,
+          active: activeCategory === cat.key,
         }));
+
+  const handleSelect =
+    view === "stack"
+      ? onSelectTech
+      : onSelectCategory
+        ? (key: string) => onSelectCategory(key as ProjectCategory)
+        : undefined;
 
   return (
     <section
@@ -154,7 +123,7 @@ export function ProjectsBreakdown({
         </div>
       </div>
 
-      {items.length === 0 ? (
+      {data.length === 0 ? (
         <EmptyState
           size="compact"
           icon={LayersIcon}
@@ -162,7 +131,30 @@ export function ProjectsBreakdown({
           description="Tech stack tags from projects will appear here."
         />
       ) : (
-        <BarList items={items} />
+        <>
+          <BreakdownBarChart data={data} onSelect={handleSelect} />
+          <ul className="sr-only">
+            {data.map((item) => (
+              <li key={item.key}>
+                {handleSelect ? (
+                  <button
+                    type="button"
+                    className="sr-only"
+                    aria-pressed={item.active}
+                    onClick={() => handleSelect(item.key)}
+                  >
+                    Filter by {item.name} ({item.count}{" "}
+                    {item.count === 1 ? "project" : "projects"})
+                  </button>
+                ) : (
+                  <span>
+                    {item.name}: {item.count}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

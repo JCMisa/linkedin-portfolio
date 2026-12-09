@@ -32,7 +32,7 @@ via `next/dynamic`.
 
 ---
 
-### Phase 2: Upgrade Projects dashboard charts & lazy-load
+### Phase 2: Upgrade Projects dashboard charts & lazy-load [DONE]
 
 - Upgrade `features/projects/components/ProjectsTimelineChart.tsx` to a
   responsive shadcn `BarChart` (`ChartContainer`, `ChartTooltip`).
