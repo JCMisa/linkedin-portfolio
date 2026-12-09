@@ -117,6 +117,12 @@ phase-by-phase plan and notes are in git history as
   added `scroll-mt-18` and mount/`hashchange` alignment on `SkillsContent`, and
   wired `/profile#skills` smooth/reduced scrolling across `Navbar` (desktop +
   mobile `<SheetClose>`), `Footer`, and `SearchPalette`.
+- **Profile page edge fades** (finished 2026-12-09, plan in git history as
+  `docs/plans/profile-edge-fades.md`): added `lib/edge-fade.ts` and dynamic
+  `edgeFade` support in `components/ui/carousel.tsx` listening to Embla
+  `"reInit"`, `"select"`, and `"scroll"` events so `ProfileTestimonials`
+  (`Top Voices`) and `FeaturedProjects` (`Featured`) fade on the left and right
+  edges only when more content can scroll in that direction.
 
 ## Known behavior (by design)
 
@@ -139,15 +145,10 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–11 (sign-in pages, "Me" menu, theme icon, translation, projects
+Tasks 1–12 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
-profile sections, featured projects, skills link) are done.
-
-### Profile page (closer to LinkedIn's)
-
-12. **Edge fades on horizontal scrollers:** "Top voices" fades on the right
-    but not on the left after scrolling. Show each fade only when there is
-    more to scroll that way, in every scroller that uses it.
+profile sections, featured projects, skills link, edge fades) are done —
+completing the entire **Profile page (closer to LinkedIn's)** milestone.
 
 ### Member profiles
 
