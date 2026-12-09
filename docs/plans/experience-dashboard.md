@@ -77,7 +77,7 @@ migration required).
 
 ---
 
-### Phase 2: KPI strip, career timeline SVG chart & breakdown
+### Phase 2: KPI strip, career timeline SVG chart & breakdown [DONE]
 
 Build the dashboard visual section using semantic Tailwind tokens and zero new
 dependencies.
