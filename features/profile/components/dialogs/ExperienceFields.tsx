@@ -4,6 +4,7 @@ import { format, parse } from "date-fns";
 import type { Control, FieldValues } from "react-hook-form";
 import { DatePicker } from "@/components/forms/DatePicker";
 import { ImageUploadField } from "@/components/forms/ImageUploadField";
+import { TagInput } from "@/components/forms/TagInput";
 import {
   FormControl,
   FormField,
@@ -47,6 +48,24 @@ export function ExperienceFields<T extends FieldValues>({
             <FormLabel>Title</FormLabel>
             <FormControl>
               <Input placeholder="e.g. Frontend Developer at Acme" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={c}
+        name={name("company")}
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Company / organization (optional)</FormLabel>
+            <FormControl>
+              <Input
+                placeholder="e.g. Acme Corp or Freelance"
+                {...field}
+                value={field.value ?? ""}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -107,6 +126,24 @@ export function ExperienceFields<T extends FieldValues>({
           )}
         />
       </div>
+
+      <FormField
+        control={c}
+        name={name("skills")}
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Skills used (optional)</FormLabel>
+            <FormControl>
+              <TagInput
+                value={Array.isArray(field.value) ? field.value : []}
+                onChange={field.onChange}
+                placeholder="e.g. Next.js, TypeScript"
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       <FormField
         control={c}

@@ -55,7 +55,7 @@ phase-by-phase plan and notes are in git history as
   translation". Rules: `.claude/rules/ui-design.md`, "Translation".
   **Owner:** only tested with a stand-in translator; try each language in
   desktop Chrome.
-- **Projects page dashboard** (finished 2026-12-09, plan in
+- **Projects page dashboard** (finished 2026-12-09, plan in git history as
   `docs/plans/projects-dashboard.md`): `/projects` is a full-width dashboard
   (profile/certificates/footer aside dropped) with a KPI strip (`ProjectsKpiRow`),
   adaptive month/quarter/year SVG chart (`ProjectsTimelineChart`), and

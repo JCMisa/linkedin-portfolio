@@ -48,10 +48,12 @@ export type TopVoicesType = {
 export type ExperiencesType = {
   id: string;
   title: string;
+  company?: string;
   description: string;
   bannerImg: string;
   dateFrom: string;
   dateTo: string;
+  skills?: string[];
   createdAt: Date;
   updatedAt: Date;
 };

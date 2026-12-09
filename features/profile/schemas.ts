@@ -51,10 +51,12 @@ export const experienceSchema = z
   .object({
     id: z.string().min(1),
     title: z.string().trim().min(1, "Title is required").max(200),
+    company: z.string().trim().max(150).optional(),
     description: z.string().trim().max(5000),
     bannerImg: z.string().trim().max(1000),
     dateFrom: isoDay,
     dateTo: isoDay, // "" means "Present"
+    skills: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
     createdAt: jsonDate,
     updatedAt: jsonDate,
   })
