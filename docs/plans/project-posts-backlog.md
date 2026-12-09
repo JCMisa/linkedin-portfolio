@@ -69,7 +69,7 @@ phase-by-phase plan and notes are in git history as
   `ProjectsTimelineChart`, `ProjectsBreakdown`, `ExperienceTimelineChart`, and
   `ExperienceBreakdown` (public dashboard charts lazy-loaded via
   `next/dynamic` with `ssr: false`).
-- **Experience page dashboard** (finished 2026-12-09, plan in
+- **Experience page dashboard** (finished 2026-12-09, plan in git history as
   `docs/plans/experience-dashboard.md`): `/experiences` is a full-width
   dashboard (sidebar aside dropped) with `ExperienceKpiRow` (merged-interval
   tenure, roles, companies, skills used), `ExperienceTimelineChart` (range

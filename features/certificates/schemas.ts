@@ -15,8 +15,10 @@ export const updateCertificateSchema = certificateInputSchema.extend({
 
 export const certificateIdSchema = z.object({ certificateId: z.uuid() });
 
-/** GET /api/certificates?cursor&limit (cursor = "<timestamp>|<uuid>"). */
+/** GET /api/certificates?q&year&cursor&limit (cursor = "<timestamp>|<uuid>"). */
 export const certificatesQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  year: z.coerce.number().int().min(1970).max(2100).optional(),
   cursor: z
     .string()
     .regex(
