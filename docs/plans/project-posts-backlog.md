@@ -111,7 +111,7 @@ phase-by-phase plan and notes are in git history as
   lazy-loaded `FeaturedToggleButton` on `ProjectGridCard` / `ProjectPostCard`,
   reusing `components/ui/carousel.tsx` (`dragFree`, `cursor-grab`,
   scrollbar-free, bordered cards).
-- **Profile page Skills link** (finished 2026-12-09, plan in
+- **Profile page Skills link** (finished 2026-12-09, plan in git history as
   `docs/plans/profile-skills-link.md`): added `lib/scroll-to-hash.ts` and
   `components/shared/HashLink.tsx` honoring `prefers-reduced-motion: reduce`,
   added `scroll-mt-18` and mount/`hashchange` alignment on `SkillsContent`, and
