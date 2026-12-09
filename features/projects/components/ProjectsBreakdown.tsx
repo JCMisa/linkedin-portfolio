@@ -10,6 +10,7 @@ import type {
   CategoryBreakdownItem,
   TechBreakdownItem,
 } from "../lib/dashboard";
+import { useProjectFilters } from "../use-project-filters";
 
 type BreakdownView = "stack" | "categories";
 
@@ -164,5 +165,45 @@ export function ProjectsBreakdown({
         <BarList items={items} />
       )}
     </section>
+  );
+}
+
+function scrollToProjectsList() {
+  const target = document.getElementById("projects-list");
+  if (!target) return;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({
+    behavior: reduced ? "auto" : "smooth",
+    block: "start",
+  });
+}
+
+/** Connects the breakdown bars to the URL search/category filters. */
+export function ConnectedProjectsBreakdown({
+  categories,
+  topTechnologies,
+}: Pick<Props, "categories" | "topTechnologies">) {
+  const { search, setSearch, category, setCategory } = useProjectFilters();
+
+  const handleSelectCategory = (next: ProjectCategory) => {
+    setCategory(category === next ? null : next);
+    scrollToProjectsList();
+  };
+
+  const handleSelectTech = (tech: string) => {
+    const same = search.trim().toLowerCase() === tech.toLowerCase();
+    setSearch(same ? "" : tech);
+    scrollToProjectsList();
+  };
+
+  return (
+    <ProjectsBreakdown
+      categories={categories}
+      topTechnologies={topTechnologies}
+      activeCategory={category}
+      activeQuery={search}
+      onSelectCategory={handleSelectCategory}
+      onSelectTech={handleSelectTech}
+    />
   );
 }

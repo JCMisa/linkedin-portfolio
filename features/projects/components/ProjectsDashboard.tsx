@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import type { ProjectsDashboardStats } from "../lib/dashboard";
 import {
+  ConnectedProjectsBreakdown,
   ProjectsBreakdown,
-  type ProjectsBreakdownFilterProps,
 } from "./ProjectsBreakdown";
 import { ProjectsKpiRow } from "./ProjectsKpiRow";
 import { ProjectsTimelineChart } from "./ProjectsTimelineChart";
@@ -12,10 +13,8 @@ import { ProjectsTimelineChart } from "./ProjectsTimelineChart";
  */
 export function ProjectsDashboard({
   stats,
-  breakdownFilters,
 }: {
   stats: ProjectsDashboardStats;
-  breakdownFilters?: ProjectsBreakdownFilterProps;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -26,11 +25,19 @@ export function ProjectsDashboard({
           granularity={stats.timeline.granularity}
           totalProjects={stats.kpis.projects}
         />
-        <ProjectsBreakdown
-          categories={stats.categories}
-          topTechnologies={stats.topTechnologies}
-          {...breakdownFilters}
-        />
+        <Suspense
+          fallback={
+            <ProjectsBreakdown
+              categories={stats.categories}
+              topTechnologies={stats.topTechnologies}
+            />
+          }
+        >
+          <ConnectedProjectsBreakdown
+            categories={stats.categories}
+            topTechnologies={stats.topTechnologies}
+          />
+        </Suspense>
       </div>
     </div>
   );

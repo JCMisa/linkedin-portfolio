@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { cn } from "@/lib/utils";
 import type { TimelineBucket, TimelineGranularity } from "../lib/dashboard";
 
-const HEIGHT = 220;
+const HEIGHT = 260;
 const PAD = { top: 16, right: 12, bottom: 28, left: 32 };
 
 const GRANULARITY_LABEL: Record<TimelineGranularity, string> = {
@@ -242,7 +242,7 @@ export function ProjectsTimelineChart({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col justify-between rounded-lg bg-card p-4 sm:p-6"
+      className="flex flex-col rounded-lg bg-card p-4 sm:p-6"
     >
       <div className="mb-4">
         <h2 id={headingId} className="text-base font-semibold">

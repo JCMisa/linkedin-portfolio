@@ -36,7 +36,7 @@ export default function ProjectsList() {
     <section
       id="projects-list"
       aria-labelledby={headingId}
-      className="flex w-full min-w-0 flex-col gap-4"
+      className="flex w-full min-w-0 scroll-mt-20 flex-col gap-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id={headingId} className="text-xl font-semibold">

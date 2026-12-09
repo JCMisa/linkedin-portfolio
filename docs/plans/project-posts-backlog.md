@@ -55,6 +55,15 @@ phase-by-phase plan and notes are in git history as
   translation". Rules: `.claude/rules/ui-design.md`, "Translation".
   **Owner:** only tested with a stand-in translator; try each language in
   desktop Chrome.
+- **Projects page dashboard** (finished 2026-12-09, plan in
+  `docs/plans/projects-dashboard.md`): `/projects` is a full-width dashboard
+  (profile/certificates/footer aside dropped) with a KPI strip (`ProjectsKpiRow`),
+  adaptive month/quarter/year SVG chart (`ProjectsTimelineChart`), and
+  click-to-filter category/stack breakdown (`ProjectsBreakdown` via `BarList`)
+  over a 1/2/3-column grid of redesigned `ProjectGridCard`s carrying public
+  engagement counts (`searchProjectsPage`). Aggregation in
+  `features/projects/lib/dashboard.ts`; cached stats in
+  `getProjectsDashboardStats`.
 
 ## Known behavior (by design)
 
@@ -77,15 +86,11 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–4 (sign-in pages, "Me" menu, theme icon, translation) are done.
+Tasks 1–5 (sign-in pages, "Me" menu, theme icon, translation, projects
+dashboard) are done.
 
 ### Pages as dashboards
 
-5. **Projects page:** make it a dashboard: KPIs at the top (projects,
-   reactions, comments, shares, top tech), a chart or two (projects over
-   time, by category or stack), then the project list with redesigned
-   cards. Drop the profile, latest certificates and footer aside if they
-   look out of place.
 6. **Experience page:** the same treatment: KPIs (years of experience,
    roles, companies, skills used), a timeline chart, then redesigned
    entries.
