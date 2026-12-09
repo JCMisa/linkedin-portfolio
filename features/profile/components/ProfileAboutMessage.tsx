@@ -43,7 +43,7 @@ const ProfileAboutMessage = async () => {
 
       <ProfileAboutContent nodes={nodes} />
 
-      <p className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+      <div className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
         I&apos;m always looking for opportunities to learn and collaborate on
         innovative projects. Feel free to connect on{" "}
         <LinkPreview
@@ -72,7 +72,7 @@ const ProfileAboutMessage = async () => {
           GitHub
         </LinkPreview>
         .
-      </p>
+      </div>
     </section>
   );
 };

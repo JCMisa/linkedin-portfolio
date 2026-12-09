@@ -165,11 +165,10 @@ const ProfileTestimonials = async () => {
 
       {/* Drag (mouse) or swipe (touch) sideways; arrow keys when focused */}
       <Carousel
+        edgeFade
         opts={{ align: "start", dragFree: true }}
         aria-label="Top voices, drag sideways for more"
-        // The fade sits on the fixed frame (not the moving track) to hint
-        // there is more to drag in
-        className="mt-4 w-full mask-[linear-gradient(to_right,black_85%,transparent)]"
+        className="mt-4 w-full"
       >
         <CarouselContent
           className={cn(

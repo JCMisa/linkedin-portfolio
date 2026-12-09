@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/carousel";
 import ProjectGridCard from "@/features/projects/components/ProjectGridCard";
 import { AdminOnly } from "@/features/users/components/AdminOnly";
-import { cn } from "@/lib/utils";
 
 interface FeaturedProjectsProps {
   projects: ProjectType[];
@@ -70,13 +69,10 @@ const FeaturedProjects = ({ projects }: FeaturedProjectsProps) => {
 
       {/* Drag (mouse) or swipe (touch) sideways; arrow keys when focused */}
       <Carousel
+        edgeFade
         opts={{ align: "start", dragFree: true }}
         aria-label="Featured projects, drag sideways for more"
-        className={cn(
-          "mt-4 w-full",
-          projects.length > 1 &&
-            "mask-[linear-gradient(to_right,black_85%,transparent)]",
-        )}
+        className="mt-4 w-full"
       >
         <CarouselContent className="no-scrollbar -ml-3 cursor-grab select-none active:cursor-grabbing [&_img]:pointer-events-none">
           {projects.map((project) => (
