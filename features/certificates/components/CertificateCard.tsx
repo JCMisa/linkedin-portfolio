@@ -42,7 +42,7 @@ const CertificateCard = memo(
             type="button"
             onClick={() => setOpen(true)}
             aria-label={`View ${cert.title} certificate`}
-            className="relative aspect-video w-full cursor-pointer overflow-hidden bg-muted focus-visible:outline-offset-[-2px]"
+            className="relative aspect-video w-full cursor-pointer overflow-hidden bg-muted focus-visible:-outline-offset-2"
           >
             <Image
               src={cert.image || "/empty-img.webp"}

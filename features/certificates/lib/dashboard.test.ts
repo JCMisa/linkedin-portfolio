@@ -18,8 +18,14 @@ describe("inferCertificateIssuer", () => {
       ),
     ).toBe("Google");
     expect(
-      inferCertificateIssuer("React Fundamentals — Frontend Masters", null),
+      inferCertificateIssuer("React Fundamentals | Frontend Masters", null),
     ).toBe("Frontend Masters");
+    expect(
+      inferCertificateIssuer(
+        "Certificate of Completion – Introduction to AI",
+        "Issued by Simplilearn SkillUp",
+      ),
+    ).toBe("Simplilearn");
     expect(
       inferCertificateIssuer("Internal Hackathon Winner", "First place"),
     ).toBe("Other");

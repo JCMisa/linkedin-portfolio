@@ -127,7 +127,7 @@ Update the certificate cards, list filters, route page, and loading skeletons.
 
 ---
 
-### Phase 4: Interactive polish, verification, visual check & backlog update
+### Phase 4: Interactive polish, verification, visual check & backlog update [DONE]
 
 Connect chart clicks to URL filters, run the full quality gate and visual
 checks, and align the backlog.

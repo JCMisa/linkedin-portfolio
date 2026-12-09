@@ -78,6 +78,14 @@ phase-by-phase plan and notes are in git history as
   Optional `company` and `skills` fields live in `ExperiencesType` (`jsonb`).
   Aggregation in `features/profile/lib/experience-dashboard.ts`; cached read in
   `getExperienceDashboardData`.
+- **Certificates page dashboard** (finished 2026-12-09, plan in
+  `docs/plans/certificates-dashboard.md`): `/certificates` is a full-width
+  dashboard (sidebar aside dropped) with `CertificatesKpiRow` (total, issuers,
+  latest year, top issuer), lazy-loaded shadcn `CertificatesYearChart` and
+  `CertificatesIssuerChart` wired to `?year=` / `?q=` filters, and a
+  1/2/3-column grid of redesigned `CertificateCard`s with lightbox modal.
+  Issuer inference and stats in `features/certificates/lib/dashboard.ts`;
+  cached stats in `getCertificatesDashboardStats`.
 
 ## Known behavior (by design)
 
@@ -100,13 +108,8 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–6 (sign-in pages, "Me" menu, theme icon, translation, projects
-dashboard, experience dashboard) are done.
-
-### Pages as dashboards
-
-7. **Certificates page:** the same: KPIs (total, issuers, latest year), a
-   chart by issuer or year, then redesigned certificate cards.
+Tasks 1–7 (sign-in pages, "Me" menu, theme icon, translation, projects
+dashboard, experience dashboard, certificates dashboard) are done.
 
 ### Profile page (closer to LinkedIn's)
 

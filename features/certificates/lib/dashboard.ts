@@ -44,6 +44,9 @@ const KNOWN_ISSUERS: { pattern: RegExp; name: string }[] = [
   { pattern: /\bfreecodecamp\b/i, name: "freeCodeCamp" },
   { pattern: /\bcoursera\b/i, name: "Coursera" },
   { pattern: /\budemy\b/i, name: "Udemy" },
+  { pattern: /\bsimplilearn\b/i, name: "Simplilearn" },
+  { pattern: /\b(?:certiport|pearson vue)\b/i, name: "Certiport" },
+  { pattern: /\bzuitt\b/i, name: "Zuitt" },
   { pattern: /\blinkedin(?:\s+learning)?\b/i, name: "LinkedIn" },
   { pattern: /\bhackerrank\b/i, name: "HackerRank" },
   { pattern: /\bcredly\b/i, name: "Credly" },
@@ -63,7 +66,7 @@ const KNOWN_ISSUERS: { pattern: RegExp; name: string }[] = [
   },
 ];
 
-const ISSUER_SEPARATORS = [" — ", " – ", " | ", " by ", " from ", " - "];
+const ISSUER_SEPARATORS = [" by ", " from ", " | "];
 
 function matchKnownIssuer(text: string): string | null {
   for (const { pattern, name } of KNOWN_ISSUERS) {

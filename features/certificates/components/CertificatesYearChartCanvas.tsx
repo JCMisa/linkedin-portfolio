@@ -29,10 +29,7 @@ export default function CertificatesYearChartCanvas({
   const activeKey = activeYear ? String(activeYear) : null;
 
   return (
-    <ChartContainer
-      config={chartConfig}
-      className="aspect-auto h-[250px] w-full"
-    >
+    <ChartContainer config={chartConfig} className="aspect-auto h-62.5 w-full">
       <BarChart
         data={buckets}
         margin={{ top: 12, right: 12, left: 0, bottom: 0 }}
