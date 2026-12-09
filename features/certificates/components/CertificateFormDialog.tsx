@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EditIcon, PlusIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -39,8 +39,10 @@ const toFormValues = (cert?: CertificateType): CertificateInput => ({
 /** Create a certificate (no `certificate` prop) or edit an existing one. */
 export default function CertificateFormDialog({
   certificate,
+  trigger,
 }: {
   certificate?: CertificateType;
+  trigger?: ReactNode;
 }) {
   const isEdit = !!certificate;
   const queryClient = useQueryClient();
@@ -84,19 +86,21 @@ export default function CertificateFormDialog({
             : "Fill in the details of your new certificate."
         }
         trigger={
-          <button
-            type="button"
-            className="flex items-center justify-center"
-            aria-label={
-              isEdit ? `Edit ${certificate.title}` : "Add certificate"
-            }
-          >
-            {isEdit ? (
-              <EditIcon className="size-3 cursor-pointer hover:text-primary" />
-            ) : (
-              <PlusIcon className="size-4 cursor-pointer" />
-            )}
-          </button>
+          trigger ?? (
+            <button
+              type="button"
+              className="flex items-center justify-center"
+              aria-label={
+                isEdit ? `Edit ${certificate.title}` : "Add certificate"
+              }
+            >
+              {isEdit ? (
+                <EditIcon className="size-3 cursor-pointer hover:text-primary" />
+              ) : (
+                <PlusIcon className="size-4 cursor-pointer" />
+              )}
+            </button>
+          )
         }
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}

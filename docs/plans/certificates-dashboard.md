@@ -98,7 +98,7 @@ lg:grid-cols-2`).
 
 ---
 
-### Phase 3: Redesigned certificate cards, filterable grid & page layout
+### Phase 3: Redesigned certificate cards, filterable grid & page layout [DONE]
 
 Update the certificate cards, list filters, route page, and loading skeletons.
 
