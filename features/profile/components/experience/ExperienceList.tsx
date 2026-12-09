@@ -1,371 +1,308 @@
 "use client";
 
-import { useCurrentUser } from "@/features/users/hooks";
-import { useNow } from "@/hooks/use-now";
-
-import Image from "next/image";
-
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useId, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
-  BriefcaseIcon,
-  CalendarIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  PenBoxIcon,
+  BriefcaseBusinessIcon,
   PlusIcon,
+  SearchIcon,
+  SearchXIcon,
+  XIcon,
 } from "lucide-react";
-import { SingleExperienceEditorDialog } from "@/features/profile/components/dialogs/admin-dialogs";
-import { updateExperiences } from "@/features/profile/actions";
 import { toast } from "sonner";
-import { getActionError } from "@/lib/action-result";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { EmptyState } from "@/components/shared/EmptyState";
-
-// --------------------------------------------- types and interfaces ---------------------------------------------
-type ExperienceType = {
-  id: string;
-  title: string;
-  description: string;
-  bannerImg: string;
-  dateFrom: string;
-  dateTo: string;
-  createdAt: Date | string;
-  updatedAt: Date | string;
-};
-
-interface ExperienceContentWrapperProps {
-  experience: ExperienceType;
-  isOwner: boolean;
-  onSave: (updatedExp: ExperienceType) => Promise<void>;
-}
-
-interface ExperienceItemProps {
-  experience: ExperienceType;
-  isLast: boolean;
-  isOwner: boolean;
-  handleUpdateExperience: (updatedExp: ExperienceType) => Promise<void>;
-}
+import { Button } from "@/components/ui/button";
+import type { ExperiencesType, SkillsType } from "@/db/schema";
+import { updateExperiences } from "@/features/profile/actions";
+import { SingleExperienceEditorDialog } from "@/features/profile/components/dialogs/admin-dialogs";
+import { useCurrentUser } from "@/features/users/hooks";
+import { getActionError } from "@/lib/action-result";
+import { cn } from "@/lib/utils";
+import {
+  buildExperienceDashboard,
+  type ExperienceEntry,
+} from "../../lib/experience-dashboard";
+import { useExperienceFilters } from "../../use-experience-filters";
+import { ExperienceCard } from "./ExperienceCard";
 
 interface ExperienceListProps {
-  initialExperiences: ExperienceType[];
+  initialExperiences: ExperiencesType[];
+  initialEntries: ExperienceEntry[];
+  skillsCatalog: SkillsType[];
 }
-// --------------------------------------------- types and interfaces ---------------------------------------------
 
-// --------------------------------------------- helper functions ---------------------------------------------
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return "Present";
-  const date = new Date(dateStr);
-  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-};
+function matchesFilter(
+  entry: ExperienceEntry,
+  query: string,
+  onlyCurrent: boolean,
+) {
+  if (onlyCurrent && !entry.isCurrent) return false;
+  if (!query) return true;
+  const hay = [
+    entry.title,
+    entry.company ?? "",
+    entry.description,
+    ...entry.skills,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return query
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => hay.includes(word));
+}
 
-/** "2 yr 3 mos". Ongoing roles need `now`, so they return null until it's known. */
-const getDuration = (from: string, to: string, now: Date | null) => {
-  if (!to && !now) return null;
-  const start = new Date(from);
-  const end = to ? new Date(to) : now!;
-  const months =
-    (end.getFullYear() - start.getFullYear()) * 12 +
-    (end.getMonth() - start.getMonth());
-  const years = Math.floor(months / 12);
-  const remainingMonths = months % 12;
-  if (years > 0 && remainingMonths > 0)
-    return `${years} yr ${remainingMonths} mos`;
-  if (years > 0) return `${years} yr`;
-  return `${remainingMonths} mos`;
-};
-// --------------------------------------------- helper functions ---------------------------------------------
+/**
+ * Filterable timeline list of redesigned experience cards for /experiences.
+ */
+export default function ExperienceList({
+  initialExperiences,
+  initialEntries,
+  skillsCatalog,
+}: ExperienceListProps) {
+  const headingId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const { isAdmin: isOwner } = useCurrentUser();
+  const { search, setSearch, status, setStatus, reset } =
+    useExperienceFilters();
 
-const ExperienceItem = ({
-  experience,
-  isLast,
-  isOwner,
-  handleUpdateExperience,
-}: ExperienceItemProps) => {
-  const [expanded, setExpanded] = useState(false);
-  const now = useNow();
-  const isCurrent =
-    !experience.dateTo || (now !== null && new Date(experience.dateTo) >= now);
-  const duration = getDuration(experience.dateFrom, experience.dateTo, now);
-  const descLines = experience.description;
-  const shouldTruncate = descLines.length > 150;
+  const [experiences, setExperiences] =
+    useState<ExperiencesType[]>(initialExperiences);
+  const [entries, setEntries] = useState<ExperienceEntry[]>(initialEntries);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const persistExperiences = async (
+    next: ExperiencesType[],
+    successMsg?: string,
+  ) => {
+    const prevExp = experiences;
+    const prevEntries = entries;
+    setExperiences(next);
+    setEntries(
+      buildExperienceDashboard(next, skillsCatalog, new Date()).entries,
+    );
+
+    try {
+      const result = await updateExperiences({ experiences: next });
+      const error = getActionError(result);
+      if (error || !result?.data) {
+        setExperiences(prevExp);
+        setEntries(prevEntries);
+        toast.error(error ?? "Couldn't save your changes. Please try again.");
+        return;
+      }
+      const saved = result.data.experiences as ExperiencesType[];
+      setExperiences(saved);
+      setEntries(
+        buildExperienceDashboard(saved, skillsCatalog, new Date()).entries,
+      );
+      if (successMsg) toast.success(successMsg);
+      router.refresh();
+    } catch {
+      setExperiences(prevExp);
+      setEntries(prevEntries);
+      toast.error("Couldn't save your changes. Please try again.");
+    }
+  };
+
+  const handleAdd = (created: ExperiencesType) =>
+    persistExperiences([created, ...experiences], "Experience added.");
+
+  const handleUpdate = (updated: ExperiencesType) =>
+    persistExperiences(
+      experiences.map((e) => (e.id === updated.id ? updated : e)),
+      "Experience updated.",
+    );
+
+  const handleDelete = (id: string) =>
+    persistExperiences(
+      experiences.filter((e) => e.id !== id),
+      "Experience deleted.",
+    );
+
+  const rawById = useMemo(
+    () => new Map(experiences.map((e) => [e.id, e])),
+    [experiences],
+  );
+  const query = search.trim().toLowerCase();
+  const onlyCurrent = status === "current";
+  const filtered = !!query || onlyCurrent;
+  const visibleEntries = useMemo(
+    () => entries.filter((e) => matchesFilter(e, query, onlyCurrent)),
+    [entries, query, onlyCurrent],
+  );
 
   return (
-    <div
-      // Navbar search results link here (/experiences#experience-<id>)
-      id={`experience-${experience.id}`}
-      className="group relative flex scroll-mt-20 gap-3 sm:gap-4"
+    <section
+      id="experience-list"
+      aria-labelledby={headingId}
+      className="flex w-full min-w-0 scroll-mt-20 flex-col gap-4"
     >
-      <div className="absolute top-1.25 right-1.25">
-        <ExperienceContentWrapper
-          experience={experience}
-          isOwner={isOwner}
-          onSave={handleUpdateExperience}
-        />
-      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id={headingId} className="text-xl font-semibold">
+          Roles & milestones
+        </h2>
 
-      {/* Timeline column */}
-      <div className="flex shrink-0 flex-col items-center pt-1">
-        <div
-          className={
-            isCurrent
-              ? "h-3 w-3 shrink-0 animate-pulse rounded-full bg-primary ring-4 ring-primary/20"
-              : "h-3 w-3 shrink-0 rounded-full bg-primary ring-4 ring-card"
-          }
-        />
-        {!isLast && <div className="mt-2 w-0.5 flex-1 bg-border" />}
-      </div>
-
-      {/* Content */}
-      <div className={`flex-1 pb-8 ${isLast ? "pb-0" : ""}`}>
-        <div className="rounded-lg border bg-card p-4 sm:p-5">
-          {/* Header */}
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent dark:bg-primary/10">
-              <BriefcaseIcon className="h-6 w-6 text-primary" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm leading-tight font-semibold text-foreground sm:text-base">
-                {experience.title}
-              </h2>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="flex items-center gap-1 text-xs text-muted-foreground sm:text-sm">
-                  <CalendarIcon className="h-3.5 w-3.5" />
-                  {formatDate(experience.dateFrom)} –{" "}
-                  {formatDate(experience.dateTo)}
-                </span>
-                {duration && (
-                  <span className="text-xs text-muted-foreground">
-                    · {duration}
-                  </span>
-                )}
-              </div>
-              {isCurrent && (
-                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                  Current
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="mt-3 pl-0 sm:pl-15">
-            <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-              {shouldTruncate && !expanded
-                ? descLines.slice(0, 150) + "..."
-                : descLines}
+        <div className="flex items-center gap-3">
+          {entries.length > 0 && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Showing{" "}
+              <span className="font-semibold text-foreground">
+                {visibleEntries.length}
+              </span>{" "}
+              {filtered ? `of ${entries.length} ` : ""}
+              {visibleEntries.length === 1 ? "role" : "roles"}
             </p>
-            {shouldTruncate && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setExpanded(!expanded)}
-                className="mt-1 h-auto px-0 text-xs font-semibold text-primary hover:bg-transparent hover:text-primary/80"
-              >
-                {expanded ? (
-                  <>
-                    Show less <ChevronUpIcon className="ml-1 h-3.5 w-3.5" />
-                  </>
-                ) : (
-                  <>
-                    Show more <ChevronDownIcon className="ml-1 h-3.5 w-3.5" />
-                  </>
-                )}
+          )}
+          {isOwner && (
+            <>
+              <Button size="sm" onClick={() => setAddOpen(true)}>
+                <PlusIcon className="size-4" aria-hidden />
+                Add experience
               </Button>
-            )}
-          </div>
-
-          {/* Banner image */}
-          {experience.bannerImg && (
-            <div className="mt-3 pl-0 sm:pl-15">
-              <div className="relative h-48 w-full overflow-hidden rounded-lg border border-border">
-                <Image
-                  src={experience.bannerImg}
-                  alt={experience.title}
-                  fill
-                  sizes="(max-width: 640px) 100vw, 640px"
-                  className="object-cover"
-                />
-              </div>
-            </div>
+              <SingleExperienceEditorDialog
+                title="Add experience"
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                experience={{
+                  id: crypto.randomUUID(),
+                  title: "",
+                  company: "",
+                  description: "",
+                  bannerImg: "",
+                  dateFrom: "",
+                  dateTo: "",
+                  skills: [],
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                }}
+                onSave={(created) => handleAdd(created as ExperiencesType)}
+              />
+            </>
           )}
         </div>
       </div>
-    </div>
-  );
-};
 
-const ExperienceList = ({ initialExperiences }: ExperienceListProps) => {
-  const { isAdmin: isOwner } = useCurrentUser();
-
-  const [experiences, setExperiences] = useState<ExperienceType[]>(
-    initialExperiences || [],
-  );
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-
-  // Ongoing first, then by end date, then by start date (stored dates only,
-  // so the order is the same in the prerendered shell and in the browser)
-  const endTime = (e: ExperienceType) =>
-    e.dateTo ? new Date(e.dateTo).getTime() : Number.POSITIVE_INFINITY;
-  const startTime = (e: ExperienceType) => new Date(e.dateFrom).getTime();
-  const sortedExperiences = [...experiences].sort(
-    (a, b) => endTime(b) - endTime(a) || startTime(b) - startTime(a),
-  );
-
-  const handleAddExperience = async (newExp: ExperienceType) => {
-    // 1. Optimistically update state
-    const newExperiences = [newExp, ...experiences];
-    setExperiences(newExperiences);
-
-    // 2. Call server action
-    try {
-      const result = await updateExperiences({ experiences: newExperiences });
-      const error = getActionError(result);
-      if (!error && result?.data) {
-        setExperiences(result.data.experiences as ExperienceType[]);
-        toast.success("Experience added.");
-      } else {
-        setExperiences(experiences); // Revert
-        toast.error(error ?? "Couldn't add the experience. Please try again.");
-      }
-    } catch (error) {
-      console.error("Failed to add experience", error);
-      setExperiences(experiences); // Revert
-      toast.error("Couldn't save your changes. Please try again.");
-    }
-  };
-
-  const handleUpdateExperience = async (updatedExp: ExperienceType) => {
-    // 1. Optimistically update state
-    const newExperiences = experiences.map((exp) =>
-      exp.id === updatedExp.id ? updatedExp : exp,
-    );
-    setExperiences(newExperiences);
-
-    // 2. Call server action
-    try {
-      const result = await updateExperiences({ experiences: newExperiences });
-      const error = getActionError(result);
-      if (!error && result?.data) {
-        // Sync with the server's normalized data (dates etc.)
-        setExperiences(result.data.experiences as ExperienceType[]);
-      } else {
-        setExperiences(experiences); // Revert on error
-        toast.error(error ?? "Couldn't save your changes. Please try again.");
-      }
-    } catch (error) {
-      console.error("Failed to update experience", error);
-      setExperiences(experiences); // Revert
-      toast.error("Couldn't save your changes. Please try again.");
-    }
-  };
-
-  return (
-    <div className="rounded-lg bg-card">
-      {/* Section header */}
-      <div className="flex items-center justify-between p-4 pb-0 sm:p-6 sm:pb-0">
-        <div className="flex items-center gap-2">
-          <BriefcaseIcon className="h-5 w-5 text-primary" />
-          <h1 className="text-xl font-semibold text-foreground">Experience</h1>
-        </div>
-        {/* <span className="text-xs text-muted-foreground">
-          {experiences.length} position{experiences.length !== 1 ? "s" : ""}
-        </span> */}
-        {isOwner && (
-          <>
-            <Button
-              onClick={() => setIsAddDialogOpen(true)}
-              size="sm"
-              className="gap-2"
-            >
-              <PlusIcon className="size-4" />
-              Add experience
-            </Button>
-            <SingleExperienceEditorDialog
-              title="Add experience"
-              open={isAddDialogOpen}
-              onOpenChange={setIsAddDialogOpen}
-              experience={{
-                id: crypto.randomUUID(),
-                title: "",
-                description: "",
-                bannerImg: "",
-                dateFrom: "",
-                dateTo: "",
-                createdAt: new Date(),
-                updatedAt: new Date(),
+      {/* Filter card */}
+      <div className="flex flex-col gap-3 rounded-lg bg-card p-3 sm:flex-row sm:items-center sm:p-4">
+        <div className="relative flex h-10 min-w-0 flex-1 items-center rounded-full border border-input transition-colors focus-within:border-foreground hover:bg-accent focus-within:hover:bg-transparent">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none ml-3.5 size-4 shrink-0 text-muted-foreground"
+          />
+          <input
+            ref={inputRef}
+            type="search"
+            enterKeyHint="search"
+            placeholder="Search roles, companies, or skills"
+            aria-label="Search experiences"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && search) {
+                e.preventDefault();
+                setSearch("");
+              }
+            }}
+            className="h-full min-w-0 flex-1 cursor-text bg-transparent px-3 text-sm font-medium outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearch("");
+                inputRef.current?.focus();
               }}
-              onSave={handleAddExperience}
-            />
-          </>
-        )}
+              className="mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <XIcon className="size-4" />
+            </button>
+          )}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filter by status"
+          className="flex shrink-0 items-center gap-1 self-start rounded-full border bg-background p-0.5 sm:self-auto"
+        >
+          {(
+            [
+              { key: null, label: "All roles" },
+              { key: "current", label: "Current" },
+            ] as const
+          ).map((tab) => {
+            const active = status === tab.key;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatus(tab.key)}
+                className={cn(
+                  "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="p-4 pt-4 sm:p-6">
-        {sortedExperiences.length === 0 && (
+      {visibleEntries.length === 0 ? (
+        filtered ? (
           <EmptyState
-            icon={BriefcaseIcon}
+            icon={SearchXIcon}
+            title="No matching roles"
+            description="Try another keyword, company, or clear the status filter."
+            action={
+              <Button variant="outline" size="sm" onClick={reset}>
+                Clear filters
+              </Button>
+            }
+            className="rounded-lg bg-card"
+          />
+        ) : (
+          <EmptyState
+            icon={BriefcaseBusinessIcon}
             title="No experience added yet"
             description="Roles and milestones will show up here."
+            className="rounded-lg bg-card"
           />
-        )}
-        {sortedExperiences.map((exp, index) => (
-          <ExperienceItem
-            key={exp.id}
-            experience={exp}
-            isLast={index === sortedExperiences.length - 1}
-            isOwner={isOwner}
-            handleUpdateExperience={handleUpdateExperience}
-          />
-        ))}
-      </div>
-    </div>
-  );
-};
-
-// Wrapper to handle the dialog state locally for each item
-const ExperienceContentWrapper = ({
-  experience,
-  isOwner,
-  onSave,
-}: ExperienceContentWrapperProps) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  return (
-    <>
-      {isOwner && (
-        <div className="ml-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label="Edit experience"
-                className="size-8 flex-none cursor-pointer rounded-full p-2 hover:bg-accent"
-                onClick={() => setIsDialogOpen(true)}
-              >
-                <PenBoxIcon className="size-4 text-muted-foreground" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Edit Experience</p>
-            </TooltipContent>
-          </Tooltip>
-
-          <SingleExperienceEditorDialog
-            open={isDialogOpen}
-            onOpenChange={setIsDialogOpen}
-            experience={experience}
-            onSave={onSave}
-          />
+        )
+      ) : (
+        <div className="flex flex-col gap-4">
+          {visibleEntries.map((entry, idx) => (
+            <ExperienceCard
+              key={entry.id}
+              entry={entry}
+              rawExperience={
+                rawById.get(entry.id) ?? {
+                  id: entry.id,
+                  title: entry.title,
+                  company: entry.company ?? undefined,
+                  description: entry.description,
+                  bannerImg: entry.bannerImg,
+                  dateFrom: entry.dateFrom,
+                  dateTo: entry.dateTo,
+                  skills: entry.skills,
+                  createdAt: entry.createdAt,
+                  updatedAt: entry.updatedAt,
+                }
+              }
+              isLast={idx === visibleEntries.length - 1}
+              isOwner={isOwner}
+              onUpdate={handleUpdate}
+              onDelete={handleDelete}
+            />
+          ))}
         </div>
       )}
-    </>
+    </section>
   );
-};
-
-export default ExperienceList;
+}

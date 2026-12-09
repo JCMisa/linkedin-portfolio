@@ -1,13 +1,11 @@
-import { pageMetadata } from "@/lib/seo";
-import ProfessionalActivities from "@/features/profile/components/experience/ProfessionalActivities";
-import ProfileCard from "@/features/profile/components/ProfileCard";
-import Footer from "@/components/layout/Footer";
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getPersonalInfo } from "@/features/profile/queries";
+import { ExperienceDashboard } from "@/features/profile/components/experience/ExperienceDashboard";
 import ExperienceList from "@/features/profile/components/experience/ExperienceList";
-import { PersonalInfoType } from "@/db/schema";
+import { ExperienceListSkeleton } from "@/features/profile/components/experience/ExperienceListSkeleton";
+import { getExperienceDashboardData } from "@/features/profile/queries";
+import { pageMetadata } from "@/lib/seo";
 
-import type { ExperiencesType } from "@/db/schema";
 export const metadata: Metadata = pageMetadata({
   title: "Experience",
   description:
@@ -23,45 +21,30 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const ExperiencesPage = async () => {
-  const personalInfo = await getPersonalInfo();
-
-  let experiences: ExperiencesType[] = [];
-
-  if (
-    personalInfo &&
-    typeof personalInfo === "object" &&
-    "id" in personalInfo
-  ) {
-    const info = personalInfo as PersonalInfoType;
-    if (info.experiences && Array.isArray(info.experiences)) {
-      experiences = info.experiences;
-    }
-  }
+  const { experiences, skillsCatalog, dashboard } =
+    await getExperienceDashboardData();
 
   return (
     <main id="main-content" className="relative px-6 py-18 md:px-10 lg:px-16">
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
-        {/* experiences timeline */}
-        <div className="relative w-full overflow-clip rounded-lg">
-          <ExperienceList initialExperiences={experiences} />
-        </div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-6">
+        <header className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Experience
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Career timeline, merged tenure, and skills applied across roles.
+          </p>
+        </header>
 
-        {/* profile and latest certificates and footer - fixed */}
-        <aside
-          aria-label="Sidebar"
-          className="flex w-full flex-col gap-2 rounded-lg lg:w-[320px]"
-        >
-          <ProfileCard personalInfo={personalInfo as PersonalInfoType} />
+        <ExperienceDashboard data={dashboard} />
 
-          <div className="sticky top-18.25">
-            <ProfessionalActivities
-              personalInfo={personalInfo as PersonalInfoType}
-            />
-            <div className="mt-4">
-              <Footer />
-            </div>
-          </div>
-        </aside>
+        <Suspense fallback={<ExperienceListSkeleton />}>
+          <ExperienceList
+            initialExperiences={experiences}
+            initialEntries={dashboard.entries}
+            skillsCatalog={skillsCatalog}
+          />
+        </Suspense>
       </div>
     </main>
   );

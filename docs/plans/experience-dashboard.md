@@ -103,7 +103,7 @@ lg:grid-cols-2`).
 
 ---
 
-### Phase 3: Redesigned experience entries, filters & page layout
+### Phase 3: Redesigned experience entries, filters & page layout [DONE]
 
 Update the entries list and `/experiences` route to match the full-width
 dashboard layout.

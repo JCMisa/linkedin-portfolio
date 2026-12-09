@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { PersonalInfo } from "@/db/schema";
+import { PersonalInfo, type ExperiencesType } from "@/db/schema";
 import {
   buildExperienceDashboard,
   type ExperienceDashboardData,
@@ -23,6 +23,7 @@ export async function getPersonalInfo() {
  * `"use cache"` boundary so `/experiences` stays a static prerendered shell.
  */
 export async function getExperienceDashboardData(): Promise<{
+  experiences: ExperiencesType[];
   dashboard: ExperienceDashboardData;
   skillsCatalog: NonNullable<
     Awaited<ReturnType<typeof getPersonalInfo>>
@@ -37,6 +38,7 @@ export async function getExperienceDashboardData(): Promise<{
   const skillsCatalog = Array.isArray(info?.skills) ? info.skills : [];
 
   return {
+    experiences,
     skillsCatalog,
     dashboard: buildExperienceDashboard(experiences, skillsCatalog, new Date()),
   };

@@ -1,45 +1,43 @@
+import { CardSkeleton, PageSkeleton } from "@/components/shared/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  CardSkeleton,
-  PageSkeleton,
-  ProfileCardSkeleton,
-  SidebarListSkeleton,
-  SidebarSkeleton,
-  TextLinesSkeleton,
-} from "@/components/shared/skeletons";
+import { ExperienceListSkeleton } from "@/features/profile/components/experience/ExperienceListSkeleton";
 
-/** Experience timeline + sidebar. */
+/** Experience dashboard: header, 4 KPI tiles, 2 chart cards, and entry list. */
 export default function ExperiencesLoading() {
   return (
     <PageSkeleton>
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
-        <CardSkeleton className="h-fit">
-          <div className="flex items-center gap-2 p-4 pb-0 sm:p-6 sm:pb-0">
-            <Skeleton className="size-5" />
-            <Skeleton className="h-5 w-32" />
-          </div>
-          <div className="space-y-8 p-4 sm:p-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex gap-4">
-                <Skeleton className="size-12 shrink-0 rounded-md" />
-                <div className="w-full space-y-2">
-                  <Skeleton className="h-4 w-1/2" />
-                  <Skeleton className="h-3 w-32" />
-                  <TextLinesSkeleton lines={3} className="pt-2" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardSkeleton>
+      <div className="mx-auto flex max-w-7xl flex-col gap-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
 
-        <SidebarSkeleton
-          top={
-            <>
-              <ProfileCardSkeleton />
-              <SidebarListSkeleton rows={1} />
-            </>
-          }
-        />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <CardSkeleton key={i} className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="size-8 rounded-md" />
+              </div>
+              <Skeleton className="h-7 w-16" />
+              <Skeleton className="h-3 w-28" />
+            </CardSkeleton>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {Array.from({ length: 2 }, (_, i) => (
+            <CardSkeleton key={i} className="space-y-4 p-4 sm:p-6">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-56" />
+              </div>
+              <Skeleton className="h-[240px] w-full" />
+            </CardSkeleton>
+          ))}
+        </div>
+
+        <ExperienceListSkeleton />
       </div>
     </PageSkeleton>
   );
