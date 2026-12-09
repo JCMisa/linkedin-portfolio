@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownIcon, ArrowUpIcon, WrenchIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { SkillsEditorDialog } from "@/features/profile/components/dialogs/admin-dialogs";
 import { useCurrentUser } from "@/features/users/hooks";
+import { scrollToElementById } from "@/lib/scroll-to-hash";
 
 type SkillCategory = {
   id: string;
@@ -25,6 +26,34 @@ const SkillsContent = ({ skills }: SkillsContentProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { isAdmin: isOwner } = useCurrentUser();
 
+  useEffect(() => {
+    let settleTimer: number | undefined;
+
+    const scrollToSkills = () => {
+      if (window.location.hash !== "#skills") return;
+      requestAnimationFrame(() => {
+        scrollToElementById("skills");
+      });
+      // Re-align once if a Suspense card above streamed in shortly after navigation
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        const el = document.getElementById("skills");
+        if (!el) return;
+        const top = el.getBoundingClientRect().top;
+        if (Math.abs(top - 72) > 12) {
+          scrollToElementById("skills");
+        }
+      }, 260);
+    };
+
+    scrollToSkills();
+    window.addEventListener("hashchange", scrollToSkills);
+    return () => {
+      window.clearTimeout(settleTimer);
+      window.removeEventListener("hashchange", scrollToSkills);
+    };
+  }, []);
+
   const hasMore = skills.length > PREVIEW_CATEGORY_COUNT;
   const visibleSkills = isExpanded
     ? skills
@@ -34,7 +63,7 @@ const SkillsContent = ({ skills }: SkillsContentProps) => {
     <section
       id="skills"
       aria-labelledby="skills-heading"
-      className="w-full overflow-hidden rounded-lg bg-card"
+      className="w-full scroll-mt-18 overflow-hidden rounded-lg bg-card"
     >
       <div className="p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">

@@ -21,6 +21,7 @@ import { useUser } from "@clerk/nextjs";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -28,6 +29,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { HashLink } from "@/components/shared/HashLink";
 import { Logo } from "@/components/shared/Logo";
 import { useCurrentUser } from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
@@ -106,7 +108,7 @@ function DesktopNavLink({
 }) {
   const Icon = item.icon;
   return (
-    <Link
+    <HashLink
       href={item.path}
       aria-current={active ? "page" : undefined}
       className={cn(
@@ -121,7 +123,7 @@ function DesktopNavLink({
       {active && (
         <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />
       )}
-    </Link>
+    </HashLink>
   );
 }
 
@@ -134,19 +136,22 @@ function MobileNavLink({
 }) {
   const Icon = item.icon;
   return (
-    <Link
-      href={item.path}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex items-center gap-4 rounded-lg p-2 transition-colors",
-        active
-          ? "bg-accent text-accent-foreground"
-          : "hover:bg-accent hover:text-accent-foreground",
-      )}
-    >
-      <Icon className="size-5" aria-hidden />
-      <span className="text-base">{item.title}</span>
-    </Link>
+    <SheetClose asChild>
+      <HashLink
+        href={item.path}
+        delayMs={220}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex items-center gap-4 rounded-lg p-2 transition-colors",
+          active
+            ? "bg-accent text-accent-foreground"
+            : "hover:bg-accent hover:text-accent-foreground",
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
+        <span className="text-base">{item.title}</span>
+      </HashLink>
+    </SheetClose>
   );
 }
 

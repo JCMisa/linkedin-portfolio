@@ -103,7 +103,7 @@ phase-by-phase plan and notes are in git history as
   `admin-dialogs.tsx`, pure-TS allowlist sanitizer `sanitize-about.ts` with
   legacy plain-text `<p>` normalization on save and server-side display, and
   `"…see more"` / `"Show less"` toggle in `ProfileAboutContent`).
-- **Profile page Featured projects** (finished 2026-12-09, plan in
+- **Profile page Featured projects** (finished 2026-12-09, plan in git history as
   `docs/plans/profile-featured.md`): replaced `LatestProjects` with
   `FeaturedProjects` on `/profile` backed by `projects.featured` (`boolean`,
   default `false`), `setProjectFeatured` (`adminActionClient`), and cached
@@ -111,6 +111,12 @@ phase-by-phase plan and notes are in git history as
   lazy-loaded `FeaturedToggleButton` on `ProjectGridCard` / `ProjectPostCard`,
   reusing `components/ui/carousel.tsx` (`dragFree`, `cursor-grab`,
   scrollbar-free, bordered cards).
+- **Profile page Skills link** (finished 2026-12-09, plan in
+  `docs/plans/profile-skills-link.md`): added `lib/scroll-to-hash.ts` and
+  `components/shared/HashLink.tsx` honoring `prefers-reduced-motion: reduce`,
+  added `scroll-mt-18` and mount/`hashchange` alignment on `SkillsContent`, and
+  wired `/profile#skills` smooth/reduced scrolling across `Navbar` (desktop +
+  mobile `<SheetClose>`), `Footer`, and `SearchPalette`.
 
 ## Known behavior (by design)
 
@@ -133,15 +139,12 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–10 (sign-in pages, "Me" menu, theme icon, translation, projects
+Tasks 1–11 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
-profile sections, featured projects) are done.
+profile sections, featured projects, skills link) are done.
 
 ### Profile page (closer to LinkedIn's)
 
-11. **Skills link:** "Skills" in the navbar scrolls smoothly to the profile's
-    skills section, also when arriving from another page (and with reduced
-    motion, jumps without animating).
 12. **Edge fades on horizontal scrollers:** "Top voices" fades on the right
     but not on the left after scrolling. Show each fade only when there is
     more to scroll that way, in every scroller that uses it.

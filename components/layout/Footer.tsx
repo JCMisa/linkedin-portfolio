@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HashLink } from "@/components/shared/HashLink";
 import { Logo } from "@/components/shared/Logo";
 import { cacheLife } from "next/cache";
 
@@ -25,12 +25,12 @@ const Footer = async () => {
         <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {footerLinks.map((link) => (
             <li key={link.href}>
-              <Link
+              <HashLink
                 href={link.href}
                 className="rounded-sm transition-colors hover:text-primary hover:underline"
               >
                 {link.label}
-              </Link>
+              </HashLink>
             </li>
           ))}
         </ul>

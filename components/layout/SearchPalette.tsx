@@ -33,6 +33,7 @@ import {
 } from "@/features/search/constants";
 import { useSearchIndex } from "@/features/search/hooks";
 import { rankSearch } from "@/features/search/rank";
+import { parseSamePageHash, scrollToElementById } from "@/lib/scroll-to-hash";
 
 /** Position of a kind's best match in the ranked list (Infinity if none). */
 const rankOf = (ranked: SearchItem[], kind: SearchKind) => {
@@ -86,7 +87,15 @@ export default function SearchPalette({
   const go = (href: string) => {
     onOpenChange(false);
     setQuery("");
-    router.push(href);
+    const samePageHash = parseSamePageHash(href);
+    if (samePageHash) {
+      if (window.location.hash !== `#${samePageHash}`) {
+        window.history.replaceState(null, "", href);
+      }
+      window.setTimeout(() => scrollToElementById(samePageHash), 180);
+      return;
+    }
+    router.push(href, href.includes("#") ? { scroll: false } : undefined);
   };
 
   return (
