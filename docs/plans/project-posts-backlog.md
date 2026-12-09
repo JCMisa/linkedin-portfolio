@@ -58,12 +58,26 @@ phase-by-phase plan and notes are in git history as
 - **Projects page dashboard** (finished 2026-12-09, plan in git history as
   `docs/plans/projects-dashboard.md`): `/projects` is a full-width dashboard
   (profile/certificates/footer aside dropped) with a KPI strip (`ProjectsKpiRow`),
-  adaptive month/quarter/year SVG chart (`ProjectsTimelineChart`), and
-  click-to-filter category/stack breakdown (`ProjectsBreakdown` via `BarList`)
-  over a 1/2/3-column grid of redesigned `ProjectGridCard`s carrying public
+  adaptive month/quarter/year chart (`ProjectsTimelineChart`), and
+  click-to-filter category/stack breakdown (`ProjectsBreakdown`) over a
+  1/2/3-column grid of redesigned `ProjectGridCard`s carrying public
   engagement counts (`searchProjectsPage`). Aggregation in
   `features/projects/lib/dashboard.ts`; cached stats in
   `getProjectsDashboardStats`.
+- **Shadcn charts** (finished 2026-12-09): installed `recharts` + `react-is`
+  with `components/ui/chart.tsx` and upgraded `TrendChart`,
+  `ProjectsTimelineChart`, `ProjectsBreakdown`, `ExperienceTimelineChart`, and
+  `ExperienceBreakdown` (public dashboard charts lazy-loaded via
+  `next/dynamic` with `ssr: false`).
+- **Experience page dashboard** (finished 2026-12-09, plan in
+  `docs/plans/experience-dashboard.md`): `/experiences` is a full-width
+  dashboard (sidebar aside dropped) with `ExperienceKpiRow` (merged-interval
+  tenure, roles, companies, skills used), `ExperienceTimelineChart` (range
+  bars), click-to-filter `ExperienceBreakdown`, and redesigned
+  `ExperienceCard`s with search, status toggle, and `#experience-<id>` anchors.
+  Optional `company` and `skills` fields live in `ExperiencesType` (`jsonb`).
+  Aggregation in `features/profile/lib/experience-dashboard.ts`; cached read in
+  `getExperienceDashboardData`.
 
 ## Known behavior (by design)
 
@@ -86,14 +100,11 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–5 (sign-in pages, "Me" menu, theme icon, translation, projects
-dashboard) are done.
+Tasks 1–6 (sign-in pages, "Me" menu, theme icon, translation, projects
+dashboard, experience dashboard) are done.
 
 ### Pages as dashboards
 
-6. **Experience page:** the same treatment: KPIs (years of experience,
-   roles, companies, skills used), a timeline chart, then redesigned
-   entries.
 7. **Certificates page:** the same: KPIs (total, issuers, latest year), a
    chart by issuer or year, then redesigned certificate cards.
 

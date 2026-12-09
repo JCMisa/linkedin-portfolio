@@ -17,7 +17,7 @@ const BreakdownBarChart = dynamic(
   () => import("./ExperienceBreakdownChartCanvas"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[240px] w-full rounded-md" />,
+    loading: () => <Skeleton className="h-60 w-full rounded-md" />,
   },
 );
 

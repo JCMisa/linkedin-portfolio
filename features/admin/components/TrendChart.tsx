@@ -181,23 +181,25 @@ export function TrendChart({
         </AreaChart>
       </ChartContainer>
 
-      <table className="sr-only">
-        <caption>{meta.label} per day</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">{meta.label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day, i) => (
-            <tr key={day}>
-              <td>{longDayLabel.format(parseDay(day))}</td>
-              <td>{meta.values[i]}</td>
+      <div className="sr-only">
+        <table>
+          <caption>{meta.label} per day</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">{meta.label}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((day, i) => (
+              <tr key={day}>
+                <td>{longDayLabel.format(parseDay(day))}</td>
+                <td>{meta.values[i]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

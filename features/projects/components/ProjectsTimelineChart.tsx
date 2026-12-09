@@ -12,7 +12,7 @@ const TimelineBarChart = dynamic(
   () => import("./ProjectsTimelineChartCanvas"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[260px] w-full rounded-md" />,
+    loading: () => <Skeleton className="h-65 w-full rounded-md" />,
   },
 );
 
@@ -68,25 +68,27 @@ export function ProjectsTimelineChart({
       ) : (
         <>
           <TimelineBarChart buckets={buckets} />
-          <table className="sr-only">
-            <caption>
-              Projects shipped per {GRANULARITY_LABEL[granularity]}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Period</th>
-                <th scope="col">Projects</th>
-              </tr>
-            </thead>
-            <tbody>
-              {buckets.map((bucket) => (
-                <tr key={bucket.key}>
-                  <td>{bucket.label}</td>
-                  <td>{bucket.count}</td>
+          <div className="sr-only">
+            <table>
+              <caption>
+                Projects shipped per {GRANULARITY_LABEL[granularity]}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col">Projects</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {buckets.map((bucket) => (
+                  <tr key={bucket.key}>
+                    <td>{bucket.label}</td>
+                    <td>{bucket.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

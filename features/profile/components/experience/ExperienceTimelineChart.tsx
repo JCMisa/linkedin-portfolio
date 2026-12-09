@@ -11,7 +11,7 @@ const TimelineRangeChart = dynamic(
   () => import("./ExperienceTimelineChartCanvas"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[240px] w-full rounded-md" />,
+    loading: () => <Skeleton className="h-60 w-full rounded-md" />,
   },
 );
 
@@ -81,28 +81,30 @@ export function ExperienceTimelineChart({
             maxMs={maxMs}
             onSelectRole={onSelectRole}
           />
-          <table className="sr-only">
-            <caption>Career timeline</caption>
-            <thead>
-              <tr>
-                <th scope="col">Role</th>
-                <th scope="col">Period</th>
-                <th scope="col">Duration</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    {item.title}
-                    {item.company ? ` (${item.company})` : ""}
-                  </td>
-                  <td>{formatRange(item)}</td>
-                  <td>{item.durationLabel}</td>
+          <div className="sr-only">
+            <table className="w-px whitespace-normal">
+              <caption>Career timeline</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Role</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Duration</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {visible.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      {item.title}
+                      {item.company ? ` (${item.company})` : ""}
+                    </td>
+                    <td>{formatRange(item)}</td>
+                    <td>{item.durationLabel}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

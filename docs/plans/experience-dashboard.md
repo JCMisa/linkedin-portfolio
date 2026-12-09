@@ -132,7 +132,7 @@ dashboard layout.
 
 ---
 
-### Phase 4: Interactive polish, verification, visual check & backlog update
+### Phase 4: Interactive polish, verification, visual check & backlog update [DONE]
 
 Wire chart interactions, run the full quality gate and visual checks, and align
 the backlog.
