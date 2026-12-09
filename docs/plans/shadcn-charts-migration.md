@@ -49,7 +49,7 @@ via `next/dynamic`.
 
 ---
 
-### Phase 3: Upgrade Experience dashboard charts & lazy-load
+### Phase 3: Upgrade Experience dashboard charts & lazy-load [DONE]
 
 - Upgrade `features/profile/components/experience/ExperienceTimelineChart.tsx`
   to a responsive shadcn horizontal `BarChart` (`layout="vertical"` with

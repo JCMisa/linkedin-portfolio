@@ -1,14 +1,25 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
+import dynamic from "next/dynamic";
 import { LayersIcon } from "lucide-react";
-import { BarList } from "@/components/shared/BarList";
+import { fmt } from "@/components/shared/BarList";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type {
   ExperienceDurationItem,
   ExperienceSkillItem,
 } from "../../lib/experience-dashboard";
+import type { ExperienceBreakdownDatum } from "./ExperienceBreakdownChartCanvas";
+
+const BreakdownBarChart = dynamic(
+  () => import("./ExperienceBreakdownChartCanvas"),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[240px] w-full rounded-md" />,
+  },
+);
 
 type BreakdownView = "skills" | "duration";
 
@@ -28,44 +39,9 @@ const VIEW_TABS: { key: BreakdownView; label: string }[] = [
   { key: "duration", label: "Role duration" },
 ];
 
-function ClickableLabel({
-  label,
-  active = false,
-  onClick,
-  translateNo = false,
-}: {
-  label: string;
-  active?: boolean;
-  onClick?: () => void;
-  translateNo?: boolean;
-}) {
-  if (!onClick) {
-    return (
-      <span translate={translateNo ? "no" : undefined} className="truncate">
-        {label}
-      </span>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      translate={translateNo ? "no" : undefined}
-      className={cn(
-        "cursor-pointer truncate rounded-sm text-left transition-colors hover:text-primary hover:underline",
-        active && "font-semibold text-primary",
-      )}
-    >
-      {label}
-    </button>
-  );
-}
-
 /**
- * Horizontal bar breakdown toggling between skills most frequently used across
- * roles and role durations (in months).
+ * Horizontal shadcn BarChart toggling between skills most frequently used
+ * across roles and role durations (in months).
  */
 export function ExperienceBreakdown({
   topSkills,
@@ -80,41 +56,30 @@ export function ExperienceBreakdown({
   const headingId = useId();
   const normalizedSkill = activeSkill?.trim().toLowerCase() ?? "";
 
-  const items: {
-    key: string;
-    label: ReactNode;
-    value: number;
-    hint?: string;
-  }[] =
+  const data: ExperienceBreakdownDatum[] =
     view === "skills"
       ? topSkills.map((skill) => ({
           key: skill.name,
+          name: skill.name,
           value: skill.count,
-          hint: `${skill.count} ${skill.count === 1 ? "role" : "roles"}`,
-          label: (
-            <ClickableLabel
-              label={skill.name}
-              translateNo
-              active={normalizedSkill === skill.name.toLowerCase()}
-              onClick={
-                onSelectSkill ? () => onSelectSkill(skill.name) : undefined
-              }
-            />
-          ),
+          valueLabel: fmt(skill.count),
+          tooltipLabel: skill.name,
+          tooltipValue: `${fmt(skill.count)} ${skill.count === 1 ? "role" : "roles"}`,
+          active: normalizedSkill === skill.name.toLowerCase(),
         }))
       : roleDurations.map((role) => ({
           key: role.id,
+          name: role.title,
           value: role.months,
-          hint: role.company
-            ? `${role.durationLabel} · ${role.company}`
-            : role.durationLabel,
-          label: (
-            <ClickableLabel
-              label={role.title}
-              onClick={onSelectRole ? () => onSelectRole(role.id) : undefined}
-            />
-          ),
+          valueLabel: `${fmt(role.months)} mo${role.months === 1 ? "" : "s"}`,
+          tooltipLabel: role.company
+            ? `${role.title} · ${role.company}`
+            : role.title,
+          tooltipValue: role.durationLabel,
+          active: false,
         }));
+
+  const handleSelect = view === "skills" ? onSelectSkill : onSelectRole;
 
   return (
     <section
@@ -160,7 +125,7 @@ export function ExperienceBreakdown({
         </div>
       </div>
 
-      {items.length === 0 ? (
+      {data.length === 0 ? (
         <EmptyState
           size="compact"
           icon={LayersIcon}
@@ -174,7 +139,33 @@ export function ExperienceBreakdown({
           }
         />
       ) : (
-        <BarList items={items} />
+        <>
+          <BreakdownBarChart
+            data={data}
+            metricLabel={view === "skills" ? "Roles" : "Duration"}
+            onSelect={handleSelect}
+          />
+          <ul className="sr-only">
+            {data.map((item) => (
+              <li key={item.key}>
+                {handleSelect ? (
+                  <button
+                    type="button"
+                    className="sr-only"
+                    aria-pressed={item.active}
+                    onClick={() => handleSelect(item.key)}
+                  >
+                    {item.name}: {item.tooltipValue}
+                  </button>
+                ) : (
+                  <span>
+                    {item.name}: {item.tooltipValue}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

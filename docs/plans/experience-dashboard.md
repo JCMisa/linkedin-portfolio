@@ -87,14 +87,13 @@ dependencies.
     Roles, Companies, Skills used, matching `ProjectsKpiRow` styling.
 - **Career timeline chart
   (`features/profile/components/experience/ExperienceTimelineChart.tsx`):**
-  - Pure SVG horizontal span chart across career years using semantic tokens
-    (`var(--primary)`, `stroke-border`, `fill-muted-foreground`), `ResizeObserver`,
-    hover/keyboard Left/Right navigation, tooltip (role, company, period,
-    duration), `aria-live` announcements, and `sr-only` `<table>` fallback.
+  - Lazy-loaded shadcn horizontal range `BarChart` (`ChartContainer`,
+    `ChartTooltip`) across career years using semantic tokens, formatted ticks,
+    tooltip (role, company, period, duration), and `sr-only` `<table>` fallback.
 - **Skills & tenure breakdown
   (`features/profile/components/experience/ExperienceBreakdown.tsx`):**
-  - Reuses `BarList` with a segmented pill toggle (`Top skills` |
-    `Role duration`) and optional click-to-filter callbacks.
+  - Lazy-loaded shadcn horizontal `BarChart` with a segmented pill toggle
+    (`Top skills` | `Role duration`) and click-to-filter callbacks.
 - **Dashboard container
   (`features/profile/components/experience/ExperienceDashboard.tsx`):**
   - Composes `ExperienceKpiRow` + 2-column chart grid (`grid-cols-1
