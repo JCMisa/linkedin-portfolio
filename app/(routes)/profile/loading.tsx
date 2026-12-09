@@ -6,7 +6,7 @@ import {
   SidebarSkeleton,
 } from "@/components/shared/skeletons";
 import {
-  LatestProjectsSkeleton,
+  FeaturedProjectsSkeleton,
   ProfileAnalyticsSkeleton,
 } from "@/features/profile/components/ProfileSkeletons";
 
@@ -66,7 +66,7 @@ export default function ProfileLoading() {
             </div>
           </CardSkeleton>
 
-          <LatestProjectsSkeleton className="hidden sm:block" />
+          <FeaturedProjectsSkeleton />
 
           {/* Skills skeleton */}
           <CardSkeleton>

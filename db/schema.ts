@@ -96,6 +96,7 @@ export const Projects = pgTable("projects", {
     .array()
     .default(sql`'{}'::text[]`),
   category: varchar("category"), // tells which category is this project falls under? (tech | va | accounting)
+  featured: boolean("featured").default(false).notNull(),
   createdAt: timestamp("created_at")
     .$defaultFn(() => /* @__PURE__ */ new Date())
     .notNull(),

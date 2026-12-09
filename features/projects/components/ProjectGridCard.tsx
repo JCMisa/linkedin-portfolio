@@ -3,6 +3,7 @@
 import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import {
   EyeIcon,
   GlobeIcon,
@@ -26,7 +27,11 @@ import {
   type ProjectCategory,
 } from "../constants";
 import type { ProjectGridItem } from "../types";
-import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
+import {
+  DeleteProject,
+  FeaturedToggleButton,
+  ProjectFormDialog,
+} from "./admin-dialogs";
 
 type GridCardProject =
   | ProjectGridItem
@@ -138,10 +143,12 @@ const ProjectGridCard = memo(
   ({
     project,
     isFirst = false,
+    className,
   }: {
     project: GridCardProject;
     /** The page's largest paint: fetch the image right away. */
     isFirst?: boolean;
+    className?: string;
   }) => {
     const categoryLabel = categoryLabelOf(project.category);
     const stacks = (project.techStacks ?? []).filter(
@@ -149,7 +156,12 @@ const ProjectGridCard = memo(
     );
 
     return (
-      <article className="group/card flex h-full w-full flex-col overflow-hidden rounded-lg bg-card">
+      <article
+        className={cn(
+          "group/card flex h-full w-full flex-col overflow-hidden rounded-lg bg-card",
+          className,
+        )}
+      >
         <Link
           href={`/projects/${project.id}`}
           className="relative aspect-video w-full overflow-hidden bg-muted"
@@ -174,6 +186,7 @@ const ProjectGridCard = memo(
             </span>
             <AdminOnly>
               <div className="ml-auto flex items-center gap-2">
+                <FeaturedToggleButton project={project} />
                 <ProjectFormDialog project={project} />
                 <DeleteProject project={project} />
               </div>

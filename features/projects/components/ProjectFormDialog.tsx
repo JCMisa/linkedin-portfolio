@@ -55,6 +55,7 @@ const toFormValues = (project?: ProjectType): ProjectInput => ({
   // Empty until chosen; zod reports "Select a category" on submit
   category: (project?.category ?? undefined) as ProjectCategory,
   techStacks: project?.techStacks ?? [],
+  featured: project?.featured ?? false,
 });
 
 /** Create a project (no `project` prop) or edit an existing one. */
@@ -257,6 +258,32 @@ export default function ProjectFormDialog({
                 />
               </FormControl>
               <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="featured"
+          render={({ field }) => (
+            <FormItem className="flex items-start gap-3 rounded-lg border border-border p-3">
+              <FormControl>
+                <input
+                  type="checkbox"
+                  checked={Boolean(field.value)}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer rounded border-input accent-primary"
+                />
+              </FormControl>
+              <div className="space-y-0.5 leading-snug">
+                <FormLabel className="cursor-pointer">
+                  Feature on profile
+                </FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  Show this project in the Featured carousel on your profile
+                  page.
+                </p>
+              </div>
             </FormItem>
           )}
         />

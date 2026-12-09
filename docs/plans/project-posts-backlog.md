@@ -93,7 +93,7 @@ phase-by-phase plan and notes are in git history as
   cropping. Switched photo triggers to `<CameraIcon>`, `EditIconButton` +
   `EditAboutMessageDialog` to `<PencilIcon>`, and added a top-right intro
   edit menu.
-- **Profile page sections** (finished 2026-12-09, plan in
+- **Profile page sections** (finished 2026-12-09, plan in git history as
   `docs/plans/profile-sections.md`): standardized `p-4 sm:p-6` section spacing
   on `/profile`; redesigned `ProfileAnalytics` (3-column `sm:grid-cols-3` metric
   tiles) and `ProfileServices` (semantic pill chips replacing `🟢` emojis);
@@ -103,6 +103,14 @@ phase-by-phase plan and notes are in git history as
   `admin-dialogs.tsx`, pure-TS allowlist sanitizer `sanitize-about.ts` with
   legacy plain-text `<p>` normalization on save and server-side display, and
   `"…see more"` / `"Show less"` toggle in `ProfileAboutContent`).
+- **Profile page Featured projects** (finished 2026-12-09, plan in
+  `docs/plans/profile-featured.md`): replaced `LatestProjects` with
+  `FeaturedProjects` on `/profile` backed by `projects.featured` (`boolean`,
+  default `false`), `setProjectFeatured` (`adminActionClient`), and cached
+  `getFeaturedProjects`; added owner toggle controls in `ProjectFormDialog` and
+  lazy-loaded `FeaturedToggleButton` on `ProjectGridCard` / `ProjectPostCard`,
+  reusing `components/ui/carousel.tsx` (`dragFree`, `cursor-grab`,
+  scrollbar-free, bordered cards).
 
 ## Known behavior (by design)
 
@@ -125,16 +133,12 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–9 (sign-in pages, "Me" menu, theme icon, translation, projects
+Tasks 1–10 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
-profile sections) are done.
+profile sections, featured projects) are done.
 
 ### Profile page (closer to LinkedIn's)
 
-10. **Featured projects:** replace "Latest projects" with "Featured". The
-    owner marks a project as featured (a new column), and the row scrolls
-    sideways with no scrollbar and a grab cursor, reusing the existing
-    horizontal scroller.
 11. **Skills link:** "Skills" in the navbar scrolls smoothly to the profile's
     skills section, also when arriving from another page (and with reduced
     motion, jumps without animating).

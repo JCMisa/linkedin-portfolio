@@ -36,11 +36,17 @@ export const projectInputSchema = z.object({
   techStacks: z
     .array(z.string().trim().min(1))
     .min(1, "Add at least one technology"),
+  featured: z.boolean().default(false),
 });
 export type ProjectInput = z.input<typeof projectInputSchema>;
 
 export const updateProjectSchema = projectInputSchema.extend({
   id: z.uuid(),
+});
+
+export const setProjectFeaturedSchema = z.object({
+  projectId: z.uuid(),
+  featured: z.boolean(),
 });
 
 export const projectIdSchema = z.object({ projectId: z.uuid() });

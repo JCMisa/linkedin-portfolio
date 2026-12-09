@@ -20,7 +20,11 @@ const CommentsSection = dynamic(
     ),
   },
 );
-import { DeleteProject, ProjectFormDialog } from "./admin-dialogs";
+import {
+  DeleteProject,
+  FeaturedToggleButton,
+  ProjectFormDialog,
+} from "./admin-dialogs";
 import { PersonalInfoType } from "@/db/schema";
 import { OptimizedProject } from "@/features/projects/types";
 import { cn } from "@/lib/utils";
@@ -56,6 +60,7 @@ const ProjectPostCard = ({
 
   const adminActions = (
     <AdminOnly>
+      <FeaturedToggleButton project={project} />
       <ProjectFormDialog project={project} />
       <DeleteProject project={project} />
     </AdminOnly>

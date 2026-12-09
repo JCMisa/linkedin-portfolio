@@ -9,10 +9,17 @@ import { deleteImage, deleteReplacedImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
 import { adminActionClient } from "@/lib/safe-action";
 import { commentImagesOfProject } from "../lib/comment-writes";
-import { COMMENTS_TAG, LIKES_TAG, PROJECTS_TAG, SHARES_TAG } from "../queries";
+import {
+  COMMENTS_TAG,
+  LIKES_TAG,
+  PROJECTS_TAG,
+  projectTag,
+  SHARES_TAG,
+} from "../queries";
 import {
   projectIdSchema,
   projectInputSchema,
+  setProjectFeaturedSchema,
   updateProjectSchema,
 } from "../schemas";
 
@@ -24,6 +31,7 @@ const toRow = (input: {
   liveUrl: string | null;
   category: string;
   techStacks: string[];
+  featured: boolean;
 }) => ({
   title: input.title,
   description: input.description,
@@ -32,6 +40,7 @@ const toRow = (input: {
   liveLink: input.liveUrl,
   category: input.category,
   techStacks: input.techStacks,
+  featured: input.featured,
 });
 
 export const addProject = adminActionClient
@@ -64,6 +73,26 @@ export const updateProject = adminActionClient
 
     await deleteReplacedImage(current.image, input.imageUrl);
     updateTag(PROJECTS_TAG);
+    updateTag(projectTag(id));
+    return row;
+  });
+
+export const setProjectFeatured = adminActionClient
+  .inputSchema(setProjectFeaturedSchema)
+  .action(async ({ parsedInput: { projectId, featured } }) => {
+    const [row] = await db
+      .update(Projects)
+      .set({ featured, updatedAt: new Date() })
+      .where(eq(Projects.id, projectId))
+      .returning({
+        id: Projects.id,
+        title: Projects.title,
+        featured: Projects.featured,
+      });
+    if (!row) throw new ActionError("Project not found.");
+
+    updateTag(PROJECTS_TAG);
+    updateTag(projectTag(projectId));
     return row;
   });
 

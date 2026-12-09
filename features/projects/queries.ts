@@ -63,15 +63,22 @@ export const LIKES_TAG = "likes";
 export const COMMENTS_TAG = "comments";
 export const SHARES_TAG = "shares";
 
-export async function getLatestProjects(limit: number) {
-  "use cache";
-  cacheTag(PROJECTS_TAG);
-  cacheLife("hours");
+/** Uncached read of featured projects, newest first (safe to test directly). */
+export async function queryFeaturedProjects(limit = 10) {
   return db
     .select()
     .from(Projects)
-    .orderBy(desc(Projects.createdAt))
+    .where(eq(Projects.featured, true))
+    .orderBy(desc(Projects.createdAt), desc(Projects.id))
     .limit(limit);
+}
+
+/** Cached featured projects for the /profile Featured carousel. */
+export async function getFeaturedProjects(limit = 10) {
+  "use cache";
+  cacheTag(PROJECTS_TAG);
+  cacheLife("hours");
+  return queryFeaturedProjects(limit);
 }
 
 /** Shared by generateMetadata and the page (one query per project). */

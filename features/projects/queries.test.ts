@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { Comments, Likes, ProjectShares, Users } from "@/db/schema";
+import { Comments, Likes, Projects, ProjectShares, Users } from "@/db/schema";
 import { env } from "@/lib/env";
 import { closePool, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
@@ -16,6 +16,7 @@ import {
   getPostStats,
   getProjectCommentsPage,
   getProjectsPage,
+  queryFeaturedProjects,
   queryProjectsDashboardStats,
   searchProjectsPage,
 } from "./queries";
@@ -393,5 +394,33 @@ describe("projects grid search and dashboard stats", () => {
       expect(after.kpis.reactions).toBe(before.kpis.reactions + 1);
       expect(after.kpis.comments).toBe(before.kpis.comments + 1);
       expect(after.kpis.shares).toBe(before.kpis.shares + 1);
+    }));
+});
+
+describe("featured projects", () => {
+  it("returns only featured rows newest first and respects limit", () =>
+    withRollback(async (tx) => {
+      const { run, other } = await seed(tx);
+      const t1 = new Date(Date.now() + 60_000);
+      const t2 = new Date(Date.now() + 120_000);
+      const [olderFeatured, newerFeatured] = await tx
+        .insert(Projects)
+        .values([
+          { title: `${run} feat older`, featured: true, createdAt: t1 },
+          { title: `${run} feat newer`, featured: true, createdAt: t2 },
+        ])
+        .returning();
+
+      const featured = await queryFeaturedProjects(10);
+      expect(featured.every((p) => p.featured === true)).toBe(true);
+      expect(featured.map((p) => p.id).slice(0, 2)).toEqual([
+        newerFeatured.id,
+        olderFeatured.id,
+      ]);
+      expect(featured.map((p) => p.id)).not.toContain(other.id);
+
+      const limited = await queryFeaturedProjects(1);
+      expect(limited).toHaveLength(1);
+      expect(limited[0].id).toBe(newerFeatured.id);
     }));
 });
