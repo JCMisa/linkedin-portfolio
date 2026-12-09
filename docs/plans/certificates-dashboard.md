@@ -72,7 +72,7 @@ acquiredDate)`) filters, plus `total` on the first page (matching
 
 ---
 
-### Phase 2: KPI strip & lazy-loaded shadcn charts
+### Phase 2: KPI strip & lazy-loaded shadcn charts [DONE]
 
 Build the dashboard header panels using semantic tokens and `next/dynamic`
 (`ssr: false`) so Recharts stays out of the initial JS bundle.
