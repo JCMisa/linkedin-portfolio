@@ -149,24 +149,64 @@ describe("activity feed", () => {
       expect(items[0].at).toEqual(at(7));
 
       const byKind = Object.fromEntries(items.map((e) => [e.kind, e]));
-      expect(byKind.member).toMatchObject({ who: users.bob.name });
+      expect(byKind.member).toMatchObject({
+        who: users.bob.name,
+        userId: users.bob.id,
+      });
       expect(byKind.reaction).toMatchObject({
         who: users.alice.name,
+        userId: users.alice.id,
         projectId: project.id,
         project: project.title,
         detail: "love",
         hidden: false,
       });
-      expect(byKind.comment).toMatchObject({ detail: "Nice work" });
-      expect(byKind.reply).toMatchObject({ detail: "Agreed", hidden: true });
-      expect(byKind.share).toMatchObject({ who: null, image: null });
+      expect(byKind.comment).toMatchObject({
+        userId: users.alice.id,
+        detail: "Nice work",
+      });
+      expect(byKind.reply).toMatchObject({
+        userId: users.bob.id,
+        detail: "Agreed",
+        hidden: true,
+      });
+      expect(byKind.share).toMatchObject({
+        userId: null,
+        who: null,
+        image: null,
+      });
       expect(byKind.message).toMatchObject({
+        userId: users.alice.id,
         who: "Alice A.",
         detail: "A role for you",
       });
       // A blank name on a call reads as a guest
-      expect(byKind.voice).toMatchObject({ who: "Guest", detail: "Project" });
-      expect(byKind.feedback).toMatchObject({ detail: "4" });
+      expect(byKind.voice).toMatchObject({
+        userId: users.bob.id,
+        who: "Guest",
+        detail: "Project",
+      });
+      expect(byKind.feedback).toMatchObject({
+        userId: users.bob.id,
+        detail: "4",
+      });
+
+      // A legacy voice call without an account keeps userId: null
+      const [legacyCall] = await tx
+        .insert(ContactInquiries)
+        .values({
+          visitorName: "Legacy visitor",
+          purpose: "General",
+          rawTranscript: [],
+          createdAt: at(10),
+        })
+        .returning();
+      const { items: withLegacy } = await readActivityPage({
+        ownerClerkId,
+        kinds: ["voice"],
+        limit: 2,
+      });
+      expect(withLegacy.find((e) => e.id === legacyCall.id)?.userId).toBeNull();
     }));
 
   it("pages without gaps or repeats, ties included", () =>

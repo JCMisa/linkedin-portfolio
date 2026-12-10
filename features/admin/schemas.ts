@@ -7,10 +7,12 @@ import {
   INBOX_STATUS_TABS,
   INBOX_TYPES,
   MEMBER_FILTERS,
+  MEMBER_TABS,
   type FeedbackTabStatus,
   type InboxStatusFilter,
   type InboxType,
   type MemberFilter,
+  type MemberTab,
 } from "./constants";
 
 /*
@@ -81,5 +83,22 @@ export const adminFeedbackQuerySchema = z.object({
       ],
     )
     .default("pending"),
+  cursor: cursor(UUID),
+});
+
+const positiveInt = z.union([
+  z.number().int().positive().max(2_147_483_647),
+  z
+    .string()
+    .regex(/^[1-9]\d{0,9}$/, "Invalid user id")
+    .transform(Number)
+    .refine((n) => n <= 2_147_483_647, "Invalid user id"),
+]);
+
+export const adminMemberActivityQuerySchema = z.object({
+  userId: positiveInt,
+  tab: z
+    .enum(MEMBER_TABS.map((t) => t.value) as [MemberTab, ...MemberTab[]])
+    .default("comments"),
   cursor: cursor(UUID),
 });

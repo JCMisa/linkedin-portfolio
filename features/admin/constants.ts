@@ -269,3 +269,27 @@ export function usersHref({ view, filter, q }: Partial<UsersParams>) {
   const qs = query.toString();
   return qs ? `/admin/users?${qs}` : "/admin/users";
 }
+
+/* Member profile: /admin/users/[id] */
+
+export const MEMBER_TABS = [
+  { value: "comments", label: "Comments" },
+  { value: "reactions", label: "Reactions" },
+  { value: "shares", label: "Shares" },
+] as const;
+export type MemberTab = (typeof MEMBER_TABS)[number]["value"];
+export const DEFAULT_MEMBER_TAB: MemberTab = "comments";
+
+/** `?tab=` → a member profile tab (anything else falls back to comments). */
+export function parseMemberTab(value: unknown): MemberTab {
+  const v = Array.isArray(value) ? value[0] : value;
+  return MEMBER_TABS.some((t) => t.value === v)
+    ? (v as MemberTab)
+    : DEFAULT_MEMBER_TAB;
+}
+
+/** `/admin/users/[id]` for a tab (the comments tab is the default). */
+export const memberHref = (userId: number, tab?: MemberTab) =>
+  adminHref(`/admin/users/${userId}`, {
+    tab: tab && tab !== DEFAULT_MEMBER_TAB ? tab : null,
+  });

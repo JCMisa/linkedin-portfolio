@@ -49,7 +49,9 @@ export function AdminNav({
     >
       {ADMIN_SECTIONS.map(({ href, label, icon }) => {
         const Icon = ICONS[icon];
-        const active = pathname === href;
+        const active =
+          pathname === href ||
+          (href !== "/admin" && pathname.startsWith(`${href}/`));
 
         return (
           <li key={href}>

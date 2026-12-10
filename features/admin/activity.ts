@@ -1,7 +1,7 @@
 import type { ReactionType } from "@/features/projects/constants";
 import { activityVerb } from "@/features/projects/lib/post";
 import type { ActivityEvent } from "./activity-queries";
-import { inboxHref, postHref, usersHref } from "./constants";
+import { inboxHref, memberHref, postHref } from "./constants";
 
 /*
  * Words and links for activity rows (client-safe: no zod, no server code).
@@ -52,6 +52,6 @@ export function activityLink(event: ActivityEvent): string {
     case "feedback":
       return "/admin/feedback";
     case "member":
-      return usersHref({ q: event.who ?? "" });
+      return memberHref(Number(event.id));
   }
 }

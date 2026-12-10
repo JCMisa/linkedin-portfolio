@@ -2,6 +2,7 @@
 
 import { EyeOffIcon, MoreHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useId, useState, type ReactNode, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
@@ -164,13 +165,24 @@ export function CommentItem({
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
             <p className="flex min-w-0 items-center gap-1.5">
-              <span
-                id={nameId}
-                translate="no"
-                className="truncate text-sm font-semibold text-foreground"
-              >
-                {author.name}
-              </span>
+              {isAdmin && !pending ? (
+                <Link
+                  id={nameId}
+                  href={`/admin/users/${author.id}`}
+                  translate="no"
+                  className="truncate text-sm font-semibold text-foreground hover:text-primary hover:underline"
+                >
+                  {author.name}
+                </Link>
+              ) : (
+                <span
+                  id={nameId}
+                  translate="no"
+                  className="truncate text-sm font-semibold text-foreground"
+                >
+                  {author.name}
+                </span>
+              )}
               {author.isOwner && (
                 <span className="shrink-0 rounded-sm bg-muted px-1 text-[11px] leading-4 font-semibold text-muted-foreground">
                   Author

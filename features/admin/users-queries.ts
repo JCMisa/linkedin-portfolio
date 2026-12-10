@@ -155,6 +155,7 @@ export async function getRecentComments({
         hidden: sql<boolean>`${Comments.hiddenAt} is not null`,
         createdAt: Comments.createdAt,
         createdKey: cursorTime(Comments.createdAt),
+        userId: Users.id,
         name: Users.name,
         image: Users.image,
         projectId: Projects.id,

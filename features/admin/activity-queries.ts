@@ -36,6 +36,8 @@ export type ActivityEvent = {
   kind: ActivityKind;
   /** The source row's id (a user's is a number, as text). */
   id: string;
+  /** Null for an anonymous share or legacy voice call. */
+  userId: number | null;
   at: Date;
   /** Null for an anonymous share. */
   who: string | null;
@@ -99,6 +101,7 @@ export async function readActivityPage({
     ts: unknown;
     kind: SQL;
     id: unknown;
+    userId: unknown;
     who: unknown;
     image: unknown;
     projectId?: unknown;
@@ -109,6 +112,7 @@ export async function readActivityPage({
     ts: sql<string>`${c.ts}`.as("ts"),
     kind: sql<ActivityKind>`${c.kind}`.as("kind"),
     id: sql<string>`${c.id}::text`.as("id"),
+    userId: sql<number | null>`${c.userId}::int`.as("user_id"),
     who: sql<string | null>`${c.who}`.as("who"),
     image: sql<string | null>`${c.image}`.as("image"),
     projectId: sql<string | null>`${c.projectId ?? sql`null`}::uuid`.as(
@@ -125,6 +129,7 @@ export async function readActivityPage({
         ts: Users.createdAt,
         kind: sql`'member'`,
         id: Users.id,
+        userId: Users.id,
         who: Users.name,
         image: Users.image,
       }),
@@ -150,6 +155,7 @@ export async function readActivityPage({
             ts: Likes.createdAt,
             kind: sql`'reaction'`,
             id: Likes.id,
+            userId: Users.id,
             who: Users.name,
             image: Users.image,
             projectId: Projects.id,
@@ -177,6 +183,7 @@ export async function readActivityPage({
             ts: Comments.createdAt,
             kind: sql`case when ${Comments.parentId} is null then 'comment' else 'reply' end`,
             id: Comments.id,
+            userId: Users.id,
             who: Users.name,
             image: Users.image,
             projectId: Projects.id,
@@ -201,6 +208,7 @@ export async function readActivityPage({
             ts: ProjectShares.createdAt,
             kind: sql`'share'`,
             id: ProjectShares.id,
+            userId: Users.id,
             who: Users.name,
             image: Users.image,
             projectId: Projects.id,
@@ -222,6 +230,7 @@ export async function readActivityPage({
             ts: Concerns.createdAt,
             kind: sql`'message'`,
             id: Concerns.id,
+            userId: Users.id,
             who: Concerns.name,
             image: Users.image,
             detail: Concerns.subject,
@@ -241,6 +250,7 @@ export async function readActivityPage({
             ts: ContactInquiries.createdAt,
             kind: sql`'voice'`,
             id: ContactInquiries.id,
+            userId: Users.id,
             who: sql`coalesce(nullif(trim(${ContactInquiries.visitorName}), ''), 'Guest')`,
             image: Users.image,
             detail: ContactInquiries.purpose,
@@ -261,6 +271,7 @@ export async function readActivityPage({
             ts: Feedback.updatedAt,
             kind: sql`'feedback'`,
             id: Feedback.id,
+            userId: Users.id,
             who: Users.name,
             image: Users.image,
             detail: Feedback.rating,
@@ -292,6 +303,7 @@ export async function readActivityPage({
       sortKey: cursorTime(events.ts),
       kind: events.kind,
       id: events.id,
+      userId: events.userId,
       who: events.who,
       image: events.image,
       projectId: events.projectId,

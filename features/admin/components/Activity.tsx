@@ -12,6 +12,7 @@ import {
   ACTIVITY_FILTERS,
   ADMIN_TIME_ZONE,
   activityHref,
+  memberHref,
   type ActivityFilter,
 } from "../constants";
 
@@ -166,44 +167,71 @@ export function ActivityRows({
 function ActivityRow({ event }: { event: ActivityEvent }) {
   const Icon = ACTIVITY_ICONS[event.kind];
   const who = activityWho(event);
+  const targetHref = activityLink(event);
   const quote =
     (event.kind === "comment" || event.kind === "reply") && event.detail;
+  const avatar = (
+    <div className="relative shrink-0">
+      <PersonAvatar name={who} src={event.image} className="size-10" />
+      <span className="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
+        <Icon className="size-2.5" aria-hidden />
+      </span>
+    </div>
+  );
 
   return (
     <li>
-      <Link
-        href={activityLink(event)}
-        className="-mx-2 flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-accent"
-      >
-        <div className="relative shrink-0">
-          <PersonAvatar name={who} src={event.image} className="size-10" />
-          <span className="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground">
-            <Icon className="size-2.5" aria-hidden />
-          </span>
-        </div>
+      <div className="-mx-2 flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-accent">
+        {event.userId !== null ? (
+          <Link
+            href={memberHref(event.userId)}
+            aria-label={`View ${who}'s profile`}
+            className="shrink-0 rounded-full"
+          >
+            {avatar}
+          </Link>
+        ) : (
+          avatar
+        )}
         <div className="min-w-0 flex-1 text-sm">
           <p className="line-clamp-2">
-            <span className="font-semibold">{who}</span>{" "}
-            <span className="text-muted-foreground">{activityText(event)}</span>
+            {event.userId !== null ? (
+              <Link
+                href={memberHref(event.userId)}
+                className="font-semibold hover:text-primary hover:underline"
+              >
+                {who}
+              </Link>
+            ) : (
+              <span className="font-semibold">{who}</span>
+            )}{" "}
+            <Link
+              href={targetHref}
+              className="text-muted-foreground hover:text-foreground hover:underline"
+            >
+              {activityText(event)}
+            </Link>
           </p>
-          {quote && (
-            <p className="mt-1 line-clamp-2 border-l-2 pl-2 break-words text-muted-foreground">
-              {quote}
-            </p>
-          )}
-          <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-            <time dateTime={event.at.toISOString()}>
-              {clock.format(event.at)}
-            </time>
-            {event.hidden && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 font-semibold">
-                <EyeOffIcon className="size-3" aria-hidden />
-                Hidden
-              </span>
+          <Link href={targetHref} className="block">
+            {quote && (
+              <p className="mt-1 line-clamp-2 border-l-2 pl-2 break-words text-muted-foreground">
+                {quote}
+              </p>
             )}
-          </p>
+            <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <time dateTime={event.at.toISOString()}>
+                {clock.format(event.at)}
+              </time>
+              {event.hidden && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 font-semibold">
+                  <EyeOffIcon className="size-3" aria-hidden />
+                  Hidden
+                </span>
+              )}
+            </p>
+          </Link>
         </div>
-      </Link>
+      </div>
     </li>
   );
 }

@@ -4,10 +4,20 @@ import { ListEnd } from "@/components/shared/ListEnd";
 import { useMorePages, type Page } from "@/hooks/use-more-pages";
 import { fetchJson } from "@/lib/fetch-json";
 import type { FeedbackStatus } from "@/features/feedback/constants";
-import type { ActivityFilter, InboxParams, UsersParams } from "../constants";
+import type {
+  ActivityFilter,
+  InboxParams,
+  MemberTab,
+  UsersParams,
+} from "../constants";
 import type { ActivityEvent } from "../activity-queries";
 import { adminKeys } from "../hooks";
 import type { InboxItem } from "../inbox-queries";
+import type {
+  MemberComment,
+  MemberReaction,
+  MemberShare,
+} from "../member-queries";
 import type { ReviewFeedbackRow } from "../queries";
 import type { HiddenComment } from "../posts-queries";
 import type { AdminComment, Member } from "../users-queries";
@@ -15,6 +25,11 @@ import { ActivityRows, type ActivityDays } from "./Activity";
 import { FeedbackReviewList } from "./FeedbackReview";
 import { HiddenCommentsList as HiddenCommentsView } from "./HiddenComments";
 import { InboxItems } from "./Inbox";
+import {
+  MemberCommentsRows,
+  MemberReactionsRows,
+  MemberSharesRows,
+} from "./MemberProfile";
 import { CommentsList, MembersTable } from "./Members";
 
 /*
@@ -235,6 +250,108 @@ export function FeedbackList({
           query={list}
           itemCount={items.length}
           noun="entries"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+function useMemberActivityMore<T extends { id: string; createdAt: Date }>(
+  userId: number,
+  tab: MemberTab,
+  firstPage: Page<T>,
+) {
+  return useMorePages({
+    queryKey: adminKeys.memberActivity(userId, tab),
+    firstPage,
+    itemKey: (item) => item.id,
+    fetchPage: (cursor) =>
+      fetchBatch<T>(
+        "member-activity",
+        { userId: String(userId), tab, cursor },
+        ["createdAt"],
+      ),
+  });
+}
+
+export function MemberCommentsList({
+  userId,
+  memberName,
+  firstPage,
+}: {
+  userId: number;
+  memberName: string;
+  firstPage: Page<MemberComment>;
+}) {
+  const { items, list, batches } = useMemberActivityMore(
+    userId,
+    "comments",
+    firstPage,
+  );
+  return (
+    <MemberCommentsRows
+      comments={items}
+      memberName={memberName}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="comments"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function MemberReactionsList({
+  userId,
+  firstPage,
+}: {
+  userId: number;
+  firstPage: Page<MemberReaction>;
+}) {
+  const { items, list, batches } = useMemberActivityMore(
+    userId,
+    "reactions",
+    firstPage,
+  );
+  return (
+    <MemberReactionsRows
+      reactions={items}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="reactions"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function MemberSharesList({
+  userId,
+  firstPage,
+}: {
+  userId: number;
+  firstPage: Page<MemberShare>;
+}) {
+  const { items, list, batches } = useMemberActivityMore(
+    userId,
+    "shares",
+    firstPage,
+  );
+  return (
+    <MemberSharesRows
+      shares={items}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="shares"
           showEnd={batches > 1}
         />
       }

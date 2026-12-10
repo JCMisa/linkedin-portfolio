@@ -124,16 +124,25 @@ phase-by-phase plan and notes are in git history as
   (`Top Voices`) and `FeaturedProjects` (`Featured`) fade on the left and right
   edges only when more content can scroll in that direction.
 - **Shared rich text for Projects, Experiences & Certificates** (finished
-  2026-12-10, plan in `docs/plans/shared-rich-text.md`): extracted the pure-TS
-  allowlist AST sanitizer (`lib/rich-text.ts`), zod-free defaults
-  (`lib/rich-text-constants.ts`), and `richTextFieldSchema`
-  (`lib/rich-text-schema.ts`); created shared `<RichTextEditor>` (lazy-loaded
-  only inside `admin-dialogs.tsx`, 0 KB Tiptap in visitor chunks) and
-  `<RichTextContent>` (native JSX renderer, zero `dangerouslySetInnerHTML`);
-  stripped HTML safely via `richTextToPlainText` across SEO/JSON-LD, search
-  index, skill/issuer matchers, and preview cards; and wired rich-text editing
-  and display across About, Projects (`PostCaption`), Experiences
-  (`ExperienceCard`), and Certificates (`CertificateCard` view modal).
+  2026-12-10): extracted the pure-TS allowlist AST sanitizer
+  (`lib/rich-text.ts`), zod-free defaults (`lib/rich-text-constants.ts`), and
+  `richTextFieldSchema` (`lib/rich-text-schema.ts`); created shared
+  `<RichTextEditor>` (lazy-loaded only inside `admin-dialogs.tsx`, 0 KB Tiptap
+  in visitor chunks) and `<RichTextContent>` (native JSX renderer, zero
+  `dangerouslySetInnerHTML`); stripped HTML safely via `richTextToPlainText`
+  across SEO/JSON-LD, search index, skill/issuer matchers, and preview cards;
+  and wired rich-text editing and display across About, Projects
+  (`PostCaption`), Experiences (`ExperienceCard`), and Certificates
+  (`CertificateCard` view modal).
+- **Member profiles** (finished 2026-12-10, plan in
+  `docs/plans/member-profiles.md`): private `/admin/users/[id]` profile pages
+  (`MemberHeader`, `MemberTabs`, `MemberCommentsRows`, `MemberReactionsRows`,
+  `MemberSharesRows`) guarded by `assertOwner()` (404 for non-owners, `noindex`,
+  excluded from sitemap) with server-only queries (`features/admin/member-queries.ts`),
+  30-item keyset pagination via `GET /api/admin/member-activity`, and owner-only
+  profile links across `/admin` tables, `TopEngagers`, `HiddenComments`,
+  `ActivityRow` (sibling actor/target links), owner notification bell, and
+  `CommentItem` (client-gated on `isAdmin`).
 
 ## Known behavior (by design)
 
@@ -156,17 +165,10 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–12 (sign-in pages, "Me" menu, theme icon, translation, projects
+Tasks 1–13 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
-profile sections, featured projects, skills link, edge fades) are done —
-completing the entire **Profile page (closer to LinkedIn's)** milestone.
-
-### Member profiles
-
-13. **Profile pages for signed-in members,** viewable by the owner only
-    (checked on the server, `noindex`, not in the sitemap): name, photo,
-    joined date, and their comments, reactions and shares. Link to it from
-    `/admin`, the activity feed and comment authors (for the owner).
+profile sections, featured projects, skills link, edge fades, and member
+profiles) are done.
 
 ### JCM AI chatbot
 

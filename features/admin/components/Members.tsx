@@ -17,6 +17,7 @@ import {
   ADMIN_TIME_ZONE,
   MEMBER_FILTERS,
   USER_VIEWS,
+  memberHref,
   usersHref,
   type MemberFilter,
   type UsersParams,
@@ -244,7 +245,12 @@ export function MembersTable({
                     />
                     <div className="min-w-0">
                       <p className="flex items-center gap-2">
-                        <span className="truncate font-semibold">{m.name}</span>
+                        <Link
+                          href={memberHref(m.id)}
+                          className="truncate font-semibold hover:text-primary hover:underline"
+                        >
+                          {m.name}
+                        </Link>
                         {m.isOwner && (
                           <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
                             You
@@ -344,9 +350,12 @@ export function CommentsList({
                 <PersonAvatar name={c.name} src={c.image} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm">
-                    <span className="font-semibold wrap-break-word">
+                    <Link
+                      href={memberHref(c.userId)}
+                      className="font-semibold wrap-break-word hover:text-primary hover:underline"
+                    >
                       {c.name}
-                    </span>{" "}
+                    </Link>{" "}
                     {c.hidden && (
                       <span className="mr-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground">
                         <EyeOffIcon className="size-3" aria-hidden />

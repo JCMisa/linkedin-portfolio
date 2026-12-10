@@ -266,6 +266,7 @@ export async function getHiddenComments({
         hiddenAt: Comments.hiddenAt,
         hiddenKey: cursorTime(Comments.hiddenAt),
         createdAt: Comments.createdAt,
+        userId: Users.id,
         name: Users.name,
         image: Users.image,
         projectId: Projects.id,

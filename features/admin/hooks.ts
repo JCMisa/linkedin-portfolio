@@ -2,11 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import type { MemberTab } from "./constants";
 
 /** TanStack keys of the admin lists' later batches (see AdminLists.tsx). */
 export const adminKeys = {
   all: ["admin"] as const,
   members: (q: string, filter: string) => ["admin", "members", q, filter],
+  memberActivity: (userId: number, tab: MemberTab) =>
+    ["admin", "member-activity", userId, tab] as const,
   comments: (q: string) => ["admin", "comments", q],
   hiddenComments: ["admin", "hidden-comments"] as const,
   inbox: (status: string, type: string) => ["admin", "inbox", status, type],

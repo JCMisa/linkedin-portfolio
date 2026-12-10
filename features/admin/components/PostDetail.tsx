@@ -23,8 +23,8 @@ import { ReactionIcon } from "@/features/projects/components/ReactionIcon";
 import {
   ADMIN_TIME_ZONE,
   DEFAULT_POST_SORT,
+  memberHref,
   postsHref,
-  usersHref,
   type AdminRange,
 } from "../constants";
 import type { PostAnalytics, PostEngager, PostMetric } from "../posts-queries";
@@ -316,7 +316,7 @@ export function TopEngagers({
               <PersonAvatar name={e.name} src={e.image} className="size-9" />
               <div className="min-w-0 flex-1">
                 <Link
-                  href={usersHref({ q: e.name })}
+                  href={memberHref(e.id)}
                   className="block truncate text-sm font-semibold hover:text-primary hover:underline"
                 >
                   {e.name}

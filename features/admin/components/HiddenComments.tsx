@@ -11,7 +11,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { setCommentHidden } from "@/features/projects/actions/comments";
 import { getActionError } from "@/lib/action-result";
-import { ADMIN_TIME_ZONE } from "../constants";
+import { ADMIN_TIME_ZONE, memberHref } from "../constants";
 import { useRefreshAdmin } from "../hooks";
 import type { HiddenComment } from "../posts-queries";
 import { CommentDeleteButton } from "./CommentDeleteButton";
@@ -113,9 +113,12 @@ export function HiddenCommentsList({
                   <PersonAvatar name={c.name} src={c.image} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">
-                      <span className="font-semibold wrap-break-word">
+                      <Link
+                        href={memberHref(c.userId)}
+                        className="font-semibold wrap-break-word hover:text-primary hover:underline"
+                      >
                         {c.name}
-                      </span>{" "}
+                      </Link>{" "}
                       <span className="text-muted-foreground">
                         {c.isReply ? "replied on " : "commented on "}
                       </span>
