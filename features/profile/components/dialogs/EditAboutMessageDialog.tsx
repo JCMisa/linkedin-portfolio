@@ -15,12 +15,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { RichTextEditor } from "@/components/forms/RichTextEditor";
+import { ABOUT_MAX_PLAIN_LENGTH } from "@/features/profile/constants";
 import { applyActionResult } from "@/lib/form-errors";
 import { showConfetti } from "@/lib/confetti";
+import { normalizeRichTextHtml } from "@/lib/rich-text";
 import { updateAboutMessage } from "../../actions";
-import { normalizeAboutHtml } from "../../lib/sanitize-about";
 import { aboutSchema } from "../../schemas";
-import { AboutRichTextEditor } from "./AboutRichTextEditor";
 
 type AboutInput = z.input<typeof aboutSchema>;
 
@@ -29,11 +30,11 @@ const EditAboutMessageDialog = ({ currentAbout }: { currentAbout: string }) => {
   const [open, setOpen] = useState(false);
   const form = useForm<AboutInput>({
     resolver: zodResolver(aboutSchema),
-    defaultValues: { about: normalizeAboutHtml(currentAbout) },
+    defaultValues: { about: normalizeRichTextHtml(currentAbout) },
   });
 
   const onOpenChange = (next: boolean) => {
-    if (next) form.reset({ about: normalizeAboutHtml(currentAbout) });
+    if (next) form.reset({ about: normalizeRichTextHtml(currentAbout) });
     setOpen(next);
   };
 
@@ -64,10 +65,13 @@ const EditAboutMessageDialog = ({ currentAbout }: { currentAbout: string }) => {
             <FormItem>
               <FormLabel htmlFor="about-rich-editor">About</FormLabel>
               <FormControl>
-                <AboutRichTextEditor
+                <RichTextEditor
                   id="about-rich-editor"
                   value={field.value}
                   onChange={field.onChange}
+                  maxLength={ABOUT_MAX_PLAIN_LENGTH}
+                  minHeightClassName="min-h-56"
+                  ariaLabel="About"
                 />
               </FormControl>
               <FormMessage />

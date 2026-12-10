@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { projectPostJsonLd, siteConfig } from "./seo";
+import { richTextToPlainText } from "./rich-text";
+import { projectPostJsonLd, siteConfig, toMetaDescription } from "./seo";
 
 const project = {
   id: "abc",
@@ -28,5 +29,31 @@ describe("projectPostJsonLd", () => {
       data.interactionStatistic.map((i) => i.userInteractionCount),
     ).toEqual([3, 3, 4]);
     expect(data.author).not.toHaveProperty("@context");
+  });
+
+  it("strips rich HTML tags from project description text and falls back on empty markup", () => {
+    const rich = projectPostJsonLd({
+      project: {
+        ...project,
+        description:
+          '<p>Built <strong>full-stack</strong> app with <a href="https://example.com">live demo</a>.</p>',
+      },
+      counts: { reactions: 0, comments: 0, replies: 0, shares: 0 },
+    });
+    expect(rich.text).toBe("Built full-stack app with live demo.");
+
+    const emptyHtml = projectPostJsonLd({
+      project: { ...project, description: "<p><br></p>" },
+      counts: { reactions: 0, comments: 0, replies: 0, shares: 0 },
+    });
+    expect(emptyHtml.text).toBe("A project");
+
+    expect(
+      toMetaDescription(
+        richTextToPlainText(
+          "<p>A <strong>clean</strong> summary</p><ul><li>One</li><li>Two</li></ul>",
+        ),
+      ),
+    ).toBe("A clean summary One Two");
   });
 });

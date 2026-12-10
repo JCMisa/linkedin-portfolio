@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { Projects } from "@/db/schema";
 import { deleteImage, deleteReplacedImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
+import { sanitizeRichTextHtml } from "@/lib/rich-text";
 import { adminActionClient } from "@/lib/safe-action";
 import { commentImagesOfProject } from "../lib/comment-writes";
 import {
@@ -34,7 +35,7 @@ const toRow = (input: {
   featured: boolean;
 }) => ({
   title: input.title,
-  description: input.description,
+  description: sanitizeRichTextHtml(input.description),
   image: input.imageUrl,
   githubLink: input.githubUrl,
   liveLink: input.liveUrl,

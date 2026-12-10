@@ -7,6 +7,7 @@ import {
   toMetaDescription,
 } from "@/lib/seo";
 import { JsonLd } from "@/components/shared/JsonLd";
+import { richTextToPlainText } from "@/lib/rich-text";
 import { z } from "zod";
 import { ProjectDiscussion } from "@/features/projects/components/ProjectDiscussion";
 import { getPersonalInfo } from "@/features/profile/queries";
@@ -66,7 +67,7 @@ export async function generateMetadata({
   return pageMetadata({
     title: project.title,
     description:
-      toMetaDescription(project.description) ||
+      toMetaDescription(richTextToPlainText(project.description ?? "")) ||
       `${project.title}, a project by ${siteConfig.name}.`,
     path: `/projects/${project.id}`,
     type: "article",

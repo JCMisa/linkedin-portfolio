@@ -1,3 +1,5 @@
+import { richTextToPlainText } from "@/lib/rich-text";
+
 export type DashboardCertificateRow = {
   title: string;
   description: string | null;
@@ -87,7 +89,10 @@ export function inferCertificateIssuer(
   if (fromTitle) return fromTitle;
 
   if (description) {
-    const fromDesc = matchKnownIssuer(description);
+    const plainDescription = richTextToPlainText(description);
+    const fromDesc = plainDescription
+      ? matchKnownIssuer(plainDescription)
+      : null;
     if (fromDesc) return fromDesc;
   }
 

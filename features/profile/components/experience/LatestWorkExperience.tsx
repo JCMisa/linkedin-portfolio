@@ -7,6 +7,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { PersonalInfoType } from "@/db/schema";
+import { richTextToPlainText } from "@/lib/rich-text";
 import { format, parseISO, isValid } from "date-fns";
 
 const LatestWorkExperience = ({
@@ -73,7 +74,7 @@ const LatestWorkExperience = ({
               {formatDate(latestExp.dateFrom)} — {formatDate(latestExp.dateTo)}
             </span>
             <p className="line-clamp-2 text-[11px] leading-normal text-muted-foreground">
-              {latestExp.description}
+              {richTextToPlainText(latestExp.description)}
             </p>
           </div>
         </div>

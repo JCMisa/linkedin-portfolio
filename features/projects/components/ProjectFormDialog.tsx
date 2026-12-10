@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { z } from "zod";
 import { EditorDialog } from "@/components/forms/EditorDialog";
 import { ImageUploadField } from "@/components/forms/ImageUploadField";
+import { RichTextEditor } from "@/components/forms/RichTextEditor";
 import { TagInput } from "@/components/forms/TagInput";
 import {
   Form,
@@ -25,11 +26,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { applyActionResult } from "@/lib/form-errors";
 import { showConfetti } from "@/lib/confetti";
+import { normalizeRichTextHtml } from "@/lib/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { addProject, updateProject } from "../actions/projects";
+import { PROJECT_DESCRIPTION_MAX_PLAIN } from "../constants";
 import { projectKeys } from "../hooks";
 import {
   PROJECT_CATEGORIES,
@@ -48,7 +50,7 @@ const CATEGORY_LABELS: Record<ProjectCategory, string> = {
 
 const toFormValues = (project?: ProjectType): ProjectInput => ({
   title: project?.title ?? "",
-  description: project?.description ?? "",
+  description: normalizeRichTextHtml(project?.description ?? ""),
   imageUrl: project?.image ?? "",
   githubUrl: project?.githubLink ?? "",
   liveUrl: project?.liveLink ?? "",
@@ -152,12 +154,18 @@ export default function ProjectFormDialog({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel htmlFor="project-description-editor">
+                Description
+              </FormLabel>
               <FormControl>
-                <Textarea
-                  rows={4}
+                <RichTextEditor
+                  id="project-description-editor"
+                  value={field.value}
+                  onChange={field.onChange}
                   placeholder="What did you build?"
-                  {...field}
+                  maxLength={PROJECT_DESCRIPTION_MAX_PLAIN}
+                  minHeightClassName="min-h-36"
+                  ariaLabel="Description"
                 />
               </FormControl>
               <FormMessage />

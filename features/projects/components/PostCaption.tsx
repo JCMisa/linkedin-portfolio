@@ -1,6 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
+import { RichTextContent } from "@/components/shared/RichTextContent";
+import {
+  normalizeRichTextHtml,
+  parseAndSanitizeRichText,
+  richTextToPlainText,
+} from "@/lib/rich-text";
 import { hashtag } from "../lib/post";
 import { ClampedText } from "./ClampedText";
 
@@ -25,7 +32,18 @@ export function PostCaption({
   /** Cut to three lines with "…more", as in the feed. */
   clamp?: boolean;
 }) {
-  /** `expanded` keeps blank lines; collapsed text drops them. */
+  const plainCollapsed = useMemo(() => {
+    if (!description) return "";
+    return richTextToPlainText(description).replace(/\n\s*\n/g, "\n");
+  }, [description]);
+
+  const richNodes = useMemo(() => {
+    if (!description || !plainCollapsed) return [];
+    return parseAndSanitizeRichText(normalizeRichTextHtml(description));
+  }, [description, plainCollapsed]);
+
+  const hasDescription = plainCollapsed.length > 0 && richNodes.length > 0;
+
   const text = (expanded: boolean) => (
     <>
       <Heading id={titleId} className="font-semibold text-foreground">
@@ -37,12 +55,15 @@ export function PostCaption({
           title
         )}
       </Heading>
-      {description && (
-        <p className="whitespace-pre-wrap">
-          {/* A blank line would spend one of the three on "…" */}
-          {expanded ? description : description.replace(/\n\s*\n/g, "\n")}
-        </p>
-      )}
+      {hasDescription &&
+        (expanded ? (
+          <RichTextContent
+            nodes={richNodes}
+            className="mt-1 leading-normal text-foreground"
+          />
+        ) : (
+          <p className="whitespace-pre-wrap">{plainCollapsed}</p>
+        ))}
     </>
   );
 

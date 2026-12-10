@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   BriefcaseBusinessIcon,
@@ -11,6 +11,7 @@ import {
   PenBoxIcon,
   Trash2Icon,
 } from "lucide-react";
+import { RichTextContent } from "@/components/shared/RichTextContent";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,10 +31,13 @@ import {
 } from "@/components/ui/tooltip";
 import type { ExperiencesType } from "@/db/schema";
 import { SingleExperienceEditorDialog } from "@/features/profile/components/dialogs/admin-dialogs";
+import {
+  normalizeRichTextHtml,
+  parseAndSanitizeRichText,
+  richTextToPlainText,
+} from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { ExperienceEntry } from "../../lib/experience-dashboard";
-
-const DESC_PREVIEW_LIMIT = 220;
 
 const DATE_FMT = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -155,8 +159,28 @@ export function ExperienceCard({
   onUpdate: (updated: ExperiencesType) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const shouldTruncate = entry.description.length > DESC_PREVIEW_LIMIT;
+  const [overflows, setOverflows] = useState(false);
+
+  const richNodes = useMemo(() => {
+    if (!entry.description || !richTextToPlainText(entry.description)) {
+      return [];
+    }
+    return parseAndSanitizeRichText(normalizeRichTextHtml(entry.description));
+  }, [entry.description]);
+
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el || expanded) return;
+
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 2);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [expanded, richNodes]);
 
   return (
     <div
@@ -225,14 +249,25 @@ export function ExperienceCard({
           </div>
         </div>
 
-        {entry.description && (
+        {richNodes.length > 0 && (
           <div className="mt-3 sm:pl-14">
-            <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-              {shouldTruncate && !expanded
-                ? `${entry.description.slice(0, DESC_PREVIEW_LIMIT).trimEnd()}…`
-                : entry.description}
-            </p>
-            {shouldTruncate && (
+            <div className="relative">
+              <div
+                ref={contentRef}
+                className={cn(!expanded && "max-h-24 overflow-hidden")}
+              >
+                <RichTextContent nodes={richNodes} />
+              </div>
+
+              {overflows && !expanded && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-card to-transparent"
+                />
+              )}
+            </div>
+
+            {overflows && (
               <Button
                 type="button"
                 variant="ghost"

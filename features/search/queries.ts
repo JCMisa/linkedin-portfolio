@@ -6,6 +6,7 @@ import { Certificates, Projects } from "@/db/schema";
 import { PROJECTS_TAG } from "@/features/projects/queries";
 import { CERTIFICATES_TAG } from "@/features/certificates/queries";
 import { getPersonalInfo, PERSONAL_INFO_TAG } from "@/features/profile/queries";
+import { richTextToPlainText } from "@/lib/rich-text";
 import type { SearchItem } from "./constants";
 
 /** Long descriptions still match on their opening; this keeps the payload small. */
@@ -62,7 +63,10 @@ export async function getSearchIndex(): Promise<SearchItem[]> {
       title: p.title,
       subtitle: (p.techStacks ?? []).slice(0, 4).join(" · ") || undefined,
       href: `/projects/${p.id}`,
-      keywords: [...(p.techStacks ?? []), clip(p.description)],
+      keywords: [
+        ...(p.techStacks ?? []),
+        clip(richTextToPlainText(p.description ?? "")),
+      ],
     })),
     ...(info?.experiences ?? []).map((e): SearchItem => ({
       kind: "experience",
@@ -70,7 +74,7 @@ export async function getSearchIndex(): Promise<SearchItem[]> {
       title: e.title,
       subtitle: `${formatMonth(e.dateFrom)} – ${e.dateTo ? formatMonth(e.dateTo) : "Present"}`,
       href: `/experiences#experience-${e.id}`,
-      keywords: [clip(e.description)],
+      keywords: [clip(richTextToPlainText(e.description ?? ""))],
     })),
     ...certificates.map((c): SearchItem => ({
       kind: "certificate",
@@ -78,7 +82,7 @@ export async function getSearchIndex(): Promise<SearchItem[]> {
       title: c.title,
       subtitle: c.acquiredDate ? monthYear.format(c.acquiredDate) : undefined,
       href: "/certificates",
-      keywords: [clip(c.description)],
+      keywords: [clip(richTextToPlainText(c.description ?? ""))],
     })),
     ...(info?.skills ?? []).map((s): SearchItem => ({
       kind: "skill",

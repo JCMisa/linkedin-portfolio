@@ -17,6 +17,12 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
 /** Longest comment or reply, in characters (server and composer). */
 export const COMMENT_MAX_LENGTH = 2000;
 
+/** Maximum visible plain-text characters allowed in a project description. */
+export const PROJECT_DESCRIPTION_MAX_PLAIN = 5000;
+
+/** Upper bound on serialized HTML stored for a project description. */
+export const PROJECT_DESCRIPTION_MAX_HTML = 15000;
+
 /** Biggest image a comment may attach (checked in the browser and server). */
 export const COMMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /** File types the comment image picker accepts. */

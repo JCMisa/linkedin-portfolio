@@ -4,6 +4,7 @@ import { format, parse } from "date-fns";
 import type { Control, FieldValues } from "react-hook-form";
 import { DatePicker } from "@/components/forms/DatePicker";
 import { ImageUploadField } from "@/components/forms/ImageUploadField";
+import { RichTextEditor } from "@/components/forms/RichTextEditor";
 import { TagInput } from "@/components/forms/TagInput";
 import {
   FormControl,
@@ -13,7 +14,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { EXPERIENCE_DESCRIPTION_MAX_PLAIN } from "../../constants";
 
 const DAY = "yyyy-MM-dd";
 
@@ -77,12 +78,18 @@ export function ExperienceFields<T extends FieldValues>({
         name={name("description")}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Description</FormLabel>
+            <FormLabel htmlFor={`${name("description")}-editor`}>
+              Description
+            </FormLabel>
             <FormControl>
-              <Textarea
-                rows={4}
+              <RichTextEditor
+                id={`${name("description")}-editor`}
+                value={typeof field.value === "string" ? field.value : ""}
+                onChange={field.onChange}
                 placeholder="Your role and responsibilities"
-                {...field}
+                maxLength={EXPERIENCE_DESCRIPTION_MAX_PLAIN}
+                minHeightClassName="min-h-32"
+                ariaLabel="Description"
               />
             </FormControl>
             <FormMessage />

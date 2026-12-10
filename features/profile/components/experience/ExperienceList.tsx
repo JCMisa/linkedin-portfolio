@@ -17,6 +17,7 @@ import { updateExperiences } from "@/features/profile/actions";
 import { SingleExperienceEditorDialog } from "@/features/profile/components/dialogs/admin-dialogs";
 import { useCurrentUser } from "@/features/users/hooks";
 import { getActionError } from "@/lib/action-result";
+import { richTextToPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import {
   buildExperienceDashboard,
@@ -41,7 +42,7 @@ function matchesFilter(
   const hay = [
     entry.title,
     entry.company ?? "",
-    entry.description,
+    richTextToPlainText(entry.description),
     ...entry.skills,
   ]
     .join(" ")

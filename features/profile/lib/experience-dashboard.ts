@@ -1,4 +1,5 @@
 import type { ExperiencesType, SkillsType } from "@/db/schema";
+import { richTextToPlainText } from "@/lib/rich-text";
 
 export type ExperienceEntry = {
   id: string;
@@ -164,7 +165,7 @@ function resolveRoleSkills(
     pushSkill(raw);
   }
 
-  const haystack = `${exp.title}\n${exp.description}`;
+  const haystack = `${exp.title}\n${richTextToPlainText(exp.description)}`;
   for (const matcher of matchers) {
     if (!seen.has(matcher.key) && matcher.regex.test(haystack)) {
       seen.add(matcher.key);

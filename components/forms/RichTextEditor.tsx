@@ -22,18 +22,22 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ABOUT_MAX_PLAIN_LENGTH } from "@/features/profile/constants";
-import { aboutHtmlToPlainText } from "@/features/profile/lib/sanitize-about";
+import { richTextToPlainText } from "@/lib/rich-text";
+import {
+  RICH_TEXT_ALLOWED_PROTOCOLS,
+  RICH_TEXT_DEFAULT_MAX_PLAIN,
+} from "@/lib/rich-text-constants";
 import { cn } from "@/lib/utils";
 
-interface AboutRichTextEditorProps {
+export interface RichTextEditorProps {
   id?: string;
   value: string;
   onChange: (html: string) => void;
+  placeholder?: string;
+  maxLength?: number;
+  minHeightClassName?: string;
   ariaLabel?: string;
 }
-
-const ALLOWED_PROTOCOLS = /^(https?:\/\/|mailto:)/i;
 
 function ToolbarButton({
   active = false,
@@ -86,7 +90,7 @@ function LinkEditorBar({
       onClose();
       return;
     }
-    if (!ALLOWED_PROTOCOLS.test(trimmed)) {
+    if (!RICH_TEXT_ALLOWED_PROTOCOLS.test(trimmed)) {
       setError("Use https://, http://, or mailto:");
       return;
     }
@@ -149,7 +153,7 @@ function LinkEditorBar({
   );
 }
 
-function AboutEditorToolbar({
+function RichTextEditorToolbar({
   editor,
   linkOpen,
   onToggleLink,
@@ -262,17 +266,44 @@ function AboutEditorToolbar({
   );
 }
 
+function EditorPlaceholder({
+  editor,
+  placeholder,
+}: {
+  editor: Editor;
+  placeholder: string;
+}) {
+  const isEmpty = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => ed.isEmpty,
+  });
+
+  if (!isEmpty) return null;
+
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-3 left-3.5 text-sm leading-relaxed text-muted-foreground"
+    >
+      {placeholder}
+    </span>
+  );
+}
+
 /**
- * Owner-only Tiptap rich-text editor for the About section.
+ * Owner-only Tiptap rich-text editor.
  * Disables extensions outside our allowlisted HTML schema so what you format
- * matches what sanitizeAboutHtml persists and renders.
+ * matches what `sanitizeRichTextHtml` persists and `RichTextContent` renders.
  */
-export function AboutRichTextEditor({
+export function RichTextEditor({
   id,
   value,
   onChange,
-  ariaLabel = "About",
-}: AboutRichTextEditorProps) {
+  placeholder,
+  maxLength = RICH_TEXT_DEFAULT_MAX_PLAIN,
+  minHeightClassName = "min-h-40",
+  ariaLabel = "Rich text editor",
+}: RichTextEditorProps) {
   const [linkOpen, setLinkOpen] = useState(false);
 
   const editor = useEditor({
@@ -292,7 +323,7 @@ export function AboutRichTextEditor({
             target: "_blank",
             rel: "noopener noreferrer",
           },
-          isAllowedUri: (url) => ALLOWED_PROTOCOLS.test(url.trim()),
+          isAllowedUri: (url) => RICH_TEXT_ALLOWED_PROTOCOLS.test(url.trim()),
         },
       }),
     ],
@@ -301,7 +332,10 @@ export function AboutRichTextEditor({
       attributes: {
         ...(id ? { id } : {}),
         "aria-label": ariaLabel,
-        class: "min-h-56 px-3.5 py-3 text-sm leading-relaxed outline-none",
+        class: cn(
+          "px-3.5 py-3 text-sm leading-relaxed outline-none",
+          minHeightClassName,
+        ),
       },
     },
     onUpdate: ({ editor: ed }) => {
@@ -317,14 +351,14 @@ export function AboutRichTextEditor({
     }
   }, [editor, value]);
 
-  const plainLength = aboutHtmlToPlainText(value).length;
-  const overLimit = plainLength > ABOUT_MAX_PLAIN_LENGTH;
+  const plainLength = richTextToPlainText(value).length;
+  const overLimit = plainLength > maxLength;
 
   return (
     <div className="overflow-hidden rounded-md border border-input bg-background">
       {editor ? (
         <>
-          <AboutEditorToolbar
+          <RichTextEditorToolbar
             editor={editor}
             linkOpen={linkOpen}
             onToggleLink={() => setLinkOpen((prev) => !prev)}
@@ -345,26 +379,30 @@ export function AboutRichTextEditor({
               onClose={() => setLinkOpen(false)}
             />
           )}
-          <EditorContent
-            editor={editor}
-            className={cn(
-              "max-h-72 overflow-y-auto",
-              "[&_.tiptap_p]:mb-3 [&_.tiptap_p:last-child]:mb-0",
-              "[&_.tiptap_ul]:mb-3 [&_.tiptap_ul]:list-disc [&_.tiptap_ul]:pl-5",
-              "[&_.tiptap_ol]:mb-3 [&_.tiptap_ol]:list-decimal [&_.tiptap_ol]:pl-5",
-              "[&_.tiptap_li]:my-1 [&_.tiptap_li_p]:mb-0",
-              "[&_.tiptap_a]:font-medium [&_.tiptap_a]:text-primary [&_.tiptap_a]:underline",
+          <div className="relative max-h-72 overflow-y-auto">
+            {placeholder && (
+              <EditorPlaceholder editor={editor} placeholder={placeholder} />
             )}
-          />
+            <EditorContent
+              editor={editor}
+              className={cn(
+                "[&_.tiptap_p]:mb-3 [&_.tiptap_p:last-child]:mb-0",
+                "[&_.tiptap_ul]:mb-3 [&_.tiptap_ul]:list-disc [&_.tiptap_ul]:pl-5",
+                "[&_.tiptap_ol]:mb-3 [&_.tiptap_ol]:list-decimal [&_.tiptap_ol]:pl-5",
+                "[&_.tiptap_li]:my-1 [&_.tiptap_li_p]:mb-0",
+                "[&_.tiptap_a]:font-medium [&_.tiptap_a]:text-primary [&_.tiptap_a]:underline",
+              )}
+            />
+          </div>
         </>
       ) : (
-        <div className="min-h-66 bg-background" aria-hidden />
+        <div className={cn("bg-background", minHeightClassName)} aria-hidden />
       )}
 
       <div className="flex items-center justify-between border-t border-border bg-secondary/30 px-3 py-1.5 text-xs text-muted-foreground">
         <span>Supports bold, italic, underline, lists, and links</span>
         <span className={cn(overLimit && "font-medium text-destructive")}>
-          {plainLength} / {ABOUT_MAX_PLAIN_LENGTH}
+          {plainLength} / {maxLength}
         </span>
       </div>
     </div>

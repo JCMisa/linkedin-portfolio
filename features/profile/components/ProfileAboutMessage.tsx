@@ -2,9 +2,9 @@ import { LinkPreview } from "@/components/ui/link-preview";
 import type { PersonalInfoType } from "@/db/schema";
 import { EditAboutMessageDialog } from "@/features/profile/components/dialogs/admin-dialogs";
 import {
-  normalizeAboutHtml,
-  parseAndSanitizeAbout,
-} from "@/features/profile/lib/sanitize-about";
+  normalizeRichTextHtml,
+  parseAndSanitizeRichText,
+} from "@/lib/rich-text";
 import { getPersonalInfo } from "@/features/profile/queries";
 import { AdminOnly } from "@/features/users/components/AdminOnly";
 import { ProfileAboutContent } from "./ProfileAboutContent";
@@ -22,10 +22,10 @@ const ProfileAboutMessage = async () => {
     return null;
   }
 
-  const normalizedHtml = normalizeAboutHtml(
+  const normalizedHtml = normalizeRichTextHtml(
     personalInfo.about || FALLBACK_ABOUT,
   );
-  const nodes = parseAndSanitizeAbout(normalizedHtml);
+  const nodes = parseAndSanitizeRichText(normalizedHtml);
 
   return (
     <section

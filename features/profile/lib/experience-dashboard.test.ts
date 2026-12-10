@@ -150,4 +150,23 @@ describe("buildExperienceDashboard", () => {
     expect(result.timeline.minMs).toBe(Date.parse("2023-01-01T00:00:00.000Z"));
     expect(result.timeline.maxMs).toBe(Date.parse("2025-04-01T00:00:00.000Z"));
   });
+
+  it("strips HTML tags and link attributes before resolving role skills", () => {
+    const result = buildExperienceDashboard(
+      [
+        makeExp({
+          id: "rich",
+          title: "Platform Engineer",
+          description:
+            '<p>Shipped <strong>Next</strong>.js &amp; <u>TypeScript</u> services with <a href="https://react.dev">docs</a>.</p>',
+          dateFrom: "2025-01-01",
+          dateTo: "",
+        }),
+      ],
+      catalog,
+      now,
+    );
+
+    expect(result.entries[0].skills).toEqual(["Next.js", "TypeScript"]);
+  });
 });

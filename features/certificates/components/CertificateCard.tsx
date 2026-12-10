@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import Image from "next/image";
 import { CalendarIcon, EyeIcon } from "lucide-react";
+import { RichTextContent } from "@/components/shared/RichTextContent";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AdminOnly } from "@/features/users/components/AdminOnly";
+import {
+  normalizeRichTextHtml,
+  parseAndSanitizeRichText,
+  richTextToPlainText,
+} from "@/lib/rich-text";
+import { cn } from "@/lib/utils";
 import { inferCertificateIssuer } from "../lib/dashboard";
 import { CertificateFormDialog, DeleteCertificate } from "./admin-dialogs";
 
@@ -34,6 +41,15 @@ const CertificateCard = memo(
     const [open, setOpen] = useState(false);
     const issuer = inferCertificateIssuer(cert.title, cert.description ?? null);
     const dateLabel = formatAcquiredDate(cert.acquiredDate);
+    const plainDescription = useMemo(
+      () => richTextToPlainText(cert.description ?? ""),
+      [cert.description],
+    );
+    const richNodes = useMemo(() => {
+      if (!cert.description || !plainDescription) return [];
+      return parseAndSanitizeRichText(normalizeRichTextHtml(cert.description));
+    }, [cert.description, plainDescription]);
+    const hasDescription = plainDescription.length > 0 && richNodes.length > 0;
 
     return (
       <>
@@ -87,7 +103,7 @@ const CertificateCard = memo(
                 {cert.title}
               </h3>
               <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                {cert.description || "No description provided."}
+                {plainDescription || "No description provided."}
               </p>
             </div>
 
@@ -108,22 +124,68 @@ const CertificateCard = memo(
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent
-            showCloseButton={false}
-            className="max-w-200 border-none bg-transparent p-0"
+            showCloseButton={hasDescription}
+            className={cn(
+              "max-w-200 p-0",
+              hasDescription
+                ? "flex max-h-[min(90dvh,48rem)] flex-col gap-0 overflow-hidden bg-card sm:max-w-2xl"
+                : "border-none bg-transparent",
+            )}
           >
-            <DialogHeader className="sr-only">
-              <DialogTitle>{cert.title}</DialogTitle>
-              <DialogDescription>Full view of certificate</DialogDescription>
-            </DialogHeader>
-            <div className="relative flex items-center justify-center">
-              <Image
-                src={cert.image || "/empty-img.webp"}
-                alt={cert.title}
-                width={1200}
-                height={900}
-                className="h-auto w-full rounded-lg object-contain"
-              />
-            </div>
+            {hasDescription ? (
+              <>
+                <DialogHeader className="shrink-0 border-b px-5 pt-4 pr-12 pb-3 text-left sm:px-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      translate={issuer === "Other" ? undefined : "no"}
+                      className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary"
+                    >
+                      {issuer === "Other" ? "Certificate" : issuer}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <CalendarIcon className="size-3.5 shrink-0" aria-hidden />
+                      {dateLabel}
+                    </span>
+                  </div>
+                  <DialogTitle className="pt-1 text-lg">
+                    {cert.title}
+                  </DialogTitle>
+                  <DialogDescription className="sr-only">
+                    Full view and description of {cert.title}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6">
+                  <div className="overflow-hidden rounded-md border bg-muted">
+                    <Image
+                      src={cert.image || "/empty-img.webp"}
+                      alt={cert.title}
+                      width={1200}
+                      height={900}
+                      className="max-h-[52dvh] w-full object-contain"
+                    />
+                  </div>
+                  <RichTextContent nodes={richNodes} />
+                </div>
+              </>
+            ) : (
+              <>
+                <DialogHeader className="sr-only">
+                  <DialogTitle>{cert.title}</DialogTitle>
+                  <DialogDescription>
+                    Full view of certificate
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="relative flex items-center justify-center">
+                  <Image
+                    src={cert.image || "/empty-img.webp"}
+                    alt={cert.title}
+                    width={1200}
+                    height={900}
+                    className="h-auto w-full rounded-lg object-contain"
+                  />
+                </div>
+              </>
+            )}
           </DialogContent>
         </Dialog>
       </>

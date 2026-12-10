@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { env } from "@/lib/env";
+import { richTextToPlainText } from "@/lib/rich-text";
 
 /** Site-wide identity used by metadata, JSON-LD, the manifest and OG images. */
 export const siteConfig = {
@@ -163,6 +164,10 @@ export function projectPostJsonLd({
     ["ShareAction", counts.shares],
   ] as const;
 
+  const plainDescription = project.description
+    ? richTextToPlainText(project.description)
+    : "";
+
   return {
     "@context": "https://schema.org",
     "@type": "SocialMediaPosting",
@@ -170,7 +175,7 @@ export function projectPostJsonLd({
     url,
     mainEntityOfPage: url,
     headline: toMetaDescription(project.title, 110),
-    text: project.description || project.title,
+    text: plainDescription || project.title,
     image: project.image || `${siteConfig.url}/opengraph-image`,
     datePublished: new Date(project.createdAt).toISOString(),
     dateModified: new Date(project.updatedAt).toISOString(),

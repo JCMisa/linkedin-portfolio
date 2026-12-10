@@ -30,6 +30,21 @@ describe("inferCertificateIssuer", () => {
       inferCertificateIssuer("Internal Hackathon Winner", "First place"),
     ).toBe("Other");
   });
+
+  it("strips HTML tags and link attributes before matching known issuers", () => {
+    expect(
+      inferCertificateIssuer(
+        "AI Foundations",
+        "<p>Issued by <strong>Google</strong> <em>Cloud</em> Skills Boost.</p>",
+      ),
+    ).toBe("Google");
+    expect(
+      inferCertificateIssuer(
+        "Community Workshop",
+        '<p>Notes at <a href="https://aws.amazon.com">event page</a>.</p>',
+      ),
+    ).toBe("Other");
+  });
 });
 
 describe("buildCertificatesDashboard", () => {

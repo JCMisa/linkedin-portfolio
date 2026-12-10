@@ -9,6 +9,7 @@ import type { z } from "zod";
 import { DatePicker } from "@/components/forms/DatePicker";
 import { EditorDialog } from "@/components/forms/EditorDialog";
 import { ImageUploadField } from "@/components/forms/ImageUploadField";
+import { RichTextEditor } from "@/components/forms/RichTextEditor";
 import {
   Form,
   FormControl,
@@ -18,11 +19,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { applyActionResult } from "@/lib/form-errors";
 import { showConfetti } from "@/lib/confetti";
+import { normalizeRichTextHtml } from "@/lib/rich-text";
 import { useQueryClient } from "@tanstack/react-query";
 import { addCertificate, updateCertificate } from "../actions";
+import { CERTIFICATE_DESCRIPTION_MAX_PLAIN } from "../constants";
 import { certificateKeys } from "../hooks";
 import { certificateInputSchema, type CertificateInput } from "../schemas";
 
@@ -30,7 +32,7 @@ type CertificateOutput = z.output<typeof certificateInputSchema>;
 
 const toFormValues = (cert?: CertificateType): CertificateInput => ({
   title: cert?.title ?? "",
-  description: cert?.description ?? "",
+  description: normalizeRichTextHtml(cert?.description ?? ""),
   imageUrl: cert?.image ?? "",
   // Cached reads can return dates as ISO strings; normalize to Date
   acquiredDate: cert?.acquiredDate ? new Date(cert.acquiredDate) : new Date(),
@@ -106,6 +108,7 @@ export default function CertificateFormDialog({
         isSubmitting={form.formState.isSubmitting}
         submitDisabled={uploading}
         submitLabel={isEdit ? "Save changes" : "Add certificate"}
+        className="sm:max-w-2xl"
       >
         <FormField
           control={form.control}
@@ -126,9 +129,19 @@ export default function CertificateFormDialog({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel htmlFor="certificate-description-editor">
+                Description
+              </FormLabel>
               <FormControl>
-                <Textarea rows={3} placeholder="What is it for?" {...field} />
+                <RichTextEditor
+                  id="certificate-description-editor"
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="What is it for?"
+                  maxLength={CERTIFICATE_DESCRIPTION_MAX_PLAIN}
+                  minHeightClassName="min-h-32"
+                  ariaLabel="Description"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

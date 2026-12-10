@@ -2,10 +2,13 @@ import { z } from "zod";
 
 /** Shared by server actions (validation) and forms (Phase 5, react-hook-form). */
 
+import { richTextFieldSchema } from "@/lib/rich-text-schema";
 import {
   normalizeGifQuery,
   COMMENT_MAX_LENGTH,
   PROJECT_CATEGORIES,
+  PROJECT_DESCRIPTION_MAX_HTML,
+  PROJECT_DESCRIPTION_MAX_PLAIN,
   REACTION_TYPES,
   SHARE_CHANNELS,
 } from "./constants";
@@ -28,7 +31,12 @@ const optionalUrl = z
 
 export const projectInputSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(150),
-  description: z.string().trim().min(1, "Description is required").max(5000),
+  description: richTextFieldSchema({
+    label: "Description",
+    required: true,
+    maxPlain: PROJECT_DESCRIPTION_MAX_PLAIN,
+    maxHtml: PROJECT_DESCRIPTION_MAX_HTML,
+  }),
   imageUrl: z.url({ message: "Upload a project image" }),
   githubUrl: optionalUrl,
   liveUrl: optionalUrl,

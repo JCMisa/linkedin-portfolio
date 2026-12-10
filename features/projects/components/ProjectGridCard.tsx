@@ -3,6 +3,7 @@
 import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { richTextToPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import {
   EyeIcon,
@@ -205,8 +206,9 @@ const ProjectGridCard = memo(
                 {project.title}
               </Link>
             </h3>
-            <p className="line-clamp-2 min-h-10 text-sm whitespace-pre-wrap text-muted-foreground">
-              {project.description || "No description provided."}
+            <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
+              {richTextToPlainText(project.description ?? "") ||
+                "No description provided."}
             </p>
           </div>
 

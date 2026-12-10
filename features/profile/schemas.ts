@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { ABOUT_MAX_HTML_LENGTH, ABOUT_MAX_PLAIN_LENGTH } from "./constants";
-import { aboutHtmlToPlainText, sanitizeAboutHtml } from "./lib/sanitize-about";
+import { richTextFieldSchema } from "@/lib/rich-text-schema";
+import {
+  ABOUT_MAX_HTML_LENGTH,
+  ABOUT_MAX_PLAIN_LENGTH,
+  EXPERIENCE_DESCRIPTION_MAX_HTML,
+  EXPERIENCE_DESCRIPTION_MAX_PLAIN,
+} from "./constants";
 
 /** Dates inside JSON columns arrive as Date or ISO string; store as ISO string. */
 const jsonDate = z.union([z.date(), z.string()]).transform((v) => new Date(v));
@@ -36,21 +41,12 @@ export const contactInfoSchema = z.object({
 export type ContactInfoInput = z.input<typeof contactInfoSchema>;
 
 export const aboutSchema = z.object({
-  about: z
-    .string()
-    .transform((value) => sanitizeAboutHtml(value))
-    .refine((value) => aboutHtmlToPlainText(value).length > 0, {
-      message: "About can't be empty",
-    })
-    .refine(
-      (value) => aboutHtmlToPlainText(value).length <= ABOUT_MAX_PLAIN_LENGTH,
-      {
-        message: `About must be ${ABOUT_MAX_PLAIN_LENGTH} characters or fewer`,
-      },
-    )
-    .refine((value) => value.length <= ABOUT_MAX_HTML_LENGTH, {
-      message: `About formatting is too long`,
-    }),
+  about: richTextFieldSchema({
+    label: "About",
+    required: true,
+    maxPlain: ABOUT_MAX_PLAIN_LENGTH,
+    maxHtml: ABOUT_MAX_HTML_LENGTH,
+  }),
 });
 
 export const servicesSchema = z.object({
@@ -68,7 +64,12 @@ export const experienceSchema = z
     id: z.string().min(1),
     title: z.string().trim().min(1, "Title is required").max(200),
     company: z.string().trim().max(150).optional(),
-    description: z.string().trim().max(5000),
+    description: richTextFieldSchema({
+      label: "Description",
+      required: false,
+      maxPlain: EXPERIENCE_DESCRIPTION_MAX_PLAIN,
+      maxHtml: EXPERIENCE_DESCRIPTION_MAX_HTML,
+    }),
     bannerImg: z.string().trim().max(1000),
     dateFrom: isoDay,
     dateTo: isoDay, // "" means "Present"

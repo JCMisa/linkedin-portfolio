@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { z } from "zod";
 import { EditorDialog } from "@/components/forms/EditorDialog";
 import { Form } from "@/components/ui/form";
+import { normalizeRichTextHtml } from "@/lib/rich-text";
 import { experienceSchema, type ExperienceInput } from "../../schemas";
 import { ExperienceFields } from "./ExperienceFields";
 
@@ -21,6 +22,11 @@ interface SingleExperienceEditorDialogProps {
   title?: string;
 }
 
+const normalizeExperience = (exp: ExperienceInput): ExperienceInput => ({
+  ...exp,
+  description: normalizeRichTextHtml(exp.description),
+});
+
 /** Add or edit one work experience. */
 export const SingleExperienceEditorDialog = ({
   open,
@@ -32,11 +38,11 @@ export const SingleExperienceEditorDialog = ({
   const [uploading, setUploading] = useState(false);
   const form = useForm<ExperienceInput, unknown, ExperienceOutput>({
     resolver: zodResolver(experienceSchema),
-    defaultValues: experience,
+    defaultValues: normalizeExperience(experience),
   });
 
   useEffect(() => {
-    if (open) form.reset(experience);
+    if (open) form.reset(normalizeExperience(experience));
   }, [open, experience, form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
