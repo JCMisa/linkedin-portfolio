@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { recordProjectView } from "@/features/projects/lib/view-recorder";
 import { getProjectById } from "@/features/projects/queries";
@@ -21,6 +21,7 @@ export async function POST(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await recordProjectView(req, id);
+  const headers = new Headers(req.headers);
+  after(() => recordProjectView({ headers }, id));
   return new NextResponse(null, { status: 204 });
 }

@@ -20,6 +20,8 @@ describe("signInHref", () => {
   it("drops addresses outside the site", () => {
     expect(signInHref("https://example.com")).toBe("/sign-in");
     expect(signInHref("//example.com")).toBe("/sign-in");
+    expect(signInHref("/\\example.com")).toBe("/sign-in");
+    expect(signInHref("/profile\nLocation: evil")).toBe("/sign-in");
   });
 
   it("passes a return address on between the auth pages", () => {

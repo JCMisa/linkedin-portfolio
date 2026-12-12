@@ -144,11 +144,14 @@ export const setCommentReactionSchema = z.object({
 
 export const commentIdSchema = z.object({ commentId: z.uuid() });
 
+const PROJECT_CURSOR_PATTERN =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Query-string params for GET /api/projects (feed + search). */
 export const projectsQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.enum(PROJECT_CATEGORIES).optional(),
-  cursor: z.string().optional(),
+  cursor: z.string().regex(PROJECT_CURSOR_PATTERN, "Invalid cursor").optional(),
   limit: z.coerce.number().int().min(1).max(50).default(5),
 });
 export type ProjectsQuery = z.infer<typeof projectsQuerySchema>;

@@ -7,6 +7,8 @@ export function signInHref(path: string): string {
     path === "/" ||
     !path.startsWith("/") ||
     path.startsWith("//") ||
+    path.startsWith("/\\") ||
+    /[\u0000-\u001f\u007f]/.test(path) ||
     /^\/sign-(in|up)(\/|\?|#|$)/.test(path);
   return useless ? "/sign-in" : withReturn("/sign-in", path);
 }

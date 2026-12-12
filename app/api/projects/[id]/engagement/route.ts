@@ -4,6 +4,7 @@ import {
   getProjectEngagement,
   getPublicProjectEngagement,
 } from "@/features/projects/queries";
+import { jsonPrivate } from "@/lib/api-route";
 import { getSessionUser } from "@/lib/auth";
 
 /**
@@ -21,9 +22,7 @@ export async function GET(
 
   const user = await getSessionUser();
   // Signed-out visitors share one cached answer
-  return NextResponse.json(
-    user
-      ? await getProjectEngagement(id, user.id)
-      : await getPublicProjectEngagement(id),
-  );
+  return user
+    ? jsonPrivate(await getProjectEngagement(id, user.id))
+    : NextResponse.json(await getPublicProjectEngagement(id));
 }

@@ -1,9 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import {
   getCommentParticipants,
   getProjectById,
 } from "@/features/projects/queries";
+import { jsonPrivate } from "@/lib/api-route";
 import { getSessionUser } from "@/lib/auth";
 
 /**
@@ -17,18 +18,18 @@ export async function GET(
 ) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    return jsonPrivate({ error: "Invalid request" }, { status: 400 });
   }
 
   const user = await getSessionUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return jsonPrivate({ error: "Unauthorized" }, { status: 401 });
   }
 
   const project = await getProjectById(id);
   if (!project) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    return jsonPrivate({ error: "Project not found" }, { status: 404 });
   }
 
-  return NextResponse.json(await getCommentParticipants(id));
+  return jsonPrivate(await getCommentParticipants(id));
 }

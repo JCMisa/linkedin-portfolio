@@ -57,7 +57,6 @@ export async function POST(req: Request) {
   }
 
   const eventType = evt.type;
-  console.log(`📩 Received webhook: ${eventType}`);
 
   try {
     switch (eventType) {
@@ -106,20 +105,20 @@ export async function POST(req: Request) {
 
         // Member count, liker/commenter names and avatars
         revalidateTag(USERS_TAG, "max");
-        console.log(
-          `✅ User: ${id} ${eventType === "user.created" ? "created" : "updated"}`,
-        );
         break;
       }
 
       case "user.deleted": {
         const { id } = evt.data;
+        if (!id) {
+          return new Response("Missing user id", { status: 400 });
+        }
 
         // Read before the cascade removes the comment rows
-        const images = await commentImagesOfUser(id as string);
+        const images = await commentImagesOfUser(id);
 
         // Soft delete or hard delete - here we hard delete
-        await db.delete(Users).where(eq(Users.userId, id as string));
+        await db.delete(Users).where(eq(Users.userId, id));
         if (images.length > 0) {
           after(() => Promise.all(images.map(deleteImage)));
         }
@@ -130,12 +129,11 @@ export async function POST(req: Request) {
         revalidateTag(SHARES_TAG, "max");
         revalidateTag(FEEDBACK_TAG, "max");
         revalidateTag(CONCERNS_TAG, "max");
-        console.log(`🗑️ User ${id} deleted from database`);
         break;
       }
 
       default:
-        console.log(`ℹ️ Unhandled event type: ${eventType}`);
+        break;
     }
 
     return new Response("Webhook processed successfully", { status: 200 });
@@ -145,7 +143,6 @@ export async function POST(req: Request) {
     return new Response(
       JSON.stringify({
         error: "Database operation failed",
-        details: String(error),
       }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );

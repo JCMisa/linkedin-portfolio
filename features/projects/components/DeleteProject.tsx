@@ -48,8 +48,7 @@ const DeleteProject = ({
         void queryClient.invalidateQueries({ queryKey: projectKeys.all });
         if (redirectTo) router.replace(redirectTo);
       }
-    } catch (error) {
-      console.log("Error deleting project: ", error);
+    } catch {
       toast.error("Couldn't delete the project. Please try again.");
     } finally {
       setIsLoading(false);

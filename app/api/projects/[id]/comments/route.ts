@@ -9,6 +9,7 @@ import {
   getProjectCommentsFirstPage,
   getProjectCommentsPage,
 } from "@/features/projects/queries";
+import { jsonPrivate } from "@/lib/api-route";
 import { getSessionUser, toViewer } from "@/lib/auth";
 import {
   keysetPattern,
@@ -56,14 +57,17 @@ export async function GET(
   const user = await getSessionUser();
   const viewer = user && toViewer(user);
   if (cursor) {
-    return NextResponse.json(
-      await getProjectCommentsPage(id, cursor, viewer, undefined, sort),
+    const page = await getProjectCommentsPage(
+      id,
+      cursor,
+      viewer,
+      undefined,
+      sort,
     );
+    return viewer ? jsonPrivate(page) : NextResponse.json(page);
   }
   // Signed-out visitors share one cached first batch
-  return NextResponse.json(
-    viewer
-      ? await getProjectCommentsFirstPage(id, viewer, sort)
-      : await getProjectComments(id, sort),
-  );
+  return viewer
+    ? jsonPrivate(await getProjectCommentsFirstPage(id, viewer, sort))
+    : NextResponse.json(await getProjectComments(id, sort));
 }

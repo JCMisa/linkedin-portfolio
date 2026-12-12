@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import type Vapi from "@vapi-ai/web";
 // Lucide icons used for the UI buttons and status indicators
 import {
   Bot,
@@ -16,7 +18,7 @@ import { cn } from "@/lib/utils";
 // Shadcn UI components
 import { Button } from "@/components/ui/button";
 // Joins calls the server created (no Vapi key in the browser)
-import { vapi } from "@/features/contact/lib/vapi-client";
+import { getActiveVapi, getVapi } from "@/features/contact/lib/vapi-client";
 import {
   formatCallLimit,
   VOICE_CALL_MAX_SECONDS,
@@ -26,11 +28,15 @@ import Link from "next/link";
 import { fetchJson, HttpError } from "@/lib/fetch-json";
 import { toast } from "sonner";
 
-// Import custom components and actions for handling the "Review" phase
-import InquiryReview, { InquiryData } from "./InquiryReview";
+// Lazy-load the review form (pulls zod + react-hook-form only after a call ends)
+import type { InquiryData } from "./InquiryReview";
 import { updateInquiry } from "@/features/contact/actions";
 import { useRouter } from "next/navigation";
 import { getActionError } from "@/lib/action-result";
+
+const InquiryReview = dynamic(() => import("./InquiryReview"), {
+  ssr: false,
+});
 
 /** Seconds -> "mm:ss" for the call timer. */
 const formatTime = (seconds: number) =>
@@ -62,7 +68,7 @@ type AgentState =
 
 // Structure for the chat history passed to the Gemini API
 interface Message {
-  role: "user" | "assistant" | "system";
+  role: "user" | "assistant";
   content: string;
 }
 
@@ -145,7 +151,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
   useEffect(() => {
     if (!isLive) return;
     if (secondsLeft === 0) {
-      vapi.stop();
+      getActiveVapi()?.stop();
       toast.info("Time's up. Saving your conversation…");
     } else if (secondsLeft <= VOICE_CALL_WARN_SECONDS && !warnedRef.current) {
       warnedRef.current = true;
@@ -153,12 +159,14 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
     }
   }, [isLive, secondsLeft]);
 
-  // Latest handleProcessCall for the Vapi listeners registered once below
+  // Latest handleProcessCall for the Vapi listeners registered on first start
   const processCallRef = useRef<() => void>(() => {});
+  const listenersBoundRef = useRef(false);
 
-  // --- VAPI EVENT LISTENERS ---
-  // This effect runs ONCE when the component mounts to set up the voice engine
-  useEffect(() => {
+  const bindVapiListeners = (vapi: Vapi) => {
+    if (listenersBoundRef.current) return;
+    listenersBoundRef.current = true;
+
     // Fired when the voice connection is successful
     const onCallStart = () => {
       setStatus("active");
@@ -170,7 +178,6 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
 
     // Fired when call is hung up or disconnected
     const onCallEnd = () => {
-      console.log("Call ended event received");
       processCallRef.current(); // Move to Gemini extraction phase
     };
 
@@ -234,7 +241,6 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
       toast.error("The call was disconnected. Please try again.");
     };
 
-    // Register listeners with the Vapi SDK
     vapi.on("call-start", onCallStart);
     vapi.on("call-end", onCallEnd);
     vapi.on("speech-start", onSpeechStart);
@@ -242,11 +248,17 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
     vapi.on("message", onMessage);
     vapi.on("volume-level", onVolumeLevel);
     vapi.on("error", onError);
+  };
 
-    // Cleanup: remove listeners when the user leaves the page
+  // Cleanup: stop active call and remove listeners when leaving the page
+  useEffect(() => {
     return () => {
-      vapi.stop();
-      vapi.removeAllListeners();
+      const active = getActiveVapi();
+      if (active) {
+        active.stop();
+        active.removeAllListeners();
+      }
+      listenersBoundRef.current = false;
     };
   }, []);
 
@@ -279,12 +291,17 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
     }
 
     setTranscript("Connecting to JCM…");
+    let vapi: Vapi;
     let call: StartedCall;
     try {
-      call = await fetchJson<StartedCall>("/api/voice/call", {
-        method: "POST",
-        timeoutMs: 20_000,
-      });
+      [vapi, call] = await Promise.all([
+        getVapi(),
+        fetchJson<StartedCall>("/api/voice/call", {
+          method: "POST",
+          timeoutMs: 20_000,
+        }),
+      ]);
+      bindVapiListeners(vapi);
     } catch (error) {
       console.error("Failed to create call", error);
       if (error instanceof HttpError && error.status === 403) setCredits(0);
@@ -311,7 +328,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
 
   // User manually clicks "End Call"
   const endCall = () => {
-    vapi.stop();
+    getActiveVapi()?.stop();
   };
 
   // The bridge between Voice Interaction and Database Storage
@@ -395,7 +412,7 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
   const toggleMic = () => {
     const newState = !isMicOn;
     setIsMicOn(newState);
-    vapi.setMuted(!newState); // Tells Vapi to stop listening to the user's mic
+    getActiveVapi()?.setMuted(!newState); // Tells Vapi to stop listening to the user's mic
   };
 
   useEffect(() => {

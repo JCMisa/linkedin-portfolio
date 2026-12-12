@@ -42,8 +42,7 @@ const DeleteCertificate = ({
         toast.success("Certificate deleted.");
         void queryClient.invalidateQueries({ queryKey: certificateKeys.all });
       }
-    } catch (error) {
-      console.log("Error deleting certificate: ", error);
+    } catch {
       toast.error("Couldn't delete the certificate. Please try again.");
     } finally {
       setIsLoading(false);

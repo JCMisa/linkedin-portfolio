@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { jsonPrivate } from "@/lib/api-route";
 import { getSessionUser, toViewer } from "@/lib/auth";
 
 /**
@@ -8,5 +8,5 @@ import { getSessionUser, toViewer } from "@/lib/auth";
  */
 export async function GET() {
   const user = await getSessionUser();
-  return NextResponse.json(user ? toViewer(user) : null);
+  return jsonPrivate(user ? toViewer(user) : null);
 }

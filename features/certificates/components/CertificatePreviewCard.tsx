@@ -45,7 +45,10 @@ const CertificatePreviewCard = ({ cert }: { cert: CertificatesType }) => {
 
         <Dialog>
           <DialogTrigger asChild>
-            <button className="mt-1 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground transition-transform duration-200 ease-linear hover:underline">
+            <button
+              type="button"
+              className="mt-1 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground transition-transform duration-200 ease-linear hover:underline"
+            >
               <EyeIcon className="size-3" />
               View
             </button>

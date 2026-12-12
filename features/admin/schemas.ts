@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { CHAT_OUTCOMES } from "@/features/chatbot/constants";
 import {
   ACTIVITY_FILTERS,
   ACTIVITY_KINDS,
@@ -117,5 +116,3 @@ export const adminChatbotQuerySchema = z.object({
     .default("all"),
   cursor: cursor(UUID),
 });
-
-export type ChatOutcomeList = typeof CHAT_OUTCOMES;

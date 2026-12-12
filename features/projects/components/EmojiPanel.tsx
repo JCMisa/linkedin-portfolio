@@ -108,6 +108,7 @@ export default function EmojiPanel({
               ),
               Emoji: ({ emoji, ...props }) => (
                 <button
+                  type="button"
                   {...props}
                   className="flex size-9 items-center justify-center rounded-md text-xl data-active:bg-accent"
                 >

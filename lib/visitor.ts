@@ -15,6 +15,10 @@ export function isBotRequest(headers: Headers) {
  * be signed in. Only ever used as a limiter key; never stored in the database.
  */
 export function visitorHash(headers: Headers) {
-  const ip = headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+  const ip =
+    headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    headers.get("x-real-ip")?.trim() ||
+    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "";
   return createHash("sha256").update(ip).digest("hex").slice(0, 32);
 }

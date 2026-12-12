@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { unstable_rethrow } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -21,8 +22,8 @@ export function isOwner(user: Pick<UsersType, "userId"> | null | undefined) {
   return !!user && user.userId === env.OWNER_CLERK_USER_ID;
 }
 
-/** Returns the signed-in user's DB record, or null. Only rethrows Next.js control-flow errors. */
-export async function getSessionUser(): Promise<UsersType | null> {
+/** Returns the signed-in user's DB record, or null. Memoized per request. */
+export const getSessionUser = cache(async (): Promise<UsersType | null> => {
   try {
     const { userId } = await auth();
     if (!userId) return null;
@@ -41,7 +42,7 @@ export async function getSessionUser(): Promise<UsersType | null> {
     unstable_rethrow(error);
     return null;
   }
-}
+});
 
 /** Throws unless a user is signed in and exists in the DB. */
 export async function requireUser(): Promise<UsersType> {

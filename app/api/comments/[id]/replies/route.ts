@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getCommentRepliesPage } from "@/features/projects/queries";
+import { jsonPrivate } from "@/lib/api-route";
 import { getSessionUser, toViewer } from "@/lib/auth";
 import { keysetPattern, UUID_PATTERN } from "@/lib/keyset";
 
@@ -28,13 +29,12 @@ export async function GET(
 
   const { cursor, through } = query.data;
   const user = await getSessionUser();
-  return NextResponse.json(
-    await getCommentRepliesPage(
-      id,
-      cursor,
-      user && toViewer(user),
-      undefined,
-      through,
-    ),
+  const page = await getCommentRepliesPage(
+    id,
+    cursor,
+    user && toViewer(user),
+    undefined,
+    through,
   );
+  return user ? jsonPrivate(page) : NextResponse.json(page);
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getCommentThread } from "@/features/projects/queries";
+import { jsonPrivate } from "@/lib/api-route";
 import { getSessionUser, toViewer } from "@/lib/auth";
 
 /**
@@ -19,7 +20,8 @@ export async function GET(
 
   const user = await getSessionUser();
   const linked = await getCommentThread(id, user && toViewer(user));
-  return linked
-    ? NextResponse.json(linked)
-    : NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  if (!linked) {
+    return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  }
+  return user ? jsonPrivate(linked) : NextResponse.json(linked);
 }

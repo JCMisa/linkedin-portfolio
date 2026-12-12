@@ -7,6 +7,7 @@ import {
   PROJECT_CATEGORY_LABELS,
   type ProjectCategory,
 } from "@/features/projects/constants";
+import { env } from "@/lib/env";
 import { siteConfig, toMetaDescription } from "@/lib/seo";
 
 export const ogImageSize = { width: 1200, height: 630 };
@@ -39,17 +40,19 @@ async function getLogoDataUri() {
  * Rewrites Cloudinary URLs to a compact PNG crop so Satori never chokes on
  * WebP, SVG, or multi-megabyte originals.
  */
-function toOgCoverUrl(url: string): string {
-  if (
-    url.startsWith("https://res.cloudinary.com/") &&
-    url.includes("/image/upload/")
-  ) {
-    return url.replace(
-      "/image/upload/",
-      "/image/upload/f_png,c_fill,g_auto,w_440,h_440/",
-    );
-  }
-  return url;
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Restricts OG cover fetches to our own Cloudinary cloud and rewrites to a
+ * compact 360x360 JPEG so Satori never fetches arbitrary hosts or oversized PNGs.
+ */
+function toOgCoverUrl(url: string): string | null {
+  const prefix = `https://res.cloudinary.com/${env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/`;
+  if (!url.startsWith(prefix)) return null;
+  return url.replace(
+    "/image/upload/",
+    "/image/upload/f_jpg,q_auto:good,c_fill,g_auto,w_360,h_360/",
+  );
 }
 
 const SUPPORTED_COVER_TYPES = new Set([
@@ -65,14 +68,23 @@ async function getCoverDataUri(url: string | null): Promise<string | null> {
   cacheLife("hours");
   if (!url) return null;
 
+  const safeUrl = toOgCoverUrl(url);
+  if (!safeUrl) return null;
+
   try {
-    const res = await fetch(toOgCoverUrl(url), {
+    const res = await fetch(safeUrl, {
+      redirect: "error",
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
+    const len = Number(res.headers.get("content-length") ?? 0);
+    if (len > MAX_COVER_BYTES) return null;
     const type = res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
     if (!SUPPORTED_COVER_TYPES.has(type)) return null;
     const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) {
+      return null;
+    }
     return `data:${type};base64,${bytes.toString("base64")}`;
   } catch {
     return null;

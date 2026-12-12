@@ -105,6 +105,13 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(30, "1 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /** Notification read markers: prevents unbounded per-user row inserts. */
+  notificationRead: new Ratelimit({
+    redis,
+    prefix: "rl:notif-read",
+    limiter: Ratelimit.slidingWindow(60, "1 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
   /**
    * Project impression counting, keyed by project + hashed IP: at most one
    * counted view per visitor per project per hour.

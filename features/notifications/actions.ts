@@ -1,5 +1,6 @@
 "use server";
 
+import { enforceLimit } from "@/lib/rate-limit";
 import { authActionClient } from "@/lib/safe-action";
 import {
   saveAllNotificationsRead,
@@ -11,6 +12,11 @@ import { markNotificationReadSchema } from "./schemas";
 export const markNotificationRead = authActionClient
   .inputSchema(markNotificationReadSchema)
   .action(async ({ parsedInput: { notificationId }, ctx: { user } }) => {
+    await enforceLimit(
+      "notificationRead",
+      user.userId,
+      "marking notifications read",
+    );
     await saveNotificationRead(user.id, notificationId);
     return { ok: true, notificationId };
   });

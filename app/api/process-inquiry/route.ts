@@ -8,6 +8,7 @@ import { ContactInquiries } from "@/db/schema";
 import {
   extractedInquirySchema,
   processInquirySchema,
+  sanitizePromptName,
 } from "@/features/contact/schemas";
 import {
   callTicketKey,
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
         "Extract contact details from a call transcript between the AI " +
         "assistant (JCM) and a visitor. Only use facts stated in the transcript.",
       prompt:
-        `If the visitor never states their name, use "${user.name}".\n\n` +
+        `If the visitor never states their name, use "${sanitizePromptName(user.name)}".\n\n` +
         `TRANSCRIPT (JSON):\n${JSON.stringify(messages)}`,
     });
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageSquareIcon, Trash2Icon } from "lucide-react";
@@ -43,7 +42,6 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 /** The signed-in member's saved chatbot questions, with delete and clear-all controls. */
 export function MyChatHistory({ initialLogs }: { initialLogs: OwnChatLog[] }) {
-  const router = useRouter();
   const { user } = useUser();
   const queryClient = useQueryClient();
   const { logs } = useMyChatLogs(initialLogs);
@@ -55,7 +53,6 @@ export function MyChatHistory({ initialLogs }: { initialLogs: OwnChatLog[] }) {
     await queryClient.invalidateQueries({
       queryKey: chatKeys.history(user?.id),
     });
-    router.refresh();
   };
 
   const handleDeleteOne = async () => {

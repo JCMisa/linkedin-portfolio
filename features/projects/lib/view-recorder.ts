@@ -13,7 +13,7 @@ import { isBotRequest, visitorHash } from "@/lib/visitor";
  * dedupe and is never stored in the database.
  */
 export async function recordProjectView(
-  req: NextRequest,
+  req: Pick<NextRequest, "headers">,
   projectId: string,
 ): Promise<boolean> {
   try {

@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import type { TransientAssistantDTO } from "@vapi-ai/web/dist/api";
 import { env } from "@/lib/env";
 import { formatCallLimit, VOICE_CALL_MAX_SECONDS } from "../constants";
+import { sanitizePromptName } from "../schemas";
 
 /*
  * Voice calls are created here, never in the browser. The browser only gets
@@ -46,11 +47,12 @@ const CLOSING_LINE = "John will get back to you soon";
 
 /** The assistant every call uses; the time limits live here only. */
 function assistantFor(userName: string): TransientAssistantDTO {
+  const safeName = sanitizePromptName(userName);
   const limit = formatCallLimit(VOICE_CALL_MAX_SECONDS);
   return {
     name: "JCM Portfolio Assistant",
     // Asks for the reason straight away: no small talk to pay for
-    firstMessage: `Hi ${userName}! I'm JCM, John Carlo's assistant. What would you like to talk to John about?`,
+    firstMessage: `Hi ${safeName}! I'm JCM, John Carlo's assistant. What would you like to talk to John about?`,
     transcriber: { provider: "assembly-ai", language: "en" },
     voice: { provider: "vapi", voiceId: "Elliot", speed: 1.1 },
     // Vapi ends the call itself at the limit, whatever the browser does
@@ -64,7 +66,7 @@ function assistantFor(userName: string): TransientAssistantDTO {
       messages: [
         {
           role: "system",
-          content: `You are JCM, the voice receptionist on John Carlo Misa's portfolio (he is a software developer and virtual assistant). You are talking to "${userName}"; you already know their name, so never ask for it.
+          content: `You are JCM, the voice receptionist on John Carlo Misa's portfolio (he is a software developer and virtual assistant). You are talking to "${safeName}"; you already know their name, so never ask for it.
 
 Collect exactly three things, one question at a time, in this order:
 1. Why they are reaching out (a project, a job offer, a question...). You already asked this in your greeting; just listen.
@@ -75,7 +77,7 @@ Rules:
 - The call ends automatically after ${limit}, so be brief: one short sentence per reply.
 - Don't answer technical questions or discuss prices; say John will cover that when he replies.
 - If they go off topic, steer them back to the next missing item.
-- As soon as you have the reason and the email (and the phone number or a refusal), say exactly: "Thanks, ${userName}! ${CLOSING_LINE}. Goodbye!"`,
+- As soon as you have the reason and the email (and the phone number or a refusal), say exactly: "Thanks, ${safeName}! ${CLOSING_LINE}. Goodbye!"`,
         },
       ],
     },
