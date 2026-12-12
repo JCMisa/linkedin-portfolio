@@ -134,15 +134,15 @@ phase-by-phase plan and notes are in git history as
   and wired rich-text editing and display across About, Projects
   (`PostCaption`), Experiences (`ExperienceCard`), and Certificates
   (`CertificateCard` view modal).
-- **Member profiles** (finished 2026-12-10, plan in
-  `docs/plans/member-profiles.md`): private `/admin/users/[id]` profile pages
-  (`MemberHeader`, `MemberTabs`, `MemberCommentsRows`, `MemberReactionsRows`,
-  `MemberSharesRows`) guarded by `assertOwner()` (404 for non-owners, `noindex`,
-  excluded from sitemap) with server-only queries (`features/admin/member-queries.ts`),
-  30-item keyset pagination via `GET /api/admin/member-activity`, and owner-only
-  profile links across `/admin` tables, `TopEngagers`, `HiddenComments`,
-  `ActivityRow` (sibling actor/target links), owner notification bell, and
-  `CommentItem` (client-gated on `isAdmin`).
+- **Member profiles** (finished 2026-12-10): private `/admin/users/[id]` profile
+  pages (`MemberHeader`, `MemberTabs`, `MemberCommentsRows`,
+  `MemberReactionsRows`, `MemberSharesRows`) guarded by `assertOwner()` (404
+  for non-owners, `noindex`, excluded from sitemap) with server-only queries
+  (`features/admin/member-queries.ts`), 30-item keyset pagination via
+  `GET /api/admin/member-activity`, and owner-only profile links across `/admin`
+  tables, `TopEngagers`, `HiddenComments`, `ActivityRow` (sibling actor/target
+  links), owner notification bell, and `CommentItem` (client-gated on
+  `isAdmin`).
 
 ## Known behavior (by design)
 
