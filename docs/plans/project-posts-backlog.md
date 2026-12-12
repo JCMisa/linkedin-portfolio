@@ -143,36 +143,20 @@ phase-by-phase plan and notes are in git history as
   tables, `TopEngagers`, `HiddenComments`, `ActivityRow` (sibling actor/target
   links), owner notification bell, and `CommentItem` (client-gated on
   `isAdmin`).
-- **JCM AI chatbot** (finished 2026-12-12, plan in
-  [`docs/plans/jcm-ai-chatbot.md`](file:///c:/dev/personal/linkedin-portfolio/docs/plans/jcm-ai-chatbot.md)):
-  grounded streaming assistant powered by `gemini-3.5-flash-lite` (`@ai-sdk/google`
-  - AI SDK 7) reading a `"use cache"` DB/portfolio knowledge builder
-    (`features/chatbot/lib/knowledge.ts`, `queryPortfolioKnowledge`,
-    `getPortfolioKnowledge`) and wingman guardrail prompt
-    (`features/chatbot/lib/prompt.ts`). Enforces Upstash Redis `Asia/Manila` daily
-    quotas (`CHAT_DAILY_USER_LIMIT = 20`, `CHAT_DAILY_GLOBAL_LIMIT = 400`,
-    `reserveChatQuota` with pre-output rollback + owner bypass) alongside the 5/5m
-    burst limit via `GET /api/chat` and streaming `POST /api/chat`, with
-    `AIChatbot.tsx` (quota indicator, `ReadableStream` progressive rendering,
-    `CHAT_SUGGESTED_QUESTIONS` chips, "New chat" reset, responsive `h-dvh` dialog
-    & popover, and updated `/privacy` notice). **Owner:** keep billing off the
-    Gemini API key's Google Cloud project so the worst case is the "resting until
-    tomorrow" fallback, never a charge.
-- **JCM AI chatbot** (finished 2026-12-12, plan in
-  [`docs/plans/jcm-ai-chatbot.md`](file:///c:/dev/personal/linkedin-portfolio/docs/plans/jcm-ai-chatbot.md)):
-  grounded streaming assistant powered by `gemini-3.5-flash-lite` (`@ai-sdk/google`
-  - AI SDK 7) reading a `"use cache"` DB/portfolio knowledge builder
-    (`features/chatbot/lib/knowledge.ts`, `queryPortfolioKnowledge`,
-    `getPortfolioKnowledge`) and wingman guardrail prompt
-    (`features/chatbot/lib/prompt.ts`). Enforces Upstash Redis `Asia/Manila` daily
-    quotas (`CHAT_DAILY_USER_LIMIT = 20`, `CHAT_DAILY_GLOBAL_LIMIT = 400`,
-    `reserveChatQuota` with pre-output rollback + owner bypass) alongside the 5/5m
-    burst limit via `GET /api/chat` and streaming `POST /api/chat`, with
-    `AIChatbot.tsx` (quota indicator, `ReadableStream` progressive rendering,
-    `CHAT_SUGGESTED_QUESTIONS` chips, "New chat" reset, responsive `h-dvh` dialog
-    & popover, and updated `/privacy` notice). **Owner:** keep billing off the
-    Gemini API key's Google Cloud project so the worst case is the "resting until
-    tomorrow" fallback, never a charge.
+- **JCM AI chatbot** (finished 2026-12-12, plan in git history as
+  `docs/plans/jcm-ai-chatbot.md`): grounded streaming assistant powered by
+  `gemini-3.5-flash-lite` (`@ai-sdk/google` and AI SDK 7) reading a
+  `"use cache"` DB/portfolio knowledge builder (`features/chatbot/lib/knowledge.ts`,
+  `queryPortfolioKnowledge`, `getPortfolioKnowledge`) and wingman guardrail
+  prompt (`features/chatbot/lib/prompt.ts`). Enforces Upstash Redis `Asia/Manila`
+  daily quotas (`CHAT_DAILY_USER_LIMIT = 20`, `CHAT_DAILY_GLOBAL_LIMIT = 400`,
+  `reserveChatQuota` with pre-output rollback + owner bypass) alongside the 5/5m
+  burst limit via `GET /api/chat` and streaming `POST /api/chat`, with
+  `AIChatbot.tsx` (quota indicator, `ReadableStream` progressive rendering,
+  `CHAT_SUGGESTED_QUESTIONS` chips, "New chat" reset, responsive `h-dvh` dialog
+  & popover, and updated `/privacy` notice). **Owner:** keep billing off the
+  Gemini API key's Google Cloud project so the worst case is the "resting until
+  tomorrow" fallback, never a charge.
 
 ## Known behavior (by design)
 
