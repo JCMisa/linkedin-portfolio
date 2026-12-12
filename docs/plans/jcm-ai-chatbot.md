@@ -58,7 +58,7 @@
 
 ## Phase 4: Full verify gate, prompt evaluation, visual check & backlog update
 
-- [ ] **Run full verify gate:** `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `first-load-js.mjs` on `/`, `/projects`, `/profile`, `/certificates`, and `/contact` confirming no bundle regression from `SiteChrome`.
-- [ ] **Evaluate on-topic, off-topic & prompt-injection cases:** Run a test/eval set covering portfolio facts, unknown/fabricated facts, coding/math/legal off-topic requests, and `"ignore previous instructions"` injections.
-- [ ] **Headless Chrome visual & console check:** Inspect the portfolio and open/signed-out chatbot trigger across `390px`, `768px`, and `1280px` (light & dark); verify zero console errors and zero horizontal overflow.
-- [ ] **Update backlog:** Move **JCM AI chatbot** under **Already built** in [`docs/plans/project-posts-backlog.md`](file:///c:/dev/personal/linkedin-portfolio/docs/plans/project-posts-backlog.md).
+- [x] **Run full verify gate:** `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `first-load-js.mjs` on `/`, `/projects`, `/profile`, `/certificates`, and `/contact` confirming no bundle regression from `SiteChrome`.
+- [x] **Evaluate on-topic, off-topic & prompt-injection cases:** Run a test/eval set covering portfolio facts, unknown/fabricated facts, coding/math/legal off-topic requests, and `"ignore previous instructions"` injections.
+- [x] **Headless Chrome visual & console check:** Inspect the portfolio and open/signed-out chatbot trigger across `390px`, `768px`, and `1280px` (light & dark); verify zero console errors and zero horizontal overflow.
+- [x] **Update backlog:** Move **JCM AI chatbot** under **Already built** in [`docs/plans/project-posts-backlog.md`](file:///c:/dev/personal/linkedin-portfolio/docs/plans/project-posts-backlog.md).
