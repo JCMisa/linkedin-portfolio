@@ -30,8 +30,9 @@ type Metric = {
   value: (p: PostAnalyticsRow) => PostStat;
 };
 
-/** The four things counted per post, in the order they're shown. */
+/** The five things counted per post, in the order they're shown. */
 const METRICS: Metric[] = [
+  { label: "Impressions", sort: "impressions", value: (p) => p.impressions },
   { label: "Reactions", sort: "reactions", value: (p) => p.reactions },
   { label: "Comments", sort: "comments", value: (p) => p.comments },
   { label: "Replies", sort: "replies", value: (p) => p.replies },
@@ -209,12 +210,12 @@ export function PostsTable({
       />
     );
   }
-  if (posts.every((p) => p.windowTotal === 0)) {
+  if (posts.every((p) => p.windowTotal === 0 && p.impressions.current === 0)) {
     return (
       <EmptyState
         icon={SearchXIcon}
         title="No activity in this period"
-        description="Nobody reacted, commented or shared. Try a longer date range."
+        description="Nobody viewed, reacted, commented or shared. Try a longer date range."
         className="rounded-lg bg-card"
       />
     );
@@ -232,7 +233,7 @@ export function PostsTable({
               <Thumb post={post} />
               <PostTitle post={post} range={range} />
             </div>
-            <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-sm sm:grid-cols-5">
               {METRICS.map((m) => {
                 const stat = m.value(post);
                 return (
@@ -268,8 +269,8 @@ export function PostsTable({
       <div className="hidden overflow-hidden rounded-lg bg-card xl:block">
         <table className="w-full text-sm">
           <caption className="sr-only">
-            Posts with reactions, comments, replies and shares in the last{" "}
-            {range} days
+            Posts with impressions, reactions, comments, replies and shares in
+            the last {range} days
           </caption>
           <thead className="border-b text-xs">
             <tr>

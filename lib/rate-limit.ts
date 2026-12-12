@@ -106,6 +106,16 @@ const limiters = {
     timeout: REDIS_TIMEOUT_MS,
   }),
   /**
+   * Project impression counting, keyed by project + hashed IP: at most one
+   * counted view per visitor per project per hour.
+   */
+  postView: new Ratelimit({
+    redis,
+    prefix: "rl:post-view",
+    limiter: Ratelimit.slidingWindow(1, "1 h"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /**
    * Counting shares, keyed by hashed IP (visitors needn't be signed in).
    * Over the limit, the share still happens; it just isn't counted.
    */

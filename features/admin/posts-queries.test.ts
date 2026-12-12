@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { Comments, Likes, ProjectShares } from "@/db/schema";
+import { Comments, Likes, ProjectShares, ProjectViews } from "@/db/schema";
 import { closePool, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
 import { getAdminOverview } from "./queries";
@@ -68,9 +68,16 @@ describe("posts analytics", () => {
         { projectId, channel: "x" }, // anonymous still counts
         { projectId, channel: "x", createdAt: daysAgo(40) },
       ]);
+      await tx.insert(ProjectViews).values([
+        { projectId, userId: alice.id },
+        { projectId }, // anonymous view
+        { projectId, createdAt: daysAgo(10) }, // previous window
+        { projectId, createdAt: daysAgo(40) }, // older than window
+      ]);
 
       const { posts } = await getPostsAnalytics(7, "engagement");
       const row = posts.find((p) => p.id === projectId)!;
+      expect(row.impressions).toEqual({ current: 2, previous: 1, total: 4 });
       expect(row.reactions).toEqual({ current: 1, previous: 1, total: 2 });
       expect(row.comments).toEqual({ current: 1, previous: 0, total: 2 });
       expect(row.replies).toEqual({ current: 1, previous: 0, total: 1 });
@@ -85,6 +92,7 @@ describe("posts analytics", () => {
       const quiet = posts.find((p) => p.id === other.id)!;
       expect(quiet.allTime).toBe(0);
       expect(quiet.lastActivity).toBeNull();
+      expect(quiet.impressions).toEqual({ current: 0, previous: 0, total: 0 });
       expect(quiet.reactions).toEqual({ current: 0, previous: 0, total: 0 });
     }));
 
@@ -153,11 +161,20 @@ describe("one post's analytics", () => {
           createdAt: daysAgo(40),
         },
       ]);
+      await tx
+        .insert(ProjectViews)
+        .values([
+          { projectId, userId: alice.id },
+          { projectId },
+          { projectId, createdAt: daysAgo(10) },
+          { projectId, createdAt: daysAgo(40) },
+        ]);
 
       const data = (await getPostAnalytics(projectId, 7))!;
       expect(data.project.id).toBe(projectId);
       expect(data.days).toHaveLength(7);
       expect(data.totals).toEqual({
+        impressions: { current: 2, previous: 1, total: 4 },
         reactions: { current: 1, previous: 1, total: 2 },
         comments: { current: 1, previous: 0, total: 1 },
         replies: { current: 2, previous: 0, total: 2 },
@@ -165,6 +182,7 @@ describe("one post's analytics", () => {
       });
       // Every day of the window, summing to the window's total
       for (const key of [
+        "impressions",
         "reactions",
         "comments",
         "replies",
@@ -233,6 +251,7 @@ describe("sortPosts", () => {
     title: id,
     image: null,
     createdAt: new Date(2026, 0, 1),
+    impressions: stat(0),
     reactions: stat(0),
     comments: stat(0),
     replies: stat(0),
@@ -247,17 +266,29 @@ describe("sortPosts", () => {
 
   it("ranks by the chosen column, ties by latest activity", () => {
     const posts = [
-      post("a", { windowTotal: 3, allTime: 10, reactions: stat(1) }),
+      post("a", {
+        windowTotal: 3,
+        allTime: 10,
+        impressions: stat(9),
+        reactions: stat(1),
+      }),
       post("b", {
         windowTotal: 3,
         allTime: 4,
+        impressions: stat(2),
         lastActivity: new Date(2026, 5, 1),
       }),
-      post("c", { windowTotal: 5, allTime: 1, reactions: stat(5) }),
+      post("c", {
+        windowTotal: 5,
+        allTime: 1,
+        impressions: stat(4),
+        reactions: stat(5),
+      }),
     ];
     const order = (sort: Parameters<typeof sortPosts>[1]) =>
       sortPosts(posts, sort).map((p) => p.id);
     expect(order("engagement")).toEqual(["c", "b", "a"]);
+    expect(order("impressions")).toEqual(["a", "c", "b"]);
     expect(order("allTime")).toEqual(["a", "b", "c"]);
     expect(order("reactions")).toEqual(["c", "a", "b"]);
     expect(order("recent")).toEqual(["b", "a", "c"]);

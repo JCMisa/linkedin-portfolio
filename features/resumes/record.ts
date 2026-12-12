@@ -5,11 +5,7 @@ import type { NextRequest } from "next/server";
 import { db } from "@/db";
 import { ResumeDownloads, Users } from "@/db/schema";
 import { checkLimit } from "@/lib/rate-limit";
-import { visitorHash } from "@/lib/visitor";
-
-// Link previews, crawlers and scripts shouldn't count
-const BOT_UA =
-  /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|discord|telegram|microlink|headless|curl|wget|python|node-fetch|axios/i;
+import { isBotRequest, visitorHash } from "@/lib/visitor";
 
 /**
  * Counts a resume view or download. Never throws and never blocks the
@@ -23,7 +19,7 @@ export async function recordResumeEvent(
   action: "view" | "download",
 ) {
   try {
-    if (BOT_UA.test(req.headers.get("user-agent") ?? "")) return;
+    if (isBotRequest(req.headers)) return;
 
     const { allowed } = await checkLimit(
       "resumeEvent",

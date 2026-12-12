@@ -63,6 +63,7 @@ export const rangeParam = (range: AdminRange) =>
 /** Sort orders of /admin/posts: the window's total first. */
 export const POST_SORTS = [
   { value: "engagement", label: "Total" },
+  { value: "impressions", label: "Impressions" },
   { value: "reactions", label: "Reactions" },
   { value: "comments", label: "Comments" },
   { value: "replies", label: "Replies" },

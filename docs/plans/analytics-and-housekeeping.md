@@ -45,7 +45,7 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
 
 ## Phase 2: Post impressions (20)
 
-- [ ] **Impression recording (`POST /api/projects/[id]/view`):**
+- [x] **Impression recording (`POST /api/projects/[id]/view`):**
   - Add `postView` rate limiter (`Ratelimit.slidingWindow(1, "1 h")`) in
     `lib/rate-limit.ts`.
   - Add `recordProjectView(req, projectId)` in
@@ -57,14 +57,14 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
   - Add a lightweight client `<ProjectViewBeacon projectId={id} />` on
     `app/(routes)/projects/[id]/page.tsx` (fires once on mount without blocking
     the static prerendered shell).
-- [ ] **Admin post analytics (`features/admin/posts-queries.ts`, `/admin/posts`, `/admin/posts/[id]`):**
+- [x] **Admin post analytics (`features/admin/posts-queries.ts`, `/admin/posts`, `/admin/posts/[id]`):**
   - Add `"impressions"` to `POST_SORTS` (`features/admin/constants.ts`) and
     `PostMetric` (`features/admin/posts-queries.ts`).
   - Include `impressions: PostStat` (`current`, `previous`, `total`) in
     `getPostsAnalytics` and `getPostAnalytics` (plus daily `impressions` series).
   - Add the **Impressions** column/sort pill to `PostsTable.tsx` and the
     **Impressions** tile + trend series to `PostDetail.tsx` (`POST_METRICS`).
-- [ ] **Verify Phase 2:** Add DB tests in `features/admin/posts-queries.test.ts`
+- [x] **Verify Phase 2:** Add DB tests in `features/admin/posts-queries.test.ts`
       covering impression counts, period comparisons, and sorting; verify
       `format:check`, `typecheck`, `lint`, and targeted `npm test`.
 

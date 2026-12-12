@@ -18,6 +18,7 @@ import {
   Likes,
   Projects,
   ProjectShares,
+  ProjectViews,
   Users,
   type ProjectsType,
 } from "@/db/schema";
@@ -42,6 +43,7 @@ export type PostAnalyticsRow = {
   title: string;
   image: string | null;
   createdAt: Date;
+  impressions: PostStat;
   reactions: PostStat;
   /** Top-level comments. */
   comments: PostStat;
@@ -134,6 +136,13 @@ export async function getPostsAnalytics(
     ProjectShares.createdAt,
     range,
   );
+  const v = perProject(
+    "v",
+    ProjectViews,
+    ProjectViews.projectId,
+    ProjectViews.createdAt,
+    range,
+  );
 
   const rows = await db
     .select({
@@ -141,6 +150,11 @@ export async function getPostsAnalytics(
       title: Projects.title,
       image: Projects.image,
       createdAt: Projects.createdAt,
+      v: {
+        current: v.current,
+        previous: v.previous,
+        total: v.total,
+      },
       r: {
         current: r.current,
         previous: r.previous,
@@ -173,6 +187,7 @@ export async function getPostsAnalytics(
     .leftJoin(c, eq(c.projectId, Projects.id))
     .leftJoin(p, eq(p.projectId, Projects.id))
     .leftJoin(s, eq(s.projectId, Projects.id))
+    .leftJoin(v, eq(v.projectId, Projects.id))
     .orderBy(desc(Projects.createdAt));
 
   const posts = rows.map((row): PostAnalyticsRow => {
@@ -187,6 +202,7 @@ export async function getPostsAnalytics(
       title: row.title,
       image: row.image,
       createdAt: row.createdAt,
+      impressions: stat(row.v),
       reactions: parts[0],
       comments: parts[1],
       replies: parts[2],
@@ -205,6 +221,7 @@ export async function getPostsAnalytics(
 /** The value a sort order ranks by (bigger first). */
 const SORT_KEY: Record<PostSort, (p: PostAnalyticsRow) => number> = {
   engagement: (p) => p.windowTotal,
+  impressions: (p) => p.impressions.current,
   reactions: (p) => p.reactions.current,
   comments: (p) => p.comments.current,
   replies: (p) => p.replies.current,
@@ -305,7 +322,8 @@ export type HiddenComment = Awaited<
 /* One post (/admin/posts/[id])                                              */
 /* ------------------------------------------------------------------------ */
 
-export type PostMetric = "reactions" | "comments" | "replies" | "shares";
+export type PostMetric =
+  "impressions" | "reactions" | "comments" | "replies" | "shares";
 
 /** Someone who engaged with the post in the window, and how. */
 export type PostEngager = {
@@ -366,6 +384,7 @@ export async function getPostAnalytics(
     isNotNull(Comments.parentId),
   );
   const ofShares = eq(ProjectShares.projectId, projectId);
+  const ofViews = eq(ProjectViews.projectId, projectId);
 
   // Who did what in the window: one row per reaction, comment, reply and
   // signed-in share (anonymous shares have nobody to name)
@@ -416,10 +435,12 @@ export async function getPostAnalytics(
 
   const [
     [project],
+    viewsCount,
     reactionsCount,
     commentsCount,
     repliesCount,
     sharesCount,
+    viewsDaily,
     reactionsDaily,
     commentsDaily,
     repliesDaily,
@@ -431,6 +452,10 @@ export async function getPostAnalytics(
     db.select().from(Projects).where(eq(Projects.id, projectId)).limit(1),
 
     // Totals
+    db
+      .select(periodCounts(ProjectViews.createdAt, days))
+      .from(ProjectViews)
+      .where(ofViews),
     db
       .select(periodCounts(Likes.createdAt, days))
       .from(Likes)
@@ -449,6 +474,11 @@ export async function getPostAnalytics(
       .where(ofShares),
 
     // Daily series
+    db
+      .select(dailyCounts(ProjectViews.createdAt))
+      .from(ProjectViews)
+      .where(and(ofViews, inCurrent(ProjectViews.createdAt, days)))
+      .groupBy(sql`1`),
     db
       .select(dailyCounts(Likes.createdAt))
       .from(Likes)
@@ -527,12 +557,14 @@ export async function getPostAnalytics(
     project,
     days: windowDays,
     totals: {
+      impressions: one(viewsCount),
       reactions: one(reactionsCount),
       comments: one(commentsCount),
       replies: one(repliesCount),
       shares: one(sharesCount),
     },
     daily: {
+      impressions: toSeries(windowDays, viewsDaily),
       reactions: toSeries(windowDays, reactionsDaily),
       comments: toSeries(windowDays, commentsDaily),
       replies: toSeries(windowDays, repliesDaily),

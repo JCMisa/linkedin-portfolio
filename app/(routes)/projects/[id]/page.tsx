@@ -33,6 +33,7 @@ import {
 import { AdminOnly } from "@/features/users/components/AdminOnly";
 import { AboutProject } from "@/features/projects/components/AboutProject";
 import { MoreProjects } from "@/features/projects/components/MoreProjects";
+import { ProjectViewBeacon } from "@/features/projects/components/ProjectViewBeacon";
 import ProfileCard from "@/features/profile/components/ProfileCard";
 import Footer from "@/components/layout/Footer";
 
@@ -112,6 +113,7 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
           counts: stats,
         })}
       />
+      <ProjectViewBeacon projectId={id} />
       <div className="mx-auto flex max-w-7xl flex-col gap-2 py-3 lg:flex-row lg:gap-4 lg:py-0 xl:gap-6">
         {/* Desktop only, as on the home page */}
         <aside aria-label="Author" className="hidden w-60 shrink-0 lg:block">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
+  EyeIcon,
   MessageCircleIcon,
   ReplyIcon,
   SendIcon,
@@ -43,13 +44,19 @@ const postedOn = new Intl.DateTimeFormat("en-US", {
   timeZone: ADMIN_TIME_ZONE,
 });
 
-/** The four things counted per post, in the order they're shown. */
+/** The five things counted per post, in the order they're shown. */
 export const POST_METRICS: {
   key: PostMetric;
   label: string;
   unit: string;
   icon: LucideIcon;
 }[] = [
+  {
+    key: "impressions",
+    label: "Impressions",
+    unit: "impressions",
+    icon: EyeIcon,
+  },
   {
     key: "reactions",
     label: "Reactions",
@@ -131,7 +138,7 @@ export function PostStatTiles({
   range: AdminRange;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       {POST_METRICS.map((m) => (
         <StatTile
           key={m.key}
@@ -166,8 +173,8 @@ export function PostTrend({
           title={`No activity in the last ${range} days`}
           description={
             allTime > 0
-              ? `It has ${fmt(allTime)} reactions, comments and shares all time. Try a longer date range.`
-              : "Nobody has reacted, commented or shared yet."
+              ? `It has ${fmt(allTime)} impressions, reactions, comments and shares all time. Try a longer date range.`
+              : "Nobody has viewed, reacted, commented or shared yet."
           }
         />
       </Panel>
@@ -350,8 +357,8 @@ export function PostDetailSkeleton() {
         </div>
       </div>
       <Skeleton className="h-9 w-52 rounded-full" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {[1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="h-28 w-full rounded-lg" />
         ))}
       </div>
