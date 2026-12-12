@@ -133,13 +133,13 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
 
 ## Phase 5: Full verify gate, visual check & backlog update
 
-- [ ] **Run full verify gate:** `npm run typecheck`, `npm run lint`,
+- [x] **Run full verify gate:** `npm run typecheck`, `npm run lint`,
       `npm run format:check`, `npm test`, `npm run build`, and `first-load-js.mjs`
       on `/`, `/projects`, `/projects/[id]`, `/contact/assistant`, `/privacy`.
-- [ ] **Headless Chrome visual & console check:** Verify `/projects/[id]`,
+- [x] **Headless Chrome visual & console check:** Verify `/projects/[id]`,
       `/contact/assistant`, and `/privacy` across `390px`, `768px`, and `1280px`
       in light & dark mode with zero console errors and zero horizontal overflow
       (plus verify `/projects/[id]/opengraph-image` returns a valid `image/png`).
-- [ ] **Update backlog:** Move tasks **20–23 (Analytics and housekeeping)**
+- [x] **Update backlog:** Move tasks **20–23 (Analytics and housekeeping)**
       under **Already built** in
       [`docs/plans/project-posts-backlog.md`](file:///c:/dev/personal/linkedin-portfolio/docs/plans/project-posts-backlog.md).

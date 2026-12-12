@@ -181,6 +181,30 @@ phase-by-phase plan and notes are in git history as
     markers (`markNotificationRead`, `markAllNotificationsRead`), header **"Mark
     all read"**, click-to-read + sibling single-row read buttons in
     `NotificationList.tsx`, and updated `/privacy` disclosures.
+- **Analytics and housekeeping** (finished 2026-12-12, plan in git history
+  as `docs/plans/analytics-and-housekeeping.md`):
+  - **Post impressions (20):** `project_views` table, `postView` (`1/1h` per
+    visitor per post) Upstash limiter, `recordProjectView`
+    (`features/projects/lib/view-recorder.ts`) + `POST /api/projects/[id]/view`,
+    non-blocking `<ProjectViewBeacon />` on `/projects/[id]`, and
+    `impressions` sorting, table column, stat tile, and daily trend series in
+    `features/admin/posts-queries.ts`, `PostsTable.tsx`, and `PostDetail.tsx`.
+  - **Per-project share images (21):** `renderProjectOgImage` (`lib/og-image.tsx`)
+    with cached Cloudinary PNG crop + fallback, `renderProjectOgImageById`
+    (`features/projects/lib/og.ts`), colocated `opengraph-image.tsx` and
+    `twitter-image.tsx` under `app/(routes)/projects/[id]/`, and `routeImage`
+    wiring in `lib/seo.ts` (`pageMetadata`) while `projectPostJsonLd` keeps
+    the raw project screenshot.
+  - **Cloudinary cleanup job (22):** N/A (comment images upload on send and
+    failed saves delete unused uploads via `discardUnusedCommentImage`).
+  - **Chatbot analytics & member data controls (23):** `chat_logs` table,
+    `classifyChatOutcome` & non-blocking `recordChatLog`
+    (`features/chatbot/lib/analytics.ts`) logged via `after()` in `POST /api/chat`
+    (owner test chats excluded), member history & deletion via
+    `GET /api/chat/history`, `deleteChatLog` / `clearChatHistory`, and
+    `MyChatHistory` on `/contact/assistant`, owner-only `/admin/chatbot` KPIs,
+    Manila global Redis cap, daily `TrendChart`, and keyset-paginated logs
+    (`features/admin/chatbot-queries.ts`), plus updated `/privacy` disclosures.
 
 ## Known behavior (by design)
 
@@ -203,21 +227,8 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–19 (sign-in pages, "Me" menu, theme icon, translation, projects
+Tasks 1–23 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
 profile sections, featured projects, skills link, edge fades, member profiles,
-JCM AI chatbot, and comments & notifications) are done.
-
-### Analytics and housekeeping
-
-20. **Post impressions:** count unique views per post for the analytics
-    (a new column on `/admin/posts` and the post page).
-21. **Per-project share images:** each project gets its own Open Graph
-    image (title, cover, stats) instead of the site-wide one, so shared
-    links stand out on LinkedIn and chat apps.
-22. **Cloudinary cleanup job:** not needed since images upload on send (see
-    "Already built").
-23. **Chatbot analytics for the owner:** questions asked, refusals and
-    chats used per day in `/admin`, to see what visitors want to know
-    (storing questions is new personal data: update the privacy page and
-    let members delete theirs).
+JCM AI chatbot, comments & notifications, and analytics & housekeeping) are
+done.
