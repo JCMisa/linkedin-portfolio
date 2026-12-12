@@ -23,18 +23,18 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
 
 ## Phase 1: Database schema & migration (`db/schema.ts`, `db/relations.ts`)
 
-- [ ] **Add `ProjectViews` table (`20`):** `project_views` (`id` uuid PK,
+- [x] **Add `ProjectViews` table (`20`):** `project_views` (`id` uuid PK,
       `projectId` uuid FK -> `projects.id` `onDelete: "cascade"`, `userId`
       integer nullable FK -> `users.id` `onDelete: "set null"`, `createdAt`
       timestamp defaultNow not null), with indexes `(projectId, createdAt)` and
       `(createdAt)`.
-- [ ] **Add `ChatLogs` table (`23`):** `chat_logs` (`id` uuid PK, `userId`
+- [x] **Add `ChatLogs` table (`23`):** `chat_logs` (`id` uuid PK, `userId`
       integer not null FK -> `users.id` `onDelete: "cascade"`, `question` text
       not null, `outcome` `varchar(24)` not null with check constraint
       `('answered', 'refused', 'rate_limited', 'error')`, `createdAt` timestamp
       defaultNow not null), with indexes `(userId, createdAt)`,
       `(outcome, createdAt)`, and `(createdAt)`.
-- [ ] **Update `db/relations.ts` and generate migration:** Add relations on
+- [x] **Update `db/relations.ts` and generate migration:** Add relations on
       `Projects`, `Users`, `ProjectViews`, and `ChatLogs`. Run
       `npm run db:generate`, review the generated SQL in `db/migrations/`, and
       verify `npm run typecheck`, `npm run lint`, and `npm run format:check`.

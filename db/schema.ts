@@ -20,6 +20,7 @@ import {
   type ReactionType,
   type ShareChannel,
 } from "../features/projects/constants";
+import { CHAT_OUTCOMES, type ChatOutcome } from "../features/chatbot/constants";
 
 /** `col in ('a', 'b', …)` for a CHECK constraint over a constant list. */
 function inList(column: AnyPgColumn, values: readonly string[]): SQL {
@@ -332,6 +333,32 @@ export const ProjectShares = pgTable(
 );
 export type ProjectShareType = InferSelectModel<typeof ProjectShares>;
 
+/**
+ * One row per counted unique project impression (see POST /api/projects/[id]/view).
+ * `userId` is set when a signed-in visitor views the post; anonymous otherwise.
+ */
+export const ProjectViews = pgTable(
+  "project_views",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("project_views_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    index("project_views_created_idx").on(table.createdAt),
+  ],
+);
+export type ProjectViewType = InferSelectModel<typeof ProjectViews>;
+
 export const Certificates = pgTable("certificates", {
   id: uuid().defaultRandom().primaryKey(),
   title: varchar("title").notNull(),
@@ -560,3 +587,27 @@ export const Concerns = pgTable(
   ],
 );
 export type ConcernType = InferSelectModel<typeof Concerns>;
+
+/**
+ * One row per non-owner chatbot turn on /contact/assistant. Used for owner
+ * chatbot analytics and member self-service history deletion.
+ */
+export const ChatLogs = pgTable(
+  "chat_logs",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    question: text("question").notNull(),
+    outcome: varchar("outcome", { length: 24 }).$type<ChatOutcome>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("chat_logs_user_created_idx").on(table.userId, table.createdAt),
+    index("chat_logs_outcome_created_idx").on(table.outcome, table.createdAt),
+    index("chat_logs_created_idx").on(table.createdAt),
+    check("chat_logs_outcome_valid", inList(table.outcome, CHAT_OUTCOMES)),
+  ],
+);
+export type ChatLogType = InferSelectModel<typeof ChatLogs>;

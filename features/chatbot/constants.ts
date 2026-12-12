@@ -39,3 +39,16 @@ export const CHAT_SUGGESTED_QUESTIONS = [
 /** Fallback copy shown when the site-wide daily quota or Gemini free tier is exhausted. */
 export const CHAT_RESTING_MESSAGE =
   "JCM AI is resting until tomorrow — please reach out on the [Contact page](/contact) in the meantime!";
+
+/**
+ * Outcomes recorded for visitor chatbot turns (`chat_logs.outcome`).
+ * `db/schema.ts` reads this list for its CHECK constraint, so changing it
+ * requires a migration.
+ */
+export const CHAT_OUTCOMES = [
+  "answered",
+  "refused",
+  "rate_limited",
+  "error",
+] as const;
+export type ChatOutcome = (typeof CHAT_OUTCOMES)[number];

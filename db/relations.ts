@@ -1,11 +1,13 @@
 import { relations } from "drizzle-orm";
 import {
+  ChatLogs,
   CommentMentions,
   CommentReactions,
   Comments,
   Likes,
   NotificationReads,
   ProjectShares,
+  ProjectViews,
   Projects,
   Users,
 } from "./schema";
@@ -23,6 +25,8 @@ export const userRelations = relations(Users, ({ many }) => ({
   commentMentions: many(CommentMentions),
   notificationReads: many(NotificationReads),
   shares: many(ProjectShares),
+  projectViews: many(ProjectViews),
+  chatLogs: many(ChatLogs),
 }));
 
 // Relations for the Projects table
@@ -32,6 +36,7 @@ export const projectRelations = relations(Projects, ({ many }) => ({
   // A project can have many comments from many users
   comments: many(Comments),
   shares: many(ProjectShares),
+  views: many(ProjectViews),
 }));
 
 // Relations for the Likes (post reactions) table
@@ -115,6 +120,24 @@ export const projectShareRelations = relations(ProjectShares, ({ one }) => ({
   }),
   user: one(Users, {
     fields: [ProjectShares.userId],
+    references: [Users.id],
+  }),
+}));
+
+export const projectViewRelations = relations(ProjectViews, ({ one }) => ({
+  project: one(Projects, {
+    fields: [ProjectViews.projectId],
+    references: [Projects.id],
+  }),
+  user: one(Users, {
+    fields: [ProjectViews.userId],
+    references: [Users.id],
+  }),
+}));
+
+export const chatLogRelations = relations(ChatLogs, ({ one }) => ({
+  user: one(Users, {
+    fields: [ChatLogs.userId],
     references: [Users.id],
   }),
 }));
