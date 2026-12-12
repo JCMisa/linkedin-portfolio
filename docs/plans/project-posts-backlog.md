@@ -157,6 +157,30 @@ phase-by-phase plan and notes are in git history as
   & popover, and updated `/privacy` notice). **Owner:** keep billing off the
   Gemini API key's Google Cloud project so the worst case is the "resting until
   tomorrow" fallback, never a charge.
+- **Comments and notifications** (finished 2026-12-12, plan in
+  `docs/plans/comments-and-notifications.md`):
+  - **"Most relevant" comment sorting (15):** `COMMENT_SORTS` (`relevant` default,
+    `recent`) with deterministic epoch + reactions + replies SQL scoring and
+    keyset pagination in `features/projects/queries.ts` + `GET /api/projects/[id]/comments`,
+    wired to a `Select` sort control in `CommentsSection.tsx`.
+  - **Member headlines (16):** nullable `users.headline` (`varchar(120)`),
+    exposed via `Viewer` (`lib/auth.ts`) and `ProjectComment["author"]`,
+    rendered in `CommentItem.tsx` (`author.isOwner ? ownerHeadline : author.headline || "Member since …"`),
+    and editable via rate-limited `updateHeadline` (`features/users/actions.ts`)
+    and lazy-loaded `EditHeadlineDialog` from `MeMenu.tsx`.
+  - **`@mentions` autocomplete & persistence (17):** `comment_mentions` table,
+    `getCommentParticipants` + signed-in `GET /api/projects/[id]/participants`,
+    server-side verification/sync (`extractMentionIds` / `syncCommentMentions` in
+    `features/projects/lib/comment-writes.ts`), accessible `@<query>` listbox
+    popover in `CommentComposer.tsx`, and boundary-safe highlighting in
+    `CommentItem.tsx`.
+  - **Expanded visitor notifications & single-item read (18–19):**
+    `readNotifications` (`features/notifications/queries.ts`) now includes the
+    owner's comment reactions and non-self `@mentions` on visible comments
+    (deduplicated against replies), plus `notification_reads` per-item read
+    markers (`markNotificationRead`, `markAllNotificationsRead`), header **"Mark
+    all read"**, click-to-read + sibling single-row read buttons in
+    `NotificationList.tsx`, and updated `/privacy` disclosures.
 
 ## Known behavior (by design)
 
@@ -179,21 +203,10 @@ phase-by-phase plan and notes are in git history as
 
 ## Suggested next tasks
 
-Tasks 1–14 (sign-in pages, "Me" menu, theme icon, translation, projects
+Tasks 1–19 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
 profile sections, featured projects, skills link, edge fades, member profiles,
-and JCM AI chatbot) are done.
-
-### Comments and notifications
-
-15. **"Most relevant" comment sorting**, ranked by reactions, replies and
-    recency.
-16. **User headline:** let members set a one-line headline, shown under
-    their name in comments.
-17. **@mentions with autocomplete** among people in the thread.
-18. **More visitor notifications:** your reactions to their comments, and
-    @mentions.
-19. **Mark single notifications read,** instead of all of them on opening.
+JCM AI chatbot, and comments & notifications) are done.
 
 ### Analytics and housekeeping
 

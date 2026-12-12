@@ -132,12 +132,12 @@ comments and the notification bell.
 
 ## Phase 5: Full verify gate, visual check & backlog update
 
-- [ ] **Run full verify gate:** `npm run typecheck`, `npm run lint`,
+- [x] **Run full verify gate:** `npm run typecheck`, `npm run lint`,
       `npm run format:check`, `npm test`, `npm run build`, and `first-load-js.mjs`
       on `/`, `/projects`, `/projects/[id]`, `/profile`, `/privacy`.
-- [ ] **Headless Chrome visual & console check:** Verify comments sort toggle,
+- [x] **Headless Chrome visual & console check:** Verify comments sort toggle,
       comment items/headlines, `MeMenu`, and notification bell across `390px`,
       `768px`, and `1280px` in light & dark mode with zero console errors and zero
       horizontal overflow.
-- [ ] **Update backlog:** Move tasks **15–19 (Comments and notifications)** under
+- [x] **Update backlog:** Move tasks **15–19 (Comments and notifications)** under
       **Already built** in [`docs/plans/project-posts-backlog.md`](file:///c:/dev/personal/linkedin-portfolio/docs/plans/project-posts-backlog.md).
