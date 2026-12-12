@@ -6,7 +6,10 @@ import ProfessionalActivities from "@/features/profile/components/experience/Pro
 import ProjectsFeed from "@/features/projects/components/ProjectsFeed";
 import CertificatesPreview from "@/features/certificates/components/CertificatesPreview";
 import Footer from "@/components/layout/Footer";
-import { getProjectsPage } from "@/features/projects/queries";
+import {
+  getProjectsPage,
+  getPublicProjectsFirstPage,
+} from "@/features/projects/queries";
 import { MarketNewsWidget } from "@/components/shared/MarketNewsWidget";
 import { getPersonalInfo } from "@/features/profile/queries";
 import { PersonalInfoType } from "@/db/schema";
@@ -72,10 +75,9 @@ export default async function Home() {
  */
 async function HomeFeed({ personalInfo }: { personalInfo: PersonalInfoType }) {
   const viewer = await getSessionUser();
-  const initialPage = await getProjectsPage(
-    { limit: 5 },
-    viewer && toViewer(viewer),
-  );
+  const initialPage = viewer
+    ? await getProjectsPage({ limit: 5 }, toViewer(viewer))
+    : await getPublicProjectsFirstPage(5);
   return <ProjectsFeed initialPage={initialPage} personalInfo={personalInfo} />;
 }
 

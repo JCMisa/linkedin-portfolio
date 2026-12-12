@@ -6,7 +6,10 @@ import { ProjectFormDialog } from "@/features/projects/components/admin-dialogs"
 import { ProjectsDashboard } from "@/features/projects/components/ProjectsDashboard";
 import ProjectsGridSkeleton from "@/features/projects/components/ProjectsGridSkeleton";
 import ProjectsList from "@/features/projects/components/ProjectsList";
-import { getProjectsDashboardStats } from "@/features/projects/queries";
+import {
+  getFirstProjectsGridPage,
+  getProjectsDashboardStats,
+} from "@/features/projects/queries";
 import { AdminOnly } from "@/features/users/components/AdminOnly";
 import { pageMetadata } from "@/lib/seo";
 
@@ -26,7 +29,10 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const ProjectsPage = async () => {
-  const stats = await getProjectsDashboardStats();
+  const [stats, firstPage] = await Promise.all([
+    getProjectsDashboardStats(),
+    getFirstProjectsGridPage(6),
+  ]);
 
   return (
     <main id="main-content" className="relative px-6 py-18 md:px-10 lg:px-16">
@@ -58,7 +64,7 @@ const ProjectsPage = async () => {
         {/* filters live in the URL, so the list renders in the browser and
             loads its projects in batches as the page scrolls */}
         <Suspense fallback={<ProjectsGridSkeleton />}>
-          <ProjectsList />
+          <ProjectsList firstPage={firstPage} />
         </Suspense>
       </div>
     </main>

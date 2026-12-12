@@ -867,29 +867,32 @@ export async function searchProjectsPage({
   };
 }
 
+export async function getFirstProjectsGridPage(limit = 6) {
+  "use cache";
+  cacheTag(PROJECTS_TAG, LIKES_TAG, COMMENTS_TAG, SHARES_TAG);
+  cacheLife("hours");
+  return searchProjectsPage({ limit });
+}
+
 /**
  * One page of the home feed with engagement data, in a single SQL query
- * (comment counts via a grouped subquery; reactions, shares, the viewer's
- * reaction and the latest activity via correlated subqueries).
+ * (reactions, comments, shares, the viewer's reaction and the latest activity
+ * via correlated subqueries scoped to the paged project rows).
  */
 export async function getProjectsPage(
   { q, category, cursor, limit }: ProjectsQuery,
   viewer: CommentViewer,
 ): Promise<{ items: OptimizedProject[]; nextCursor: string | null }> {
-  // Comments and replies; hidden ones count only for the owner
-  const commentsSub = db
-    .select({
-      projectId: Comments.projectId,
-      n: count(Comments.id).as("c_count"),
-    })
-    .from(Comments)
-    .where(viewer?.isOwner ? undefined : isNull(Comments.hiddenAt))
-    .groupBy(Comments.projectId)
-    .as("comments_sub");
-
   // The outer row's id. Nested so Drizzle keeps the "projects". prefix, which
   // it drops from top-level columns when a query has no joins.
   const outerId = sql`${Projects.id}`;
+
+  // Comments and replies; hidden ones count only for the owner
+  const commentsCount = sql<number>`(
+    select count(*)::int from ${Comments}
+    where ${Comments.projectId} = ${outerId}
+    ${viewer?.isOwner ? sql`` : sql`and ${Comments.hiddenAt} is null`}
+  )`;
 
   const { reactionsCount, topReactions, myReaction } = reactionStats(
     {
@@ -942,12 +945,11 @@ export async function getProjectsPage(
       reactionsCount,
       topReactions,
       myReaction,
-      commentsCount: commentsSub.n,
+      commentsCount,
       sharesCount,
       activity,
     })
     .from(Projects)
-    .leftJoin(commentsSub, eq(Projects.id, commentsSub.projectId))
     .where(and(...conditions, afterCursor(cursor)))
     .orderBy(desc(Projects.createdAt), desc(Projects.id))
     .limit(limit + 1);
@@ -964,4 +966,12 @@ export async function getProjectsPage(
       activity: row.activity ?? null,
     })),
   };
+}
+
+/** Cached first feed page for signed-out visitors on `/`. */
+export async function getPublicProjectsFirstPage(limit = 5) {
+  "use cache";
+  cacheTag(PROJECTS_TAG, LIKES_TAG, COMMENTS_TAG, SHARES_TAG, USERS_TAG);
+  cacheLife("hours");
+  return getProjectsPage({ limit }, null);
 }

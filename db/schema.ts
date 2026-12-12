@@ -88,25 +88,33 @@ export const Users = pgTable(
 );
 export type UsersType = InferSelectModel<typeof Users>;
 
-export const Projects = pgTable("projects", {
-  id: uuid().defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  description: text("description"),
-  image: text("image"),
-  githubLink: text("githubLink"),
-  liveLink: text("liveLink"),
-  techStacks: text("techStacks")
-    .array()
-    .default(sql`'{}'::text[]`),
-  category: varchar("category"), // tells which category is this project falls under? (tech | va | accounting)
-  featured: boolean("featured").default(false).notNull(),
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+export const Projects = pgTable(
+  "projects",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    title: varchar("title").notNull(),
+    description: text("description"),
+    image: text("image"),
+    githubLink: text("githubLink"),
+    liveLink: text("liveLink"),
+    techStacks: text("techStacks")
+      .array()
+      .default(sql`'{}'::text[]`),
+    category: varchar("category"), // tells which category is this project falls under? (tech | va | accounting)
+    featured: boolean("featured").default(false).notNull(),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("projects_created_id_idx").on(table.createdAt, table.id),
+    index("projects_featured_created_idx").on(table.featured, table.createdAt),
+    index("projects_category_created_idx").on(table.category, table.createdAt),
+  ],
+);
 export type ProjectsType = InferSelectModel<typeof Projects>;
 
 /**
@@ -140,6 +148,7 @@ export const Likes = pgTable(
   (table) => [
     uniqueIndex("likes_user_project_idx").on(table.userId, table.projectId),
     index("likes_project_type_idx").on(table.projectId, table.type),
+    index("likes_project_created_idx").on(table.projectId, table.createdAt),
     index("likes_created_idx").on(table.createdAt),
     check("likes_type_valid", inList(table.type, REACTION_TYPES)),
   ],
@@ -202,6 +211,10 @@ export const Comments = pgTable(
     // replies of one comment, oldest first
     index("comments_parent_created_idx").on(table.parentId, table.createdAt),
     index("comments_reply_to_idx").on(table.replyToId),
+    index("comments_user_created_idx").on(table.userId, table.createdAt),
+    index("comments_hidden_idx")
+      .on(table.hiddenAt)
+      .where(sql`${table.hiddenAt} is not null`),
     index("comments_created_idx").on(table.createdAt),
     check(
       "comments_not_empty",
@@ -243,6 +256,10 @@ export const CommentReactions = pgTable(
       table.commentId,
     ),
     index("comment_reactions_comment_type_idx").on(table.commentId, table.type),
+    index("comment_reactions_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
     check("comment_reactions_type_valid", inList(table.type, REACTION_TYPES)),
   ],
 );
@@ -324,6 +341,7 @@ export const ProjectShares = pgTable(
       table.projectId,
       table.createdAt,
     ),
+    index("project_shares_user_created_idx").on(table.userId, table.createdAt),
     index("project_shares_created_idx").on(table.createdAt),
     check(
       "project_shares_channel_valid",
@@ -359,19 +377,23 @@ export const ProjectViews = pgTable(
 );
 export type ProjectViewType = InferSelectModel<typeof ProjectViews>;
 
-export const Certificates = pgTable("certificates", {
-  id: uuid().defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  description: text("description"),
-  image: text("image"),
-  acquiredDate: timestamp("acquiredDate"),
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+export const Certificates = pgTable(
+  "certificates",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    title: varchar("title").notNull(),
+    description: text("description"),
+    image: text("image"),
+    acquiredDate: timestamp("acquiredDate"),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("certificates_acquired_idx").on(table.acquiredDate)],
+);
 export type CertificatesType = InferSelectModel<typeof Certificates>;
 
 export const PersonalInfo = pgTable("personalInfo", {
@@ -442,7 +464,13 @@ export const ContactInquiries = pgTable(
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("contact_inquiries_created_idx").on(table.createdAt)],
+  (table) => [
+    index("contact_inquiries_created_idx").on(table.createdAt),
+    index("contact_inquiries_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+  ],
 );
 export type ContactInquiryType = typeof ContactInquiries.$inferSelect;
 

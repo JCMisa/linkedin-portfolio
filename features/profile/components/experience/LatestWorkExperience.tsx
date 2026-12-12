@@ -58,8 +58,9 @@ const LatestWorkExperience = ({
           <Image
             src={latestExp.bannerImg || "/empty-img.webp"}
             alt={latestExp.title}
-            width={1000}
-            height={1000}
+            width={56}
+            height={56}
+            sizes="56px"
             className="h-14 w-14 rounded-md border border-border object-cover shadow-sm"
           />
         </div>

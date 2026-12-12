@@ -8,27 +8,35 @@ import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { PROJECT_CATEGORY_LABELS } from "../constants";
-import { useProjectGrid } from "../hooks";
+import { useProjectsGridList } from "../hooks";
+import type { searchProjectsPage } from "../queries";
 import { useProjectFilters } from "../use-project-filters";
 import ProjectGridCard from "./ProjectGridCard";
 import { ProjectGridCardSkeleton } from "./ProjectsGridSkeleton";
 import ProjectSearchFilter from "./ProjectSearchFilter";
 
+type GridPage = Awaited<ReturnType<typeof searchProjectsPage>>;
+
 /**
  * The /projects list: search and category filters (kept in the URL), then
  * project cards in a responsive grid that loads in batches as the page scrolls.
  */
-export default function ProjectsList() {
+export default function ProjectsList({ firstPage }: { firstPage: GridPage }) {
   const headingId = useId();
   const { search, setSearch, category, setCategory, reset } =
     useProjectFilters();
   const query = useDebounce(search, 300).trim();
 
-  const grid = useProjectGrid({ q: query, category }, 6);
-  const pages = grid.data?.pages ?? [];
-  const projects = pages.flatMap((page) => page.items);
-  const total = pages[0]?.total ?? projects.length;
-  const isUpdating = grid.isPlaceholderData && grid.isFetching;
+  const {
+    projects,
+    total,
+    list,
+    batches,
+    isPending,
+    isUpdating,
+    isError,
+    refetch,
+  } = useProjectsGridList(firstPage, { q: query, category }, 6);
   const filtered = !!query || !!category;
   const categoryLabel = category ? PROJECT_CATEGORY_LABELS[category] : null;
 
@@ -42,7 +50,7 @@ export default function ProjectsList() {
         <h2 id={headingId} className="text-xl font-semibold">
           All projects
         </h2>
-        {grid.data && projects.length > 0 && (
+        {projects.length > 0 && (
           <div
             role="status"
             className="flex min-w-0 items-center gap-3 text-sm"
@@ -93,23 +101,19 @@ export default function ProjectsList() {
       />
 
       {projects.length === 0 ? (
-        grid.isPending || isUpdating ? (
+        isPending || isUpdating ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <ProjectGridCardSkeleton />
             <ProjectGridCardSkeleton />
             <ProjectGridCardSkeleton />
           </div>
-        ) : grid.isError ? (
+        ) : isError ? (
           <EmptyState
             icon={FolderOpenIcon}
             title="Couldn't load projects"
             description="Check your connection and try again."
             action={
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => grid.refetch()}
-              >
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
                 Try again
               </Button>
             }
@@ -153,10 +157,10 @@ export default function ProjectsList() {
             ))}
           </div>
           <ListEnd
-            query={grid}
+            query={list}
             itemCount={projects.length}
             noun="projects"
-            showEnd={pages.length > 1}
+            showEnd={batches > 1}
             paused={isUpdating}
           />
         </>

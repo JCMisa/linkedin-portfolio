@@ -23,15 +23,17 @@ const EducationPreview = () => {
           <Image
             src={"/ccs-logo.webp"}
             alt="College of Computer Studies logo"
-            width={1000}
-            height={1000}
+            width={72}
+            height={72}
+            sizes="72px"
             className="h-18 w-18 rounded-full border-2 border-card object-fill"
           />
           <Image
             src={"/lspu-logo.png"}
             alt="Laguna State Polytechnic University logo"
-            width={1000}
-            height={1000}
+            width={72}
+            height={72}
+            sizes="72px"
             className="h-18 w-18 rounded-full border-2 border-card object-fill"
           />
         </div>

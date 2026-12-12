@@ -10,8 +10,9 @@ import {
   type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useMorePages } from "@/hooks/use-more-pages";
 import { getActionError } from "@/lib/action-result";
 import { fetchJson, HttpError } from "@/lib/fetch-json";
 import {
@@ -183,10 +184,67 @@ export function useProjectsFeed(
 }
 
 /**
+ * The /projects grid: when unfiltered, renders `firstPage` from the static
+ * page immediately and loads later batches via `useMorePages`. When `q` or
+ * `category` is active, searches `/api/projects/search`.
+ */
+export function useProjectsGridList(
+  firstPage: GridPage,
+  filters: Filters,
+  limit = 6,
+) {
+  const q = filters.q?.trim() ?? "";
+  const category = filters.category ?? null;
+  const isFiltered = Boolean(q || category);
+
+  const unfiltered = useMorePages({
+    queryKey: projectKeys.search({}),
+    firstPage,
+    itemKey: (project) => project.id,
+    fetchPage: async (cursor) => {
+      const page = await fetchJson<GridPage>(
+        `/api/projects/search?${toSearchParams({ cursor, limit })}`,
+      );
+      return { ...page, items: page.items.map(withDates) };
+    },
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+  });
+
+  const filteredQuery = useProjectGrid({ q, category }, limit, isFiltered);
+
+  if (!isFiltered) {
+    return {
+      projects: unfiltered.items,
+      total: firstPage.total ?? unfiltered.items.length,
+      list: unfiltered.list,
+      batches: unfiltered.batches,
+      isPending: false,
+      isUpdating: false,
+      isError: false,
+      refetch: () => Promise.resolve(),
+    };
+  }
+
+  const pages = filteredQuery.data?.pages ?? [];
+  const projects = pages.flatMap((page) => page.items);
+  return {
+    projects,
+    total: pages[0]?.total ?? projects.length,
+    list: filteredQuery,
+    batches: pages.length,
+    isPending: filteredQuery.isPending,
+    isUpdating: filteredQuery.isPlaceholderData && filteredQuery.isFetching,
+    isError: filteredQuery.isError,
+    refetch: () => filteredQuery.refetch(),
+  };
+}
+
+/**
  * The /projects grid: batches of `limit` projects matching the filters,
  * loaded as the user scrolls. The first page carries the total match count.
  */
-export function useProjectGrid(filters: Filters, limit = 8) {
+export function useProjectGrid(filters: Filters, limit = 8, enabled = true) {
   return useInfiniteQuery({
     queryKey: projectKeys.search(filters),
     queryFn: async ({ pageParam }) => {
@@ -197,6 +255,7 @@ export function useProjectGrid(filters: Filters, limit = 8) {
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
     gcTime: 30 * 60_000,
@@ -207,23 +266,28 @@ export function useProjectGrid(filters: Filters, limit = 8) {
  * A project's top-level comments, 10 per batch, sorted by `sort` (`relevant`
  * by default), each with its reply count and newest reply; `loadMore` adds
  * the next batch. `initialPage` (rendered on the server for the default sort)
- * shows until the client query loads; it is NOT passed as initialData, because
- * a query that holds data reads Date.now() during render (staleness), which
- * Cache Components rejects in prerendered pages. The first batch fetches on
- * mount, as the viewer sees it (their reactions, hidden comments for the owner).
+ * shows without firing a mount request for signed-out visitors; signed-in
+ * visitors refresh page 1 so their reactions and owner hidden comments show.
  */
 export function useProjectComments(
   projectId: string,
   sort: CommentSort = DEFAULT_COMMENT_SORT,
   initialPage?: CommentsPage,
 ) {
+  const { isSignedIn } = useUser();
+  const [loadPublicMore, setLoadPublicMore] = useState(false);
   const fallback = sort === DEFAULT_COMMENT_SORT ? initialPage : undefined;
+  const usePublicFallback = Boolean(fallback && !isSignedIn);
+
   const query = useInfiniteQuery({
     queryKey: projectKeys.commentList(projectId, sort),
     queryFn: async ({ pageParam }) => {
+      const cursor =
+        pageParam ??
+        (usePublicFallback ? (fallback?.nextCursor ?? undefined) : undefined);
       const params = new URLSearchParams();
       if (sort !== DEFAULT_COMMENT_SORT) params.set("sort", sort);
-      if (pageParam) params.set("cursor", pageParam);
+      if (cursor) params.set("cursor", cursor);
       const qs = params.toString();
       const page = await fetchJson<CommentsPage>(
         `/api/projects/${projectId}/comments${qs ? `?${qs}` : ""}`,
@@ -232,20 +296,34 @@ export function useProjectComments(
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: !fallback || !!isSignedIn || loadPublicMore,
   });
   const loaded = !!query.data;
-  const pages = query.data?.pages ?? (fallback ? [fallback] : []);
+  const pages = loaded
+    ? usePublicFallback && fallback
+      ? [fallback, ...query.data.pages]
+      : query.data.pages
+    : fallback
+      ? [fallback]
+      : [];
   return {
     comments: pages.flatMap((page) => page.items),
     /** Comments and replies, from the first batch. */
     total: pages[0]?.total ?? 0,
     isLoading: query.isLoading && !fallback,
     hasMore: loaded ? query.hasNextPage : !!fallback?.nextCursor,
-    /** False until the first batch has loaded in the browser. */
-    canLoadMore: loaded && !query.isFetchingNextPage,
+    /** False until the first batch has loaded (or a public fallback has more). */
+    canLoadMore:
+      (loaded || !!fallback?.nextCursor) && !query.isFetchingNextPage,
     isLoadingMore: query.isFetchingNextPage,
     loadMoreFailed: query.isFetchNextPageError,
-    loadMore: () => query.fetchNextPage(),
+    loadMore: () => {
+      if (!loaded && usePublicFallback && fallback?.nextCursor) {
+        setLoadPublicMore(true);
+        return;
+      }
+      return query.fetchNextPage();
+    },
   };
 }
 
@@ -362,10 +440,12 @@ export function useProjectEngagement(
   projectId: string,
   initial: ProjectEngagement,
 ) {
+  const { isSignedIn } = useUser();
   const query = useQuery({
     queryKey: projectKeys.engagement(projectId),
     queryFn: () =>
       fetchJson<ProjectEngagement>(`/api/projects/${projectId}/engagement`),
+    enabled: !!isSignedIn,
   });
   return query.data ?? initial;
 }

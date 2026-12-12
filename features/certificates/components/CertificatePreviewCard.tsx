@@ -69,8 +69,9 @@ const CertificatePreviewCard = ({ cert }: { cert: CertificatesType }) => {
               <Image
                 src={cert.image || "/empty-img.webp"}
                 alt={`${cert.title} certificate`}
-                width={1000}
-                height={1000}
+                width={800}
+                height={600}
+                sizes="(max-width: 800px) 100vw, 800px"
                 className="h-auto max-h-[80vh] w-full rounded-lg object-contain shadow-2xl"
                 preload
               />

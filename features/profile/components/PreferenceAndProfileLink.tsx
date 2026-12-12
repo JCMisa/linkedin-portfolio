@@ -32,8 +32,8 @@ const PreferenceAndProfileLink = () => {
         src="/profile-banner.gif"
         alt=""
         unoptimized
-        width={1000}
-        height={1000}
+        width={320}
+        height={100}
         className="image-pixelated rounded-t-lg object-cover"
         style={{
           maxWidth: "100%",

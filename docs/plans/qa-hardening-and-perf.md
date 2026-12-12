@@ -53,14 +53,14 @@ into three incremental, verified phases.
 
 ## Phase 2: Performance, Caching & DB Indexes
 
-- [ ] **Client bundle & fetch reduction:**
+- [x] **Client bundle & fetch reduction:**
   - Split `AIChatbot` trigger vs lazy `SignedInChatbot` (`next/dynamic`,
     `ssr: false`) and switch `machine.webp` to `loading="lazy"`.
   - Gate anonymous `/projects/[id]` `useProjectComments` (default sort) and
     `useProjectEngagement` initial fetches on signed-in users.
   - Change `refetchOnWindowFocus` in `features/notifications/hooks.ts` from
     `"always"` to `true`.
-- [ ] **Server caching & image optimization:**
+- [x] **Server caching & image optimization:**
   - Add `"use cache"` `getPublicProjectsFirstPage()` for anonymous `/` and
     `getFirstProjectsGridPage()` for `/projects`, and replace full-table
     `commentsSub` aggregation with a correlated subquery.
@@ -68,12 +68,12 @@ into three incremental, verified phases.
     and replace `width={1000}` placeholders (`EducationPreview`,
     `CertificatePreviewCard`, `PreferenceAndProfileLink`, `ProfileMotto`,
     `LatestWorkExperience`).
-- [ ] **Secondary DB indexes (`db-change` workflow):**
+- [x] **Secondary DB indexes (`db-change` workflow):**
   - Add missing indexes in `db/schema.ts` on `Projects`, `Likes`, `Comments`,
     `ContactInquiries`, `ProjectShares`, `CommentReactions`, and `Certificates`.
   - Generate and review Drizzle migration (`npm run db:generate`); **owner runs
     `npm run db:migrate`**.
-- [ ] **Verify Phase 2:** `typecheck`, `lint`, `format:check`, targeted DB
+- [x] **Verify Phase 2:** `typecheck`, `lint`, `format:check`, targeted DB
       tests, `npm run build`, and `first-load-js.mjs`.
 
 ---

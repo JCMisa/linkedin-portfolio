@@ -11,8 +11,8 @@ const ProfileMotto = () => {
         <Image
           src={"/jcm-logo.svg"}
           alt="JCM logo"
-          width={1000}
-          height={1000}
+          width={16}
+          height={16}
           className="h-4 w-4"
         />
         <div className="flex flex-col items-start">

@@ -18,7 +18,7 @@ export function useNotifications(clerkId: string | undefined) {
     queryFn: () => fetchJson<Notifications>("/api/notifications"),
     enabled: !!clerkId,
     refetchInterval: NOTIFICATIONS_REFRESH_MS,
-    refetchOnWindowFocus: "always",
+    refetchOnWindowFocus: true,
   });
 
   /** On opening: refreshes without marking unread items read. */
