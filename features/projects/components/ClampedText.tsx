@@ -61,6 +61,15 @@ export function ClampedText({
           …more
         </button>
       )}
+      {cut && expanded && (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          className="mt-1 cursor-pointer text-sm text-muted-foreground hover:text-primary hover:underline"
+        >
+          Show less
+        </button>
+      )}
     </div>
   );
 }

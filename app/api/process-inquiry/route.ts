@@ -2,6 +2,7 @@ import { google } from "@ai-sdk/google";
 import { generateText, Output } from "ai";
 import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import { CHAT_MODEL } from "@/features/chatbot/constants";
 import { CONCERNS_TAG } from "@/features/concerns/queries";
 import { db } from "@/db";
 import { ContactInquiries } from "@/db/schema";
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
   try {
     // 5. Structured extraction — the SDK validates the output against the schema
     const { output } = await generateText({
-      model: google("gemini-2.5-flash"),
+      model: google(CHAT_MODEL),
       output: Output.object({ schema: extractedInquirySchema }),
       temperature: 0.2,
       system:

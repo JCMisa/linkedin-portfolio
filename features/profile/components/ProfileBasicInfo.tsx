@@ -238,7 +238,7 @@ const ProfileBasicInfo = ({
                   <h1
                     id="profile-name"
                     translate="no"
-                    className="text-2xl font-semibold"
+                    className="w-fit text-2xl font-semibold"
                   >
                     <button
                       type="button"
