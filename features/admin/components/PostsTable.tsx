@@ -10,6 +10,8 @@ import {
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { AdminTabs } from "./AdminTabs";
+import { FilterPills } from "./FilterPills";
 import {
   POST_SORTS,
   POSTS_VIEWS,
@@ -116,30 +118,19 @@ const latest = (post: PostAnalyticsRow, now: Date) =>
 /** One link per sort order: how the cards are ordered below xl. */
 function SortPills({ range, sort }: { range: AdminRange; sort: PostSort }) {
   return (
-    <nav aria-label="Sort posts by" className="xl:hidden">
-      <ul
-        data-drag-scroll
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0"
-      >
-        {POST_SORTS.map((s) => (
-          <li key={s.value} className="shrink-0">
-            <Link
-              href={postsHref(range, s.value)}
-              scroll={false}
-              aria-current={s.value === sort ? "true" : undefined}
-              className={cn(
-                "block rounded-full border px-3 py-1 text-sm font-semibold transition-colors",
-                s.value === sort
-                  ? "border-primary bg-primary-soft text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              {s.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <FilterPills
+      ariaLabel="Sort posts by"
+      variant="ghost"
+      ariaCurrentValue="true"
+      navClassName="xl:hidden"
+      listClassName="-mx-4 px-4 md:mx-0 md:px-0"
+      items={POST_SORTS.map((s) => ({
+        key: s.value,
+        label: s.label,
+        href: postsHref(range, s.value),
+        current: s.value === sort,
+      }))}
+    />
   );
 }
 
@@ -356,35 +347,16 @@ export function PostsViewTabs({
   hiddenCount: number;
 }) {
   return (
-    <nav aria-label="Posts view" className="border-b">
-      <ul className="-mb-px flex gap-1">
-        {POSTS_VIEWS.map(({ value, label }) => {
-          const current = value === active;
-          return (
-            <li key={value}>
-              <Link
-                href={postsViewHref(value)}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
-                  current
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-                {value === "hidden" && hiddenCount > 0 && (
-                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground tabular-nums">
-                    {fmt(hiddenCount)}
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <AdminTabs
+      ariaLabel="Posts view"
+      items={POSTS_VIEWS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: postsViewHref(value),
+        current: value === active,
+        count: value === "hidden" && hiddenCount > 0 ? hiddenCount : undefined,
+      }))}
+    />
   );
 }
 

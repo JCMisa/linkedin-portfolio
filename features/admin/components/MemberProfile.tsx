@@ -8,9 +8,9 @@ import {
   MessageCircleIcon,
   SendIcon,
   ThumbsUpIcon,
-  type LucideIcon,
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { KpiTile } from "@/components/shared/KpiTile";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -19,7 +19,8 @@ import {
   type ShareChannel,
 } from "@/features/projects/constants";
 import { ReactionIcon } from "@/features/projects/components/ReactionIcon";
-import { cn } from "@/lib/utils";
+import { formatDateTime, formatShortDate } from "@/lib/time";
+import { cn, plural } from "@/lib/utils";
 import {
   ADMIN_TIME_ZONE,
   MEMBER_TABS,
@@ -33,27 +34,9 @@ import type {
   MemberReaction,
   MemberShare,
 } from "../member-queries";
+import { AdminTabs } from "./AdminTabs";
 import { CommentDeleteButton } from "./CommentDeleteButton";
 import { GrantCalls } from "./GrantCalls";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
-
-const dateTimeFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: ADMIN_TIME_ZONE,
-});
-
-const plural = (n: number, word: string) =>
-  `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
 /** "More…" in the share menu is the phone's own share sheet. */
 const channelLabel = (channel: ShareChannel) =>
@@ -62,33 +45,6 @@ const channelLabel = (channel: ShareChannel) =>
 /* ------------------------------------------------------------------------ */
 /* Header & summary                                                          */
 /* ------------------------------------------------------------------------ */
-
-function MemberStatTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number;
-  hint?: string;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-sm text-muted-foreground">{label}</p>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-          <Icon className="size-4" aria-hidden />
-        </span>
-      </div>
-      <p className="text-2xl font-semibold tabular-nums">
-        {value.toLocaleString("en-US")}
-      </p>
-      {hint && <p className="truncate text-xs text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
 
 /** Back link, member identity, remaining calls + grant action, and totals. */
 export function MemberHeader({ profile }: { profile: MemberProfile }) {
@@ -132,7 +88,7 @@ export function MemberHeader({ profile }: { profile: MemberProfile }) {
             <p className="text-xs text-muted-foreground">
               Joined{" "}
               <time dateTime={profile.joinedAt.toISOString()}>
-                {dateFormat.format(profile.joinedAt)}
+                {formatShortDate(profile.joinedAt, ADMIN_TIME_ZONE)}
               </time>
             </p>
           </div>
@@ -154,7 +110,7 @@ export function MemberHeader({ profile }: { profile: MemberProfile }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <MemberStatTile
+        <KpiTile
           icon={MessageCircleIcon}
           label="Comments"
           value={profile.comments}
@@ -164,13 +120,13 @@ export function MemberHeader({ profile }: { profile: MemberProfile }) {
               : undefined
           }
         />
-        <MemberStatTile
+        <KpiTile
           icon={ThumbsUpIcon}
           label="Reactions"
           value={profile.reactions}
         />
-        <MemberStatTile icon={SendIcon} label="Shares" value={profile.shares} />
-        <MemberStatTile
+        <KpiTile icon={SendIcon} label="Shares" value={profile.shares} />
+        <KpiTile
           icon={MailIcon}
           label="Messages & calls"
           value={inquiries}
@@ -196,40 +152,18 @@ export function MemberTabs({
   counts: Record<MemberTab, number>;
 }) {
   return (
-    <nav aria-label="Member activity" className="border-b">
-      <ul className="-mb-px flex gap-1 overflow-x-auto">
-        {MEMBER_TABS.map(({ value, label }) => {
-          const current = value === active;
-          return (
-            <li key={value} className="shrink-0">
-              <Link
-                href={memberHref(userId, value)}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
-                  current
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                    current
-                      ? "bg-primary-soft text-primary"
-                      : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {counts[value].toLocaleString("en-US")}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <AdminTabs
+      ariaLabel="Member activity"
+      activeCountTone="soft"
+      listClassName="overflow-x-auto"
+      items={MEMBER_TABS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: memberHref(userId, value),
+        current: value === active,
+        count: counts[value],
+      }))}
+    />
   );
 }
 
@@ -286,7 +220,7 @@ export function MemberCommentsRows({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     <time dateTime={c.createdAt.toISOString()}>
-                      {dateTimeFormat.format(c.createdAt)}
+                      {formatDateTime(c.createdAt, ADMIN_TIME_ZONE)}
                     </time>
                   </p>
                   {c.content && (
@@ -355,7 +289,7 @@ export function MemberReactionsRows({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     <time dateTime={r.createdAt.toISOString()}>
-                      {dateTimeFormat.format(r.createdAt)}
+                      {formatDateTime(r.createdAt, ADMIN_TIME_ZONE)}
                     </time>
                   </p>
                 </div>
@@ -415,7 +349,7 @@ export function MemberSharesRows({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     <time dateTime={s.createdAt.toISOString()}>
-                      {dateTimeFormat.format(s.createdAt)}
+                      {formatDateTime(s.createdAt, ADMIN_TIME_ZONE)}
                     </time>
                   </p>
                 </div>

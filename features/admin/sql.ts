@@ -1,6 +1,7 @@
 import "server-only";
 import { count, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
+import { formatManilaDay } from "@/lib/time";
 import { ADMIN_TIME_ZONE } from "./constants";
 
 /*
@@ -35,8 +36,7 @@ export function periodCounts(col: PgColumn, days: number) {
 
 /** The last `days` dates in the owner's time zone, oldest first. */
 export function lastLocalDays(days: number) {
-  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: ADMIN_TIME_ZONE });
-  const [y, m, d] = fmt.format(new Date()).split("-").map(Number);
+  const [y, m, d] = formatManilaDay(new Date()).split("-").map(Number);
   // Walk back from local "today" at UTC noon (no DST edge can skip a day)
   const base = Date.UTC(y, m - 1, d, 12);
   return Array.from({ length: days }, (_, i) =>
@@ -50,10 +50,14 @@ export function toSeries(days: string[], rows: { day: string; n: number }[]) {
   return days.map((day) => byDay.get(day) ?? 0);
 }
 
+/** Owner-timezone `YYYY-MM-DD` expression for daily SQL grouping. */
+export const localDayText = (col: PgColumn) =>
+  sql<string>`to_char(${localDate(col)}, 'YYYY-MM-DD')`;
+
 /** Per-day counts in the current window, as YYYY-MM-DD → count. */
 export function dailyCounts(col: PgColumn) {
   return {
-    day: sql<string>`to_char(${localDate(col)}, 'YYYY-MM-DD')`,
+    day: localDayText(col),
     n: count(),
   };
 }

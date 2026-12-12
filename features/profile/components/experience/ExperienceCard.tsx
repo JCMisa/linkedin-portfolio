@@ -7,22 +7,11 @@ import {
   CalendarIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  LoaderCircleIcon,
   PenBoxIcon,
   Trash2Icon,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { RichTextContent } from "@/components/shared/RichTextContent";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -36,21 +25,16 @@ import {
   parseAndSanitizeRichText,
   richTextToPlainText,
 } from "@/lib/rich-text";
+import { formatMonthYear } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { ExperienceEntry } from "../../lib/experience-dashboard";
-
-const DATE_FMT = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 function formatDate(dateStr: string) {
   if (!dateStr) return "Present";
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
     ? new Date(`${dateStr}T00:00:00.000Z`)
     : new Date(dateStr);
-  return Number.isNaN(parsed.getTime()) ? dateStr : DATE_FMT.format(parsed);
+  return Number.isNaN(parsed.getTime()) ? dateStr : formatMonthYear(parsed);
 }
 
 function OwnerActions({
@@ -101,8 +85,12 @@ function OwnerActions({
         onSave={(updated) => onUpdate(updated as ExperiencesType)}
       />
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogTrigger asChild>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        preventAutoClose
+        pending={deleting}
+        trigger={
           <button
             type="button"
             aria-label={`Delete ${entry.title}`}
@@ -110,31 +98,11 @@ function OwnerActions({
           >
             <Trash2Icon className="size-4" aria-hidden />
           </button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this experience?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes “{entry.title}” from your profile and experience
-              timeline.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              {deleting ? (
-                <LoaderCircleIcon className="size-4 animate-spin" />
-              ) : (
-                "Delete"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        }
+        title="Delete this experience?"
+        description={`This removes “${entry.title}” from your profile and experience timeline.`}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

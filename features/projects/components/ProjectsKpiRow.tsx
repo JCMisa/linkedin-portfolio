@@ -4,53 +4,11 @@ import {
   MessageCircleIcon,
   SendIcon,
   ThumbsUpIcon,
-  type LucideIcon,
 } from "lucide-react";
 import { fmt } from "@/components/shared/BarList";
-import { cn } from "@/lib/utils";
+import { KpiTile } from "@/components/shared/KpiTile";
+import { plural } from "@/lib/utils";
 import type { ProjectsDashboardStats } from "../lib/dashboard";
-
-type KpiTileProps = {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  hint: string;
-  translateValue?: boolean;
-  className?: string;
-};
-
-function KpiTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  translateValue = true,
-  className,
-}: KpiTileProps) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col gap-2 rounded-lg bg-card p-4",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-sm text-muted-foreground">{label}</p>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-          <Icon className="size-4" aria-hidden />
-        </span>
-      </div>
-      <p
-        translate={translateValue ? undefined : "no"}
-        title={value}
-        className="truncate text-2xl font-semibold tabular-nums"
-      >
-        {value}
-      </p>
-      <p className="truncate text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-}
 
 /**
  * Top KPI strip for the /projects dashboard: portfolio totals and most-used
@@ -63,7 +21,7 @@ export function ProjectsKpiRow({
 }) {
   const topTech = kpis.topTech;
   const topTechHint = topTech
-    ? `${fmt(topTech.count)} ${topTech.count === 1 ? "project" : "projects"}`
+    ? plural(topTech.count, "project")
     : "No stack tagged yet";
 
   return (

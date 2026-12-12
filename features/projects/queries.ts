@@ -782,7 +782,7 @@ function searchConditions({
 /** Cursor = "<createdAt ISO>|<id>" of the last project on the previous page. */
 function afterCursor(cursor: string | undefined): SQL | undefined {
   if (!cursor) return undefined;
-  const [ts, id] = cursor.split("|");
+  const { at: ts, key: id } = splitCursor(cursor);
   const at = new Date(ts);
   if (Number.isNaN(at.getTime()) || !id) return undefined;
   return or(
@@ -791,21 +791,8 @@ function afterCursor(cursor: string | undefined): SQL | undefined {
   );
 }
 
-/** Fetch `limit + 1` rows; the extra one only tells whether more exist. */
-function toPage<T extends { createdAt: Date; id: string }>(
-  rows: T[],
-  limit: number,
-) {
-  const items = rows.slice(0, limit);
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor:
-      rows.length > limit && last
-        ? `${last.createdAt.toISOString()}|${last.id}`
-        : null,
-  };
-}
+const projectCursorOf = (row: { createdAt: Date; id: string }) =>
+  `${row.createdAt.toISOString()}|${row.id}`;
 
 /**
  * One page of the /projects grid with public engagement counts (hidden
@@ -854,7 +841,7 @@ export async function searchProjectsPage({
           .where(and(...filters))
           .then(([row]) => row?.value ?? 0),
   ]);
-  const page = toPage(rows, limit);
+  const page = toKeysetPage(rows, limit, projectCursorOf);
   return {
     ...page,
     items: page.items.map((row) => ({
@@ -954,7 +941,7 @@ export async function getProjectsPage(
     .orderBy(desc(Projects.createdAt), desc(Projects.id))
     .limit(limit + 1);
 
-  const page = toPage(rows, limit);
+  const page = toKeysetPage(rows, limit, projectCursorOf);
   return {
     ...page,
     items: page.items.map((row) => ({

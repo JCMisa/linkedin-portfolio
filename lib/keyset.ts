@@ -1,6 +1,12 @@
 import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 
+export {
+  keysetPattern,
+  relevantKeysetPattern,
+  UUID_PATTERN,
+} from "./keyset-patterns";
+
 /*
  * Keyset pagination (admin lists, project comments and likes). A cursor is
  * "<timestamp>|<key>" taken from the last row of the previous batch, where
@@ -9,25 +15,6 @@ import { sql, type SQL } from "drizzle-orm";
  * handlers validate cursors (`keysetPattern`, or the admin schemas) before
  * they reach these helpers.
  */
-
-/** zod-free pattern for "<timestamp>|<key>"; `key` is a regex source. */
-export const keysetPattern = (key: string) =>
-  new RegExp(
-    String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\|` + key + "$",
-    "i",
-  );
-
-/** zod-free pattern for "<integer score>|<timestamp>|<key>". */
-export const relevantKeysetPattern = (key: string) =>
-  new RegExp(
-    String.raw`^-?\d+\|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\|` +
-      key +
-      "$",
-    "i",
-  );
-
-export const UUID_PATTERN =
-  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 /** Microsecond-precision text of a timestamp expression (for cursors). */
 export const cursorTime = (expr: SQL | SQL.Aliased | unknown) =>

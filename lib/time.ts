@@ -27,3 +27,52 @@ const monthYear = new Intl.DateTimeFormat("en-US", {
 /** "Mar 2026". */
 export const formatMonthYear = (date: Date | string) =>
   monthYear.format(new Date(date));
+
+const shortDateCache = new Map<string, Intl.DateTimeFormat>();
+const dateTimeCache = new Map<string, Intl.DateTimeFormat>();
+const manilaDayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Manila",
+});
+
+function getCachedFormatter(
+  cache: Map<string, Intl.DateTimeFormat>,
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: string,
+) {
+  const key = timeZone ?? "__local__";
+  let formatter = cache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone });
+    cache.set(key, formatter);
+  }
+  return formatter;
+}
+
+/** "Nov 24, 2026". */
+export function formatShortDate(date: Date | string, timeZone?: string) {
+  return getCachedFormatter(
+    shortDateCache,
+    { month: "short", day: "numeric", year: "numeric" },
+    timeZone,
+  ).format(new Date(date));
+}
+
+/** "Nov 24, 2026, 2:30 PM". */
+export function formatDateTime(date: Date | string, timeZone?: string) {
+  return getCachedFormatter(
+    dateTimeCache,
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    },
+    timeZone,
+  ).format(new Date(date));
+}
+
+/** YYYY-MM-DD in Asia/Manila ("en-CA"). */
+export function formatManilaDay(date: Date | string = new Date()) {
+  return manilaDayFormat.format(new Date(date));
+}

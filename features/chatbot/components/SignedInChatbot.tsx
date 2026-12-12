@@ -27,6 +27,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { plural } from "@/lib/utils";
 import {
   CHAT_MAX_ASSISTANT_MESSAGE_LENGTH,
   CHAT_MAX_HISTORY,
@@ -71,20 +73,6 @@ type ChatErrorBody = {
 
 const STREAM_TIMEOUT_MS = 35_000;
 
-function useIsMobile(breakpoint = 768) {
-  const [mobile, setMobile] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
-    const update = () => setMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, [breakpoint]);
-
-  return mobile;
-}
-
 function formatQuotaLabel(quota: QuotaStatus | null, loading: boolean): string {
   if (!quota) {
     return loading ? "Checking allowance…" : "Ask about John Carlo";
@@ -92,8 +80,7 @@ function formatQuotaLabel(quota: QuotaStatus | null, loading: boolean): string {
   if (quota.isOwner) return "Unlimited (owner)";
   if (quota.globalExhausted) return "Resting until tomorrow";
   if (quota.remaining !== null) {
-    const noun = quota.remaining === 1 ? "question" : "questions";
-    return `${quota.remaining} ${noun} left today`;
+    return `${plural(quota.remaining, "question")} left today`;
   }
   return "Ask about John Carlo";
 }
@@ -450,7 +437,7 @@ export default function SignedInChatbot({
   userImageUrl?: string;
   trigger: ReactNode;
 }) {
-  const isMobile = useIsMobile();
+  const isMobile = useMediaQuery("(max-width: 767px)");
   const queryClient = useQueryClient();
 
   const [open, setOpen] = useState(true);

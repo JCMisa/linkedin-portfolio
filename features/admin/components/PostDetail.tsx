@@ -28,21 +28,13 @@ import {
   postsHref,
   type AdminRange,
 } from "../constants";
+import { formatShortDate } from "@/lib/time";
+import { plural } from "@/lib/utils";
 import type { PostAnalytics, PostEngager, PostMetric } from "../posts-queries";
 import { EditPostButton } from "./EditPostButton";
 import { BarList, fmt } from "@/components/shared/BarList";
 import { Panel, StatTile } from "./OverviewCards";
 import { TrendChart } from "./TrendChart";
-
-const plural = (n: number, word: string) =>
-  `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
-
-const postedOn = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
 
 /** The five things counted per post, in the order they're shown. */
 export const POST_METRICS: {
@@ -109,8 +101,9 @@ export function PostHeader({
               {project.title}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Posted {postedOn.format(project.createdAt)} · last {range} days
-              (Philippine time), compared with the {range} days before.
+              Posted {formatShortDate(project.createdAt, ADMIN_TIME_ZONE)} ·
+              last {range} days (Philippine time), compared with the {range}{" "}
+              days before.
             </p>
           </div>
         </div>
@@ -278,8 +271,7 @@ export function ShareChannels({
 function EngagerParts({ engager: e }: { engager: PostEngager }) {
   const parts = [
     e.comments > 0 && plural(e.comments, "comment"),
-    e.replies > 0 &&
-      `${fmt(e.replies)} ${e.replies === 1 ? "reply" : "replies"}`,
+    e.replies > 0 && plural(e.replies, "reply", "replies"),
     e.shares > 0 && plural(e.shares, "share"),
   ].filter(Boolean);
   return (

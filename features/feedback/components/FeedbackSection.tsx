@@ -1,15 +1,11 @@
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { MessageSquareQuoteIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { formatMonthYear } from "@/lib/time";
+import { plural } from "@/lib/utils";
 import { getApprovedFeedback } from "../queries";
 import { LeaveFeedbackButton } from "./LeaveFeedbackButton";
 import { StarRatingDisplay } from "./StarRatingDisplay";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 /**
  * Approved visitor feedback. The list is cached (tag "feedback"), so it is
@@ -36,8 +32,7 @@ export default async function FeedbackSection() {
           {average !== null && (
             <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
               <StarRatingDisplay rating={Math.round(average)} />
-              {average.toFixed(1)} from {feedback.length}{" "}
-              {feedback.length === 1 ? "visitor" : "visitors"}
+              {average.toFixed(1)} from {plural(feedback.length, "visitor")}
             </p>
           )}
         </div>
@@ -75,7 +70,7 @@ export default async function FeedbackSection() {
                   </p>
                   {item.reviewedAt && (
                     <p className="mt-auto text-xs text-muted-foreground">
-                      {dateFormat.format(item.reviewedAt)}
+                      {formatMonthYear(item.reviewedAt)}
                     </p>
                   )}
                 </article>

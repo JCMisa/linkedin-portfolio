@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import {
   CheckCircle2Icon,
   EyeOffIcon,
@@ -11,17 +10,11 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StarRatingDisplay } from "@/features/feedback/components/StarRatingDisplay";
 import type { FeedbackStatus } from "@/features/feedback/constants";
-import { cn } from "@/lib/utils";
+import { formatShortDate } from "@/lib/time";
 import { ADMIN_TIME_ZONE, FEEDBACK_TABS } from "../constants";
 import type { ReviewFeedbackRow } from "../queries";
+import { AdminTabs } from "./AdminTabs";
 import { FeedbackReviewActions } from "./FeedbackReviewActions";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
 
 const EMPTY: Record<
   FeedbackStatus,
@@ -53,47 +46,20 @@ export function FeedbackTabs({
   counts: Record<FeedbackStatus, number>;
 }) {
   return (
-    <nav aria-label="Feedback status" className="border-b">
-      <ul
-        data-drag-scroll
-        className="no-scrollbar -mb-px flex gap-1 overflow-x-auto"
-      >
-        {FEEDBACK_TABS.map(({ status, label }) => {
-          const current = status === active;
-          return (
-            <li key={status}>
-              <Link
-                href={
-                  status === "pending"
-                    ? "/admin/feedback"
-                    : `/admin/feedback?status=${status}`
-                }
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
-                  current
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 py-0.5 text-xs tabular-nums",
-                    current
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {counts[status]}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <AdminTabs
+      ariaLabel="Feedback status"
+      dragScroll
+      items={FEEDBACK_TABS.map(({ status, label }) => ({
+        key: status,
+        label,
+        href:
+          status === "pending"
+            ? "/admin/feedback"
+            : `/admin/feedback?status=${status}`,
+        current: status === active,
+        count: counts[status],
+      }))}
+    />
   );
 }
 
@@ -101,8 +67,8 @@ function ReviewCard({ row }: { row: ReviewFeedbackRow }) {
   const edited = row.updatedAt.getTime() - row.createdAt.getTime() > 60_000;
   const when =
     row.status === "pending" || !row.reviewedAt
-      ? `${edited ? "Edited" : "Sent"} ${dateFormat.format(row.updatedAt)}`
-      : `${row.status === "approved" ? "Published" : "Rejected"} ${dateFormat.format(row.reviewedAt)}`;
+      ? `${edited ? "Edited" : "Sent"} ${formatShortDate(row.updatedAt, ADMIN_TIME_ZONE)}`
+      : `${row.status === "approved" ? "Published" : "Rejected"} ${formatShortDate(row.reviewedAt, ADMIN_TIME_ZONE)}`;
 
   return (
     <article className="flex min-w-0 flex-col gap-4 rounded-lg bg-card p-4 sm:p-5">

@@ -1,11 +1,8 @@
 import "server-only";
-import { auth } from "@clerk/nextjs/server";
-import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { db } from "@/db";
-import { ResumeDownloads, Users } from "@/db/schema";
-import { checkLimit } from "@/lib/rate-limit";
-import { isBotRequest, visitorHash } from "@/lib/visitor";
+import { ResumeDownloads } from "@/db/schema";
+import { recordVisitorEvent } from "@/lib/analytics-recorder";
 
 /**
  * Counts a resume view or download. Never throws and never blocks the
@@ -18,29 +15,13 @@ export async function recordResumeEvent(
   resumeId: string,
   action: "view" | "download",
 ) {
-  try {
-    if (isBotRequest(req.headers)) return;
-
-    const { allowed } = await checkLimit(
-      "resumeEvent",
-      `${action}:${resumeId}:${visitorHash(req.headers)}`,
-    );
-    if (!allowed) return;
-
-    // Signed-in visitors are linked so the owner can see who opened it
-    const { userId: clerkId } = await auth();
-    let userId: number | null = null;
-    if (clerkId) {
-      const [row] = await db
-        .select({ id: Users.id })
-        .from(Users)
-        .where(eq(Users.userId, clerkId))
-        .limit(1);
-      userId = row?.id ?? null;
-    }
-
-    await db.insert(ResumeDownloads).values({ resumeId, action, userId });
-  } catch (error) {
-    console.error("[resume] count failed", error);
-  }
+  await recordVisitorEvent({
+    headers: req.headers,
+    bucket: "resumeEvent",
+    rateKey: `${action}:${resumeId}`,
+    logTag: "resume",
+    persist: async (userId) => {
+      await db.insert(ResumeDownloads).values({ resumeId, action, userId });
+    },
+  });
 }

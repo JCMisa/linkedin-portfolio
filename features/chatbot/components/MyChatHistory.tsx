@@ -5,40 +5,17 @@ import { useUser } from "@clerk/nextjs";
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageSquareIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { EmptyState } from "@/components/shared/EmptyState";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { StatusPill } from "@/components/shared/StatusPill";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getActionError } from "@/lib/action-result";
-import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/time";
 import { clearChatHistory, deleteChatLog } from "../actions";
-import { CHAT_OUTCOME_LABELS, type ChatOutcome } from "../constants";
+import { CHAT_OUTCOME_LABELS, CHAT_OUTCOME_TONE } from "../constants";
 import { chatKeys, useMyChatLogs } from "../hooks";
 import type { OwnChatLog } from "../queries";
-
-const OUTCOME_STYLE: Record<ChatOutcome, string> = {
-  answered: "bg-success/15 text-success",
-  refused: "bg-secondary text-secondary-foreground",
-  rate_limited: "bg-primary-soft text-primary",
-  error: "bg-destructive/15 text-destructive",
-};
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
 
 /** The signed-in member's saved chatbot questions, with delete and clear-all controls. */
 export function MyChatHistory({ initialLogs }: { initialLogs: OwnChatLog[] }) {
@@ -161,29 +138,22 @@ export function MyChatHistory({ initialLogs }: { initialLogs: OwnChatLog[] }) {
                         {item.question}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:hidden">
-                        <span
-                          className={cn(
-                            "inline-block rounded-full px-2 py-0.5 font-semibold sm:hidden",
-                            OUTCOME_STYLE[item.outcome],
-                          )}
+                        <StatusPill
+                          tone={CHAT_OUTCOME_TONE[item.outcome]}
+                          className="sm:hidden"
                         >
                           {CHAT_OUTCOME_LABELS[item.outcome]}
-                        </span>
-                        <span>{dateFormat.format(askedAt)}</span>
+                        </StatusPill>
+                        <span>{formatDateTime(askedAt)}</span>
                       </p>
                     </td>
                     <td className="hidden px-3 py-3 sm:table-cell">
-                      <span
-                        className={cn(
-                          "inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
-                          OUTCOME_STYLE[item.outcome],
-                        )}
-                      >
+                      <StatusPill tone={CHAT_OUTCOME_TONE[item.outcome]}>
                         {CHAT_OUTCOME_LABELS[item.outcome]}
-                      </span>
+                      </StatusPill>
                     </td>
                     <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
-                      {dateFormat.format(askedAt)}
+                      {formatDateTime(askedAt)}
                     </td>
                     <td className="px-3 py-3 text-right">
                       <Button
@@ -206,53 +176,26 @@ export function MyChatHistory({ initialLogs }: { initialLogs: OwnChatLog[] }) {
         </div>
       )}
 
-      <AlertDialog
+      <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this chatbot question?</AlertDialogTitle>
-            <AlertDialogDescription>
-              It will be removed for you and for John. This can&apos;t be
-              undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteOne}
-              disabled={busy}
-              className={buttonVariants({ variant: "destructive" })}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        pending={busy}
+        pendingLabel="Delete"
+        title="Delete this chatbot question?"
+        description="It will be removed for you and for John. This can't be undone."
+        onConfirm={handleDeleteOne}
+      />
 
-      <AlertDialog open={confirmClearAll} onOpenChange={setConfirmClearAll}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Clear all chatbot questions?</AlertDialogTitle>
-            <AlertDialogDescription>
-              All of your saved JCM AI questions will be deleted for you and for
-              John. Your daily question limit won&apos;t reset. This can&apos;t
-              be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleClearAll}
-              disabled={busy}
-              className={buttonVariants({ variant: "destructive" })}
-            >
-              Clear all
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmClearAll}
+        onOpenChange={setConfirmClearAll}
+        pending={busy}
+        confirmLabel="Clear all"
+        pendingLabel="Clear all"
+        title="Clear all chatbot questions?"
+        description="All of your saved JCM AI questions will be deleted for you and for John. Your daily question limit won't reset. This can't be undone."
+        onConfirm={handleClearAll}
+      />
     </section>
   );
 }

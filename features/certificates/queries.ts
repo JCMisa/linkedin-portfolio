@@ -12,6 +12,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { Certificates } from "@/db/schema";
+import { afterCursor, cursorTime, toPage } from "@/lib/keyset";
 import { CERTIFICATES_PAGE_SIZE } from "./constants";
 import {
   buildCertificatesDashboard,
@@ -96,18 +97,14 @@ export async function getCertificatesPage({
   limit,
 }: CertificatesQuery) {
   const filters = certificateConditions({ q, year });
-  let after: SQL | undefined;
-  if (cursor) {
-    const [at, id] = cursor.split("|");
-    after = sql`(${sortKey}, ${Certificates.id}) < (${at}::timestamp, ${id}::uuid)`;
-  }
+  const after = afterCursor(cursor, sortKey, Certificates.id);
 
   const [rows, total] = await Promise.all([
     db
       .select({
         ...getTableColumns(Certificates),
         // Full precision as text, so the cursor matches the row exactly
-        sortAt: sql<string>`to_char(${sortKey}, 'YYYY-MM-DD"T"HH24:MI:SS.US')`,
+        sortAt: cursorTime(sortKey),
       })
       .from(Certificates)
       .where(and(...filters, after))
@@ -122,12 +119,10 @@ export async function getCertificatesPage({
           .then(([row]) => row?.value ?? 0),
   ]);
 
-  const page = rows.slice(0, limit);
-  const last = page.at(-1);
+  const page = toPage(rows, limit, (c) => `${c.sortAt}|${c.id}`);
   return {
-    items: page.map(({ sortAt: _sortAt, ...certificate }) => certificate),
-    nextCursor:
-      rows.length > limit && last ? `${last.sortAt}|${last.id}` : null,
+    items: page.items.map(({ sortAt: _sortAt, ...certificate }) => certificate),
+    nextCursor: page.nextCursor,
     total,
   };
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UUID_PATTERN } from "@/lib/keyset-patterns";
 
 /** Shared by server actions (validation) and forms (Phase 5, react-hook-form). */
 
@@ -144,8 +145,10 @@ export const setCommentReactionSchema = z.object({
 
 export const commentIdSchema = z.object({ commentId: z.uuid() });
 
-const PROJECT_CURSOR_PATTERN =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PROJECT_CURSOR_PATTERN = new RegExp(
+  String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z\|${UUID_PATTERN}$`,
+  "i",
+);
 
 /** Query-string params for GET /api/projects (feed + search). */
 export const projectsQuerySchema = z.object({

@@ -4,8 +4,8 @@ import { ActivityIcon, EyeOffIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { activityLink, activityText, activityWho } from "../activity";
+import { FilterPills } from "./FilterPills";
 import { ACTIVITY_ICONS } from "../activity-icons";
 import type { ActivityEvent } from "../activity-queries";
 import {
@@ -55,30 +55,15 @@ const EMPTY: Record<ActivityFilter, { title: string; description: string }> = {
 
 export function ActivityFilters({ active }: { active: ActivityFilter }) {
   return (
-    <nav aria-label="Activity type">
-      <ul data-drag-scroll className="no-scrollbar flex gap-2 overflow-x-auto">
-        {ACTIVITY_FILTERS.map(({ value, label }) => {
-          const current = value === active;
-          return (
-            <li key={value} className="shrink-0">
-              <Link
-                href={activityHref(value)}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "block rounded-full border px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors",
-                  current
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterPills
+      ariaLabel="Activity type"
+      items={ACTIVITY_FILTERS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: activityHref(value),
+        current: value === active,
+      }))}
+    />
   );
 }
 
@@ -214,7 +199,7 @@ function ActivityRow({ event }: { event: ActivityEvent }) {
           </p>
           <Link href={targetHref} className="block">
             {quote && (
-              <p className="mt-1 line-clamp-2 border-l-2 pl-2 break-words text-muted-foreground">
+              <p className="mt-1 line-clamp-2 border-l-2 pl-2 wrap-break-word text-muted-foreground">
                 {quote}
               </p>
             )}

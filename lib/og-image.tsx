@@ -9,6 +9,7 @@ import {
 } from "@/features/projects/constants";
 import { env } from "@/lib/env";
 import { siteConfig, toMetaDescription } from "@/lib/seo";
+import { plural } from "@/lib/utils";
 
 export const ogImageSize = { width: 1200, height: 630 };
 export const ogImageAlt = `${siteConfig.name}, ${siteConfig.jobTitle}`;
@@ -169,10 +170,6 @@ export interface ProjectOgStats {
   shares: number;
 }
 
-function formatCount(n: number, singular: string, plural: string) {
-  return `${n.toLocaleString("en-US")} ${n === 1 ? singular : plural}`;
-}
-
 function categoryLabel(category: string | null): string | null {
   if (!category) return null;
   return PROJECT_CATEGORY_LABELS[category as ProjectCategory] ?? category;
@@ -195,9 +192,9 @@ export async function renderProjectOgImage(
   const totalComments = stats.comments + stats.replies;
 
   const statItems = [
-    formatCount(stats.reactions, "reaction", "reactions"),
-    formatCount(totalComments, "comment", "comments"),
-    formatCount(stats.shares, "share", "shares"),
+    plural(stats.reactions, "reaction"),
+    plural(totalComments, "comment"),
+    plural(stats.shares, "share"),
   ];
 
   return new ImageResponse(

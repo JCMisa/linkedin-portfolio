@@ -1,11 +1,8 @@
 import { ArrowRightIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { fmt } from "@/components/shared/BarList";
+import { plural } from "@/lib/utils";
 import type { OtherProject } from "../queries";
-
-const counted = (n: number, word: string) =>
-  `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 
 /** The project page's rail list of other projects. */
 export function MoreProjects({ projects }: { projects: OtherProject[] }) {
@@ -40,8 +37,8 @@ export function MoreProjects({ projects }: { projects: OtherProject[] }) {
                   {p.title}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {counted(p.reactionsCount, "reaction")} ·{" "}
-                  {counted(p.commentsCount, "comment")}
+                  {plural(p.reactionsCount, "reaction")} ·{" "}
+                  {plural(p.commentsCount, "comment")}
                 </span>
               </span>
             </Link>

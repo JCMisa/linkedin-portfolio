@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { keysetPattern, UUID_PATTERN } from "@/lib/keyset-patterns";
 import {
   ACTIVITY_FILTERS,
   ACTIVITY_KINDS,
@@ -23,10 +24,8 @@ import {
  * microsecond precision; anything else is rejected.
  */
 
-const TIME = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}`;
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const cursor = (key: string) =>
-  z.string().regex(new RegExp(`^${TIME}\\|${key}$`, "i"), "Invalid cursor");
+  z.string().regex(keysetPattern(key), "Invalid cursor");
 const search = z.string().trim().max(100).default("");
 
 export const adminMembersQuerySchema = z.object({
@@ -41,11 +40,11 @@ export const adminMembersQuerySchema = z.object({
 
 export const adminCommentsQuerySchema = z.object({
   q: search,
-  cursor: cursor(UUID),
+  cursor: cursor(UUID_PATTERN),
 });
 
 export const adminHiddenCommentsQuerySchema = z.object({
-  cursor: cursor(UUID),
+  cursor: cursor(UUID_PATTERN),
 });
 
 export const adminInboxQuerySchema = z.object({
@@ -60,7 +59,7 @@ export const adminInboxQuerySchema = z.object({
   type: z
     .enum(INBOX_TYPES.map((t) => t.value) as [InboxType, ...InboxType[]])
     .default("all"),
-  cursor: cursor(`(message|voice)\\|${UUID}`),
+  cursor: cursor(`(message|voice)\\|${UUID_PATTERN}`),
 });
 
 export const adminActivityQuerySchema = z.object({
@@ -73,7 +72,7 @@ export const adminActivityQuerySchema = z.object({
     )
     .default("all"),
   // "<time>|<kind>|<id>": a member's id is a number, the rest uuids
-  cursor: cursor(`(${ACTIVITY_KINDS.join("|")})\\|(\\d{1,10}|${UUID})`),
+  cursor: cursor(`(${ACTIVITY_KINDS.join("|")})\\|(\\d{1,10}|${UUID_PATTERN})`),
 });
 
 export const adminFeedbackQuerySchema = z.object({
@@ -85,7 +84,7 @@ export const adminFeedbackQuerySchema = z.object({
       ],
     )
     .default("pending"),
-  cursor: cursor(UUID),
+  cursor: cursor(UUID_PATTERN),
 });
 
 const positiveInt = z.union([
@@ -102,7 +101,7 @@ export const adminMemberActivityQuerySchema = z.object({
   tab: z
     .enum(MEMBER_TABS.map((t) => t.value) as [MemberTab, ...MemberTab[]])
     .default("comments"),
-  cursor: cursor(UUID),
+  cursor: cursor(UUID_PATTERN),
 });
 
 export const adminChatbotQuerySchema = z.object({
@@ -114,5 +113,5 @@ export const adminChatbotQuerySchema = z.object({
       ],
     )
     .default("all"),
-  cursor: cursor(UUID),
+  cursor: cursor(UUID_PATTERN),
 });

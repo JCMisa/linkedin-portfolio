@@ -9,14 +9,21 @@ export default defineConfig([
     rules: {
       // Allow intentionally unused args/vars when prefixed with "_"
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         {
           argsIgnorePattern: "^_",
           varsIgnorePattern: "^_",
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      "no-console": ["error", { allow: ["warn", "error"] }],
+      "react/button-has-type": "error",
     },
+  },
+  {
+    // Local CLI verification and screenshot scripts write reports to stdout.
+    files: ["scripts/**/*.mjs", ".agents/**/*.mjs", ".claude/**/*.mjs"],
+    rules: { "no-console": "off" },
   },
   globalIgnores([
     ".next/**",

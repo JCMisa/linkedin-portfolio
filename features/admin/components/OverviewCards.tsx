@@ -26,12 +26,9 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { StarRatingDisplay } from "@/features/feedback/components/StarRatingDisplay";
 import { topicLabel } from "@/features/concerns/constants";
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 import { ADMIN_RANGES, inboxHref, type AdminRange } from "../constants";
 import type { ActivityItem, AdminOverview, PeriodCount } from "../queries";
-
-const plural = (n: number, word: string) =>
-  `${fmt(n)} ${word}${n === 1 ? "" : "s"}`;
 
 /** Shared card surface + heading. */
 export function Panel({

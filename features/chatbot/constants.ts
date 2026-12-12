@@ -59,3 +59,13 @@ export const CHAT_OUTCOME_LABELS: Record<ChatOutcome, string> = {
   rate_limited: "Rate limited",
   error: "Error",
 };
+
+export const CHAT_OUTCOME_TONE: Record<
+  ChatOutcome,
+  "success" | "secondary" | "primary" | "destructive"
+> = {
+  answered: "success",
+  refused: "secondary",
+  rate_limited: "primary",
+  error: "destructive",
+};

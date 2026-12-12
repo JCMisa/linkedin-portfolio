@@ -205,6 +205,32 @@ phase-by-phase plan and notes are in git history as
     `MyChatHistory` on `/contact/assistant`, owner-only `/admin/chatbot` KPIs,
     Manila global Redis cap, daily `TrendChart`, and keyset-paginated logs
     (`features/admin/chatbot-queries.ts`), plus updated `/privacy` disclosures.
+- **QA hardening, performance & shared primitives** (finished 2026-12-12,
+  plan `docs/plans/qa-hardening-and-perf.md`, review `docs/qa-review-2026-12-12.md`):
+  - **Security & reliability (Phase 1):** CSRF `Origin` guard on `POST /api/chat`
+    with unit tests (`app/api/chat/route.test.ts`), tightened CSP (`img-src` /
+    `connect-src`), hardened `visitorHash` IP header precedence, normalized
+    `signInHref` (`lib/sign-in-href.ts`), removed debug logs, and fixed error
+    handling across `SignedInChatbot`, `MyChatHistory`, `MyConcerns`, and
+    `AdminProfileEditor`.
+  - **Performance, caching & DB indexes (Phase 2):** added `"use cache"` to
+    `getOtherProjects`, `getFeaturedProjects`, `getProjectsDashboardStats`,
+    `getCertificatesDashboardStats`, `getCertificatesInitialPage`, and
+    `getExperienceDashboardData` (with tag invalidations across admin/project/
+    certificate/profile actions); hoisted project comment reads out of
+    correlated subqueries (`projects/queries.ts`); added composite `pg_trgm` /
+    B-tree / partial indexes in `db/schema.ts` (migration
+    `0020_fast_mikhail_rasputin.sql`); added `sizes` hints and dynamic
+    imports for heavy dialogs/markdown.
+  - **Shared primitives, server helpers, config & tests (Phase 3):** extracted
+    `StatusPill`, `ConfirmDialog`, `KpiTile`, `FilterPills`, `AdminTabs`,
+    `hooks/use-media-query.ts`, centralized formatters in `lib/time.ts` /
+    `plural()` in `lib/utils.ts`, shared `lib/analytics-recorder.ts`,
+    `lib/keyset-patterns.ts` + unified `lib/keyset.ts`, `firstParam()`,
+    `localDayText()`, and `features/chatbot/lib/history-writes.ts`; tightened
+    `tsconfig.json` and `eslint.config.mjs`; added tests for `lib/visitor.ts`,
+    `lib/rate-limit.ts`, `features/projects/lib/view-recorder.ts`,
+    `lib/keyset.ts`, `features/search/rank.ts`, and chatbot history writes.
 
 ## Known behavior (by design)
 
@@ -230,5 +256,5 @@ phase-by-phase plan and notes are in git history as
 Tasks 1–23 (sign-in pages, "Me" menu, theme icon, translation, projects
 dashboard, experience dashboard, certificates dashboard, profile header,
 profile sections, featured projects, skills link, edge fades, member profiles,
-JCM AI chatbot, comments & notifications, and analytics & housekeeping) are
-done.
+JCM AI chatbot, comments & notifications, analytics & housekeeping, and
+QA hardening & performance) are done.

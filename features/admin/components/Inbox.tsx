@@ -18,6 +18,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { topicLabel, type ConcernStatus } from "@/features/concerns/constants";
+import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_TIME_ZONE,
@@ -27,20 +28,14 @@ import {
   type InboxParams,
 } from "../constants";
 import type { InboxDetail, InboxItem, InboxList } from "../inbox-queries";
+import { AdminTabs } from "./AdminTabs";
+import { FilterPills } from "./FilterPills";
 import { InboxDeleteButton } from "./InboxDeleteButton";
 import { InboxStatusControl } from "./InboxStatusControl";
 
 const shortDate = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
-const fullDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
   timeZone: ADMIN_TIME_ZONE,
 });
 
@@ -91,71 +86,27 @@ export function InboxFilters({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <nav aria-label="Status" className="border-b">
-        <ul
-          data-drag-scroll
-          className="no-scrollbar -mb-px flex gap-1 overflow-x-auto"
-        >
-          {INBOX_STATUS_TABS.map(({ value, label }) => {
-            const current = params.status === value;
-            return (
-              <li key={value}>
-                <Link
-                  href={inboxHref({ status: value, type: params.type })}
-                  aria-current={current ? "page" : undefined}
-                  scroll={false}
-                  className={cn(
-                    "flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
-                    current
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {label}
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 text-xs tabular-nums",
-                      current
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {counts[value]}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <AdminTabs
+        ariaLabel="Status"
+        dragScroll
+        items={INBOX_STATUS_TABS.map(({ value, label }) => ({
+          key: value,
+          label,
+          href: inboxHref({ status: value, type: params.type }),
+          current: params.status === value,
+          count: counts[value],
+        }))}
+      />
 
-      <nav aria-label="Type">
-        <ul
-          data-drag-scroll
-          className="no-scrollbar flex gap-2 overflow-x-auto"
-        >
-          {INBOX_TYPES.map(({ value, label }) => {
-            const current = params.type === value;
-            return (
-              <li key={value} className="shrink-0">
-                <Link
-                  href={inboxHref({ status: params.status, type: value })}
-                  aria-current={current ? "page" : undefined}
-                  scroll={false}
-                  className={cn(
-                    "block rounded-full border px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors",
-                    current
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <FilterPills
+        ariaLabel="Type"
+        items={INBOX_TYPES.map(({ value, label }) => ({
+          key: value,
+          label,
+          href: inboxHref({ status: params.status, type: value }),
+          current: params.type === value,
+        }))}
+      />
     </div>
   );
 }
@@ -402,7 +353,7 @@ export function InboxDetailPanel({
               <p className="text-xs text-muted-foreground">
                 {detail.topicLabel} ·{" "}
                 <time dateTime={detail.createdAt.toISOString()}>
-                  {fullDate.format(detail.createdAt)}
+                  {formatDateTime(detail.createdAt, ADMIN_TIME_ZONE)}
                 </time>
               </p>
             </div>

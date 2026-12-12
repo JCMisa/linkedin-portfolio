@@ -1,16 +1,13 @@
 import "server-only";
 import { redis } from "@/lib/redis";
+import { formatManilaDay } from "@/lib/time";
 import { CHAT_DAILY_GLOBAL_LIMIT, CHAT_DAILY_USER_LIMIT } from "../constants";
 
 const KEY_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 /** Days are counted in the owner's time zone (resets at Manila midnight). */
-const manilaDayFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Manila",
-});
-
 export function manilaDayKey(date: Date = new Date()): string {
-  return manilaDayFormatter.format(date);
+  return formatManilaDay(date);
 }
 
 export function chatUserDailyKey(

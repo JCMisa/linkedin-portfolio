@@ -1,5 +1,6 @@
 import "server-only";
 import { redis } from "@/lib/redis";
+import { formatManilaDay } from "@/lib/time";
 import { VOICE_CALL_DAILY_LIMIT } from "../constants";
 
 /*
@@ -9,8 +10,7 @@ import { VOICE_CALL_DAILY_LIMIT } from "../constants";
  */
 
 /** Days are counted in the owner's time zone (resets at Manila midnight). */
-const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" });
-const keyFor = (date: Date) => `voice:daily:${today.format(date)}`;
+const keyFor = (date: Date) => `voice:daily:${formatManilaDay(date)}`;
 const KEY_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 /**

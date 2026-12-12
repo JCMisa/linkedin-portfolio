@@ -14,7 +14,7 @@ import {
   PhoneOff,
 } from "lucide-react";
 // Utility to merge Tailwind classes conditionally
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 // Shadcn UI components
 import { Button } from "@/components/ui/button";
 // Joins calls the server created (no Vapi key in the browser)
@@ -84,8 +84,6 @@ const errorMessage = (error: unknown, fallback: string) =>
   error instanceof HttpError
     ? ((error.body as { error?: string } | null)?.error ?? fallback)
     : fallback;
-
-const plural = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
 
 const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
   const router = useRouter();
@@ -610,8 +608,8 @@ const VoiceAgent = ({ userName, credits: initialCredits }: VoiceAgentProps) => {
                 Start conversation
               </Button>
               <p className="text-sm text-muted-foreground">
-                {plural(credits)} left · up to {formatCallLimit(maxDuration)}{" "}
-                each
+                {plural(credits, "call")} left · up to{" "}
+                {formatCallLimit(maxDuration)} each
               </p>
             </div>
           ) : (

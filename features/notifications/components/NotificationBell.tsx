@@ -77,7 +77,6 @@ export default function NotificationBell({
 
   const buttonProps = {
     ref: buttonRef,
-    type: "button" as const,
     onClick: toggle,
     "aria-label": label,
     "aria-haspopup": "dialog" as const,
@@ -122,6 +121,7 @@ export default function NotificationBell({
         <PopoverAnchor asChild>
           {variant === "nav" ? (
             <button
+              type="button"
               {...buttonProps}
               className={cn(
                 "flex h-13 w-14 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 transition-colors xl:w-18 2xl:w-20",
@@ -139,7 +139,7 @@ export default function NotificationBell({
               </span>
             </button>
           ) : (
-            <Button {...buttonProps} variant="ghost" size="icon">
+            <Button type="button" {...buttonProps} variant="ghost" size="icon">
               {icon}
             </Button>
           )}

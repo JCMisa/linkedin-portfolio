@@ -80,21 +80,23 @@ into three incremental, verified phases.
 
 ## Phase 3: Reusable UI Primitives, Server Helpers, Config Tightening & Tests
 
-- [ ] **Shared UI components & formatters:**
+- [x] **Shared UI components & formatters:**
   - Extract `components/shared/StatusPill.tsx`,
     `components/shared/ConfirmDialog.tsx`, `components/shared/KpiTile.tsx`,
     `features/admin/components/FilterPills.tsx`, and
     `features/admin/components/AdminTabs.tsx`.
   - Centralize `Intl.DateTimeFormat` helpers in `lib/time.ts`, `plural()` in
     `lib/utils.ts`, and `hooks/use-media-query.ts`.
-- [ ] **Shared server helpers & config tightening:**
+- [x] **Shared server helpers & config tightening:**
   - Extract `lib/analytics-recorder.ts`, unify `lib/keyset.ts` usage across
     `certificates/queries.ts` and `projects/queries.ts`, and hoist
     `firstParam()` / `localDayText()`.
   - Tighten `eslint.config.mjs` (`no-console`, `react/button-has-type`,
-    `no-unused-vars: error`) and `tsconfig.json` (`noFallthroughCasesInSwitch`,
-    `noImplicitOverride`, drop `allowJs`).
-- [ ] **Test coverage & final verification:**
+    `noUnused` rules in `eslint.config.mjs` (`no-console`,
+    `react/button-has-type`, `no-unused-vars: error`) and `tsconfig.json`
+    (`noFallthroughCasesInSwitch`, `noImplicitOverride`; Next.js 16 enforces
+    `allowJs: true` during build).
+- [x] **Test coverage & final verification:**
   - Add unit/DB tests for `lib/visitor.ts`, `lib/rate-limit.ts`,
     `features/projects/lib/view-recorder.ts`, `lib/keyset.ts`,
     `features/search/rank.ts`, and chatbot history ownership deletes.

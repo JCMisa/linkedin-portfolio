@@ -11,19 +11,11 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { setCommentHidden } from "@/features/projects/actions/comments";
 import { getActionError } from "@/lib/action-result";
+import { formatDateTime } from "@/lib/time";
 import { ADMIN_TIME_ZONE, memberHref } from "../constants";
 import { useRefreshAdmin } from "../hooks";
 import type { HiddenComment } from "../posts-queries";
 import { CommentDeleteButton } from "./CommentDeleteButton";
-
-const hiddenOn = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: ADMIN_TIME_ZONE,
-});
 
 /** Shows a hidden comment to everyone again. */
 function UnhideButton({
@@ -133,7 +125,7 @@ export function HiddenCommentsList({
                       <EyeOffIcon className="size-3" aria-hidden />
                       Hidden{" "}
                       <time dateTime={c.hiddenAt.toISOString()}>
-                        {hiddenOn.format(c.hiddenAt)}
+                        {formatDateTime(c.hiddenAt, ADMIN_TIME_ZONE)}
                       </time>
                     </p>
                     {c.content && (

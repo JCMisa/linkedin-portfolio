@@ -12,14 +12,17 @@ import {
 } from "lucide-react";
 import { fmt } from "@/components/shared/BarList";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { KpiTile } from "@/components/shared/KpiTile";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
+import { StatusPill } from "@/components/shared/StatusPill";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CHAT_OUTCOME_LABELS,
+  CHAT_OUTCOME_TONE,
   CHAT_OUTCOMES,
   type ChatOutcome,
 } from "@/features/chatbot/constants";
-import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/time";
 import type { ChatbotAnalyticsData, ChatbotLogItem } from "../chatbot-queries";
 import {
   ADMIN_TIME_ZONE,
@@ -29,15 +32,9 @@ import {
   type AdminRange,
   type ChatbotOutcomeFilter,
 } from "../constants";
+import { FilterPills } from "./FilterPills";
 import { Panel, StatTile } from "./OverviewCards";
 import { TrendChart } from "./TrendChart";
-
-const OUTCOME_STYLE: Record<ChatOutcome, string> = {
-  answered: "bg-success/15 text-success",
-  refused: "bg-secondary text-secondary-foreground",
-  rate_limited: "bg-primary-soft text-primary",
-  error: "bg-destructive/15 text-destructive",
-};
 
 const OUTCOME_METRICS: {
   key: ChatOutcome;
@@ -71,15 +68,6 @@ const OUTCOME_METRICS: {
   },
 ];
 
-const askedFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: ADMIN_TIME_ZONE,
-});
-
 /** Windowed chatbot KPIs + unique chatters + today's Manila global Redis cap. */
 export function ChatbotStatTiles({ data }: { data: ChatbotAnalyticsData }) {
   const { range, totals, uniqueChatters, todayGlobalUsed, todayGlobalLimit } =
@@ -106,30 +94,19 @@ export function ChatbotStatTiles({ data }: { data: ChatbotAnalyticsData }) {
         count={uniqueChatters}
         range={range}
       />
-      <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-card p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm text-muted-foreground">
-            Today&apos;s global cap
-          </p>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-            <BotIcon className="size-4" aria-hidden />
-          </span>
-        </div>
-        <p className="flex flex-wrap items-baseline gap-x-1.5 text-2xl font-semibold tabular-nums">
-          {fmt(todayGlobalUsed)}
-          <span className="text-sm font-normal text-muted-foreground">
-            / {fmt(todayGlobalLimit)}
-          </span>
-        </p>
-        <div className="space-y-0.5">
-          <p className="text-xs text-muted-foreground">
-            {pct}% of daily Redis cap
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Resets Manila midnight
-          </p>
-        </div>
-      </div>
+      <KpiTile
+        icon={BotIcon}
+        label="Today's global cap"
+        value={
+          <>
+            {fmt(todayGlobalUsed)}{" "}
+            <span className="text-sm font-normal text-muted-foreground">
+              / {fmt(todayGlobalLimit)}
+            </span>
+          </>
+        }
+        hint={`${pct}% of daily Redis cap · Resets Manila midnight`}
+      />
     </div>
   );
 }
@@ -183,30 +160,15 @@ export function ChatbotOutcomeFilters({
   active: ChatbotOutcomeFilter;
 }) {
   return (
-    <nav aria-label="Chatbot outcome filter">
-      <ul data-drag-scroll className="no-scrollbar flex gap-2 overflow-x-auto">
-        {CHATBOT_OUTCOME_FILTERS.map(({ value, label }) => {
-          const current = value === active;
-          return (
-            <li key={value} className="shrink-0">
-              <Link
-                href={chatbotHref(range, value)}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "block rounded-full border px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors",
-                  current
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterPills
+      ariaLabel="Chatbot outcome filter"
+      items={CHATBOT_OUTCOME_FILTERS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: chatbotHref(range, value),
+        current: value === active,
+      }))}
+    />
   );
 }
 
@@ -265,19 +227,14 @@ export function ChatbotLogsRows({
                     >
                       {item.userName}
                     </Link>
-                    <span
-                      className={cn(
-                        "inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
-                        OUTCOME_STYLE[item.outcome],
-                      )}
-                    >
+                    <StatusPill tone={CHAT_OUTCOME_TONE[item.outcome]}>
                       {CHAT_OUTCOME_LABELS[item.outcome]}
-                    </span>
+                    </StatusPill>
                     <span className="text-xs text-muted-foreground">
-                      {askedFormat.format(askedAt)}
+                      {formatDateTime(askedAt, ADMIN_TIME_ZONE)}
                     </span>
                   </div>
-                  <p className="text-sm break-words text-foreground">
+                  <p className="text-sm wrap-break-word text-foreground">
                     {item.question}
                   </p>
                 </div>

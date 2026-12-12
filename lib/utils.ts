@@ -8,3 +8,12 @@ import { twMerge } from "tailwind-merge";
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+/** Simple singular/plural label formatter, e.g. `plural(3, "post") -> "3 posts"`. */
+export function plural(
+  count: number,
+  singular: string,
+  pluralForm = `${singular}s`,
+) {
+  return `${count.toLocaleString("en-US")} ${count === 1 ? singular : pluralForm}`;
+}

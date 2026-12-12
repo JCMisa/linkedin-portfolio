@@ -7,22 +7,17 @@ import { PROJECTS_TAG } from "@/features/projects/queries";
 import { CERTIFICATES_TAG } from "@/features/certificates/queries";
 import { getPersonalInfo, PERSONAL_INFO_TAG } from "@/features/profile/queries";
 import { richTextToPlainText } from "@/lib/rich-text";
+import { formatMonthYear } from "@/lib/time";
 import type { SearchItem } from "./constants";
 
 /** Long descriptions still match on their opening; this keeps the payload small. */
 const clip = (text: string | null | undefined, max = 400) =>
   (text ?? "").slice(0, max);
 
-const monthYear = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 /** "2026-06-08" → "Jun 2026" (left as-is if it isn't a date). */
 function formatMonth(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : monthYear.format(date);
+  return Number.isNaN(date.getTime()) ? value : formatMonthYear(date);
 }
 
 /**
@@ -80,7 +75,7 @@ export async function getSearchIndex(): Promise<SearchItem[]> {
       kind: "certificate",
       id: c.id,
       title: c.title,
-      subtitle: c.acquiredDate ? monthYear.format(c.acquiredDate) : undefined,
+      subtitle: c.acquiredDate ? formatMonthYear(c.acquiredDate) : undefined,
       href: "/certificates",
       keywords: [clip(richTextToPlainText(c.description ?? ""))],
     })),

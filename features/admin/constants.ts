@@ -10,13 +10,19 @@ import { CONCERN_TOPICS } from "@/features/concerns/constants";
 /** Days are counted in the owner's local time. */
 export const ADMIN_TIME_ZONE = "Asia/Manila";
 
+/** Extracts the first scalar value from a Next.js query/search param. */
+export function firstParam(value: unknown): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === "string" ? raw : undefined;
+}
+
 export const ADMIN_RANGES = [7, 30, 90] as const;
 export type AdminRange = (typeof ADMIN_RANGES)[number];
 export const DEFAULT_ADMIN_RANGE: AdminRange = 30;
 
 /** `?range=` → a supported window (anything else falls back to 30 days). */
 export function parseAdminRange(value: unknown): AdminRange {
-  const n = Number(Array.isArray(value) ? value[0] : value);
+  const n = Number(firstParam(value));
   return (ADMIN_RANGES as readonly number[]).includes(n)
     ? (n as AdminRange)
     : DEFAULT_ADMIN_RANGE;
@@ -82,7 +88,7 @@ export const DEFAULT_POST_SORT: PostSort = "engagement";
 
 /** `?sort=` → a supported order (anything else falls back to the total). */
 export function parsePostSort(value: unknown): PostSort {
-  const v = Array.isArray(value) ? value[0] : value;
+  const v = firstParam(value);
   return POST_SORTS.some((s) => s.value === v)
     ? (v as PostSort)
     : DEFAULT_POST_SORT;
@@ -103,7 +109,7 @@ export const POSTS_VIEWS = [
 export type PostsView = (typeof POSTS_VIEWS)[number]["value"];
 
 export const parsePostsView = (value: unknown): PostsView =>
-  (Array.isArray(value) ? value[0] : value) === "hidden" ? "hidden" : "posts";
+  firstParam(value) === "hidden" ? "hidden" : "posts";
 
 /** /admin/posts for a view (the posts view is the default). */
 export const postsViewHref = (view: PostsView) =>
@@ -125,7 +131,7 @@ export type FeedbackTabStatus = (typeof FEEDBACK_TABS)[number]["status"];
 
 /** `?status=` → a tab (defaults to pending). */
 export function parseFeedbackTab(value: unknown): FeedbackTabStatus {
-  const v = Array.isArray(value) ? value[0] : value;
+  const v = firstParam(value);
   return FEEDBACK_TABS.some((t) => t.status === v)
     ? (v as FeedbackTabStatus)
     : "pending";
@@ -165,11 +171,9 @@ const ITEM_PATTERN =
 export function parseInboxParams(
   params: Record<string, string | string[] | undefined>,
 ): InboxParams {
-  const first = (v: string | string[] | undefined) =>
-    Array.isArray(v) ? v[0] : v;
-  const status = first(params.status);
-  const type = first(params.type);
-  const match = first(params.item)?.match(ITEM_PATTERN);
+  const status = firstParam(params.status);
+  const type = firstParam(params.type);
+  const match = firstParam(params.item)?.match(ITEM_PATTERN);
   return {
     status: INBOX_STATUS_TABS.some((t) => t.value === status)
       ? (status as InboxStatusFilter)
@@ -224,7 +228,7 @@ export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number]["value"];
 
 /** `?kind=` → a filter (anything else shows everything). */
 export function parseActivityFilter(value: unknown): ActivityFilter {
-  const v = Array.isArray(value) ? value[0] : value;
+  const v = firstParam(value);
   return ACTIVITY_FILTERS.some((f) => f.value === v)
     ? (v as ActivityFilter)
     : "all";
@@ -258,12 +262,10 @@ export type UsersParams = { view: UserView; filter: MemberFilter; q: string };
 export function parseUsersParams(
   params: Record<string, string | string[] | undefined>,
 ): UsersParams {
-  const first = (v: string | string[] | undefined) =>
-    Array.isArray(v) ? v[0] : v;
   return {
-    view: first(params.view) === "comments" ? "comments" : "members",
-    filter: first(params.filter) === "out" ? "out" : "all",
-    q: (first(params.q) ?? "").trim().slice(0, 100),
+    view: firstParam(params.view) === "comments" ? "comments" : "members",
+    filter: firstParam(params.filter) === "out" ? "out" : "all",
+    q: (firstParam(params.q) ?? "").trim().slice(0, 100),
   };
 }
 
@@ -289,7 +291,7 @@ export const DEFAULT_MEMBER_TAB: MemberTab = "comments";
 
 /** `?tab=` → a member profile tab (anything else falls back to comments). */
 export function parseMemberTab(value: unknown): MemberTab {
-  const v = Array.isArray(value) ? value[0] : value;
+  const v = firstParam(value);
   return MEMBER_TABS.some((t) => t.value === v)
     ? (v as MemberTab)
     : DEFAULT_MEMBER_TAB;
@@ -318,7 +320,7 @@ export type ChatbotOutcomeFilter =
 
 /** `?outcome=` → a supported filter (anything else falls back to "all"). */
 export function parseChatbotOutcome(value: unknown): ChatbotOutcomeFilter {
-  const v = Array.isArray(value) ? value[0] : value;
+  const v = firstParam(value);
   return CHATBOT_OUTCOME_FILTERS.some((f) => f.value === v)
     ? (v as ChatbotOutcomeFilter)
     : "all";

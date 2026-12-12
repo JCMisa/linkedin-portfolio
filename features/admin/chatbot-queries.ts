@@ -19,7 +19,7 @@ import {
   inCurrent,
   inPrevious,
   lastLocalDays,
-  localDate,
+  localDayText,
   toSeries,
 } from "./sql";
 
@@ -105,7 +105,7 @@ export async function getChatbotAnalytics(
           .from(ChatLogs),
         db
           .select({
-            day: sql<string>`to_char(${localDate(ChatLogs.createdAt)}, 'YYYY-MM-DD')`,
+            day: localDayText(ChatLogs.createdAt),
             outcome: ChatLogs.outcome,
             n: count(),
           })

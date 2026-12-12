@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { keysetPattern, UUID_PATTERN } from "@/lib/keyset-patterns";
 import { richTextFieldSchema } from "@/lib/rich-text-schema";
 import {
   CERTIFICATE_DESCRIPTION_MAX_HTML,
@@ -31,10 +32,7 @@ export const certificatesQuerySchema = z.object({
   year: z.coerce.number().int().min(1970).max(2100).optional(),
   cursor: z
     .string()
-    .regex(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\|[0-9a-f-]{36}$/i,
-      "Invalid cursor",
-    )
+    .regex(keysetPattern(UUID_PATTERN), "Invalid cursor")
     .optional(),
   limit: z.coerce.number().int().min(1).max(24).default(CERTIFICATES_PAGE_SIZE),
 });

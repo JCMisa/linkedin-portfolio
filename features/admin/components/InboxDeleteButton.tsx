@@ -5,18 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRefreshAdmin } from "../hooks";
 import { LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 import { deleteConcern } from "@/features/concerns/actions";
 import { deleteInquiry } from "@/features/contact/actions";
 import { getActionError } from "@/lib/action-result";
@@ -58,8 +48,10 @@ export function InboxDeleteButton({
     });
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button
           type="button"
           variant="ghost"
@@ -74,29 +66,14 @@ export function InboxDeleteButton({
           )}
           Delete
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            Delete this {voice ? "voice call" : "message"} from {name}?
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {voice
-              ? "The summary and transcript are removed for good. Their used call credit isn't returned."
-              : "It's removed for you and from the sender's list on the contact page."}{" "}
-            This can&apos;t be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={remove}
-            className={buttonVariants({ variant: "destructive" })}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+      title={`Delete this ${voice ? "voice call" : "message"} from ${name}?`}
+      description={`${
+        voice
+          ? "The summary and transcript are removed for good. Their used call credit isn't returned."
+          : "It's removed for you and from the sender's list on the contact page."
+      } This can't be undone.`}
+      onConfirm={remove}
+    />
   );
 }

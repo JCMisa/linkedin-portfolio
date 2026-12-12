@@ -14,8 +14,7 @@ import {
 import { adjustCalls } from "@/features/users/actions";
 import { GRANT_PRESETS, MAX_GRANT } from "@/features/users/constants";
 import { getActionError } from "@/lib/action-result";
-
-const plural = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
+import { plural } from "@/lib/utils";
 
 /**
  * Gives a member more voice-assistant calls, with Undo in the toast. The
@@ -49,8 +48,8 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
       if (remaining === null) return;
       setOpen(false);
       setCustom("");
-      toast.success(`Added ${plural(amount)} for ${name}.`, {
-        description: `They now have ${plural(remaining)}.`,
+      toast.success(`Added ${plural(amount, "call")} for ${name}.`, {
+        description: `They now have ${plural(remaining, "call")}.`,
         action: {
           label: "Undo",
           onClick: async () => {
@@ -88,7 +87,7 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
               size="sm"
               disabled={isPending}
               onClick={() => grant(amount)}
-              aria-label={`Add ${plural(amount)}`}
+              aria-label={`Add ${plural(amount, "call")}`}
             >
               +{amount}
             </Button>

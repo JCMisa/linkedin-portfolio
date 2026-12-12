@@ -12,7 +12,8 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { formatShortDate } from "@/lib/time";
+import { cn, plural } from "@/lib/utils";
 import {
   ADMIN_TIME_ZONE,
   MEMBER_FILTERS,
@@ -23,15 +24,10 @@ import {
   type UsersParams,
 } from "../constants";
 import type { AdminComment, Member } from "../users-queries";
+import { AdminTabs } from "./AdminTabs";
 import { CommentDeleteButton } from "./CommentDeleteButton";
+import { FilterPills } from "./FilterPills";
 import { GrantCalls } from "./GrantCalls";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
 
 /* ------------------------------------------------------------------------ */
 /* Tabs and search                                                           */
@@ -39,30 +35,15 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export function UsersTabs({ active }: { active: UsersParams["view"] }) {
   return (
-    <nav aria-label="Users view" className="border-b">
-      <ul className="-mb-px flex gap-1">
-        {USER_VIEWS.map(({ value, label }) => {
-          const current = value === active;
-          return (
-            <li key={value}>
-              <Link
-                href={usersHref({ view: value })}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "block border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
-                  current
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <AdminTabs
+      ariaLabel="Users view"
+      items={USER_VIEWS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: usersHref({ view: value }),
+        current: value === active,
+      }))}
+    />
   );
 }
 
@@ -126,31 +107,16 @@ export function MemberFilters({
   counts: Record<MemberFilter, number>;
 }) {
   return (
-    <nav aria-label="Filter members">
-      <ul data-drag-scroll className="no-scrollbar flex gap-2 overflow-x-auto">
-        {MEMBER_FILTERS.map(({ value, label }) => {
-          const current = params.filter === value;
-          return (
-            <li key={value} className="shrink-0">
-              <Link
-                href={usersHref({ filter: value, q: params.q })}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors",
-                  current
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {label}
-                <span className="tabular-nums">{counts[value]}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterPills
+      ariaLabel="Filter members"
+      items={MEMBER_FILTERS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: usersHref({ filter: value, q: params.q }),
+        current: params.filter === value,
+        count: counts[value],
+      }))}
+    />
   );
 }
 
@@ -167,7 +133,7 @@ function activityText(m: Member) {
   ] as const;
   const text = parts
     .filter(([n]) => n > 0)
-    .map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`)
+    .map(([n, word]) => plural(n, word))
     .join(" · ");
   return text || "No activity yet";
 }
@@ -261,7 +227,7 @@ export function MembersTable({
                         {m.email}
                       </p>
                       <p className="truncate text-xs text-muted-foreground 2xl:hidden">
-                        Joined {dateFormat.format(m.joinedAt)}
+                        Joined {formatShortDate(m.joinedAt, ADMIN_TIME_ZONE)}
                       </p>
                       <p className="text-xs text-muted-foreground md:hidden">
                         {activityText(m)}
@@ -270,7 +236,7 @@ export function MembersTable({
                   </div>
                 </td>
                 <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground 2xl:table-cell">
-                  {dateFormat.format(m.joinedAt)}
+                  {formatShortDate(m.joinedAt, ADMIN_TIME_ZONE)}
                 </td>
                 <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
                   {activityText(m)}
@@ -372,7 +338,7 @@ export function CommentsList({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     <time dateTime={c.createdAt.toISOString()}>
-                      {dateFormat.format(c.createdAt)}
+                      {formatShortDate(c.createdAt, ADMIN_TIME_ZONE)}
                     </time>
                   </p>
                   <p className="mt-1 text-sm wrap-break-word whitespace-pre-line">
