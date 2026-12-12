@@ -96,7 +96,7 @@ comments and the notification bell.
 
 ## Phase 4: Expanded visitor notifications (18) & Single-item read (19)
 
-- [ ] **More visitor notifications (`18`):**
+- [x] **More visitor notifications (`18`):**
   - Extend `ActivityKind` / `ACTIVITY_ICONS` cleanly for comment reactions
     (`comment_reaction`) and `@mentions` (`mention`), or map notification kinds
     explicitly in `features/notifications/`.
@@ -107,7 +107,7 @@ comments and the notification bell.
     2. Non-self `@mentions` (`CommentMentions` where `mentionedUserId = user.id`
        and the comment is not hidden).
     3. Deduplicate when a single reply both answers and mentions the visitor.
-- [ ] **Mark single notifications read (`19`):**
+- [x] **Mark single notifications read (`19`):**
   - Remove auto-`markNotificationsSeen()` on opening `NotificationBell.tsx`
     (`useNotifications.open` only refreshes).
   - Query `NotificationReads` in `readNotifications` so an item is `unread` iff
@@ -120,10 +120,10 @@ comments and the notification bell.
     `unread > 0`) and `NotificationList.tsx` (clicking an item marks it read;
     adjacent sibling button to mark a single row read without navigating, no
     nested interactive elements).
-- [ ] **Update `app/(routes)/privacy/page.tsx`:** Document member headlines,
+- [x] **Update `app/(routes)/privacy/page.tsx`:** Document member headlines,
       comment-reaction and `@mention` notifications, and per-item read markers; bump
       `LAST_UPDATED`.
-- [ ] **Verify Phase 4:** Expand `features/notifications/queries.test.ts` to test
+- [x] **Verify Phase 4:** Expand `features/notifications/queries.test.ts` to test
       owner comment reactions, `@mentions`, reply+mention deduplication, single-item
       reads, and "Mark all read"; run `format:check`, `typecheck`, `lint`, and
       `npm test -- features/notifications/`.

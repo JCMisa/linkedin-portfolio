@@ -1,9 +1,20 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { Comments, Likes, Users } from "@/db/schema";
+import {
+  CommentMentions,
+  CommentReactions,
+  Comments,
+  Likes,
+  NotificationReads,
+  Users,
+} from "@/db/schema";
 import { closePool, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
 import { NOTIFICATIONS_LIMIT } from "./constants";
+import {
+  saveAllNotificationsRead,
+  saveNotificationRead,
+} from "./lib/notification-writes";
 import { readNotifications } from "./queries";
 
 /*
@@ -101,6 +112,140 @@ describe("a visitor's notifications", () => {
       );
       expect(items.map((item) => item.unread)).toEqual([true, false]);
       expect(unread).toBe(1);
+    }));
+
+  it("includes owner comment reactions and non-self mentions, deduplicating reply+mention", () =>
+    withRollback(async (tx) => {
+      const { project, users, top, toAlice, toBob } = await seedThread(tx);
+      const { alice, bob, owner } = users;
+
+      // 1. Owner loves Alice's top comment (Bob's reaction should NOT notify Alice)
+      const [ownerReaction] = await tx
+        .insert(CommentReactions)
+        .values([
+          {
+            commentId: top.id,
+            userId: owner.id,
+            type: "love",
+            createdAt: at(10),
+          },
+          {
+            commentId: top.id,
+            userId: bob.id,
+            type: "like",
+            createdAt: at(11),
+          },
+        ])
+        .returning();
+
+      // 2. Bob mentions Alice in a visible comment (and hidden / self mentions stay out)
+      const [bobMention] = await tx
+        .insert(Comments)
+        .values([
+          {
+            projectId: project.id,
+            userId: bob.id,
+            content: "Hey @Test alice check this",
+            createdAt: at(12),
+          },
+          {
+            projectId: project.id,
+            userId: bob.id,
+            content: "Hidden @Test alice mention",
+            createdAt: at(13),
+            hiddenAt: at(13),
+          },
+          {
+            projectId: project.id,
+            userId: alice.id,
+            content: "Self @Test alice",
+            createdAt: at(14),
+          },
+        ])
+        .returning();
+
+      // 3. Owner replies to Alice (toAlice) AND mentions Alice -> deduplicated into reply-${toAlice.id}.
+      //    Owner replies to Bob (toBob) AND mentions Alice -> shows as mention-${toBob.id}.
+      const hiddenMention = await tx
+        .select({ id: Comments.id })
+        .from(Comments)
+        .where(eq(Comments.createdAt, at(13)));
+      const selfMention = await tx
+        .select({ id: Comments.id })
+        .from(Comments)
+        .where(eq(Comments.createdAt, at(14)));
+
+      await tx.insert(CommentMentions).values([
+        { commentId: bobMention.id, mentionedUserId: alice.id },
+        { commentId: hiddenMention[0].id, mentionedUserId: alice.id },
+        { commentId: selfMention[0].id, mentionedUserId: alice.id },
+        { commentId: toAlice.id, mentionedUserId: alice.id },
+        { commentId: toBob.id, mentionedUserId: alice.id },
+      ]);
+
+      const alices = await readNotifications(alice, owner.userId);
+      expect(ids(alices.items)).toEqual([
+        `mention-${bobMention.id}`,
+        `comment_reaction-${ownerReaction.id}`,
+        expect.stringMatching(/^reply-/),
+        `mention-${toBob.id}`,
+        `reply-${toAlice.id}`,
+      ]);
+      expect(alices.items[0]).toMatchObject({
+        kind: "mention",
+        who: bob.name,
+        text: `mentioned you in a comment on ${project.title}`,
+        href: `/projects/${project.id}?comment=${bobMention.id}`,
+      });
+      expect(alices.items[1]).toMatchObject({
+        kind: "comment_reaction",
+        who: owner.name,
+        text: `loves your comment on ${project.title}`,
+        quote: "comment at 1",
+        href: `/projects/${project.id}?comment=${top.id}`,
+      });
+    }));
+
+  it("supports single-item reads and clearing them on Mark all read", () =>
+    withRollback(async (tx) => {
+      const { users, toAlice, old } = await seedThread(tx);
+      const { alice, owner } = users;
+
+      // Mark only the newer reply read; the older reply stays unread
+      await saveNotificationRead(alice.id, `reply-${old.id}`);
+      await saveNotificationRead(alice.id, `reply-${old.id}`); // idempotent
+
+      const afterSingle = await readNotifications(alice, owner.userId);
+      expect(
+        afterSingle.items.map((item) => ({
+          id: item.id,
+          unread: item.unread,
+        })),
+      ).toEqual([
+        { id: `reply-${old.id}`, unread: false },
+        { id: `reply-${toAlice.id}`, unread: true },
+      ]);
+      expect(afterSingle.unread).toBe(1);
+
+      // Mark all read updates notificationsSeenAt and clears NotificationReads
+      await saveAllNotificationsRead(alice.id);
+      const [updatedAlice] = await tx
+        .select()
+        .from(Users)
+        .where(eq(Users.id, alice.id));
+      expect(updatedAlice.notificationsSeenAt).not.toBeNull();
+      const remainingReads = await tx
+        .select()
+        .from(NotificationReads)
+        .where(eq(NotificationReads.userId, alice.id));
+      expect(remainingReads).toHaveLength(0);
+
+      const afterAll = await readNotifications(
+        { ...updatedAlice, notificationsSeenAt: at(10) },
+        owner.userId,
+      );
+      expect(afterAll.unread).toBe(0);
+      expect(afterAll.items.every((item) => !item.unread)).toBe(true);
     }));
 });
 

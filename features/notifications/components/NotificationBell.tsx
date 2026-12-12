@@ -91,8 +91,19 @@ export default function NotificationBell({
       isError={query.isError}
       isAdmin={isAdmin}
       onRetry={() => void query.refetch()}
+      onMarkRead={(id) => void query.markRead(id)}
       onNavigate={() => setOpen(false)}
     />
+  );
+
+  const markAllButton = unread > 0 && (
+    <button
+      type="button"
+      onClick={() => void query.markAllRead()}
+      className="cursor-pointer rounded-sm px-1.5 py-0.5 text-xs font-semibold text-primary transition-colors hover:bg-accent"
+    >
+      Mark all read
+    </button>
   );
 
   const seeAll = isAdmin && (
@@ -146,9 +157,10 @@ export default function NotificationBell({
             }
           }}
         >
-          <h2 className="border-b px-4 py-3 text-base font-semibold">
-            Notifications
-          </h2>
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <h2 className="text-base font-semibold">Notifications</h2>
+            {markAllButton}
+          </div>
           <div className="max-h-[min(28rem,70dvh)] overflow-y-auto overscroll-contain">
             {list}
           </div>
@@ -162,8 +174,11 @@ export default function NotificationBell({
           onCloseAutoFocus={refocus}
           className="max-h-[85dvh] gap-0 overflow-hidden rounded-t-lg bg-card"
         >
-          <SheetHeader className="border-b">
-            <SheetTitle>Notifications</SheetTitle>
+          <SheetHeader className="border-b pr-12">
+            <div className="flex items-center justify-between gap-2">
+              <SheetTitle>Notifications</SheetTitle>
+              {markAllButton}
+            </div>
             <SheetDescription className="sr-only">
               Your newest notifications.
             </SheetDescription>

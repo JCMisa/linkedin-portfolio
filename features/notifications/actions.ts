@@ -1,17 +1,24 @@
 "use server";
 
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { Users } from "@/db/schema";
 import { authActionClient } from "@/lib/safe-action";
+import {
+  saveAllNotificationsRead,
+  saveNotificationRead,
+} from "./lib/notification-writes";
+import { markNotificationReadSchema } from "./schemas";
 
-/** Opening the bell marks everything seen, on the signed-in user's own row. */
-export const markNotificationsSeen = authActionClient.action(
+/** Marks a single notification row read for the signed-in user. */
+export const markNotificationRead = authActionClient
+  .inputSchema(markNotificationReadSchema)
+  .action(async ({ parsedInput: { notificationId }, ctx: { user } }) => {
+    await saveNotificationRead(user.id, notificationId);
+    return { ok: true, notificationId };
+  });
+
+/** Marks all current notifications read and clears prior per-item markers. */
+export const markAllNotificationsRead = authActionClient.action(
   async ({ ctx: { user } }) => {
-    await db
-      .update(Users)
-      .set({ notificationsSeenAt: new Date() })
-      .where(eq(Users.id, user.id));
+    await saveAllNotificationsRead(user.id);
     return { ok: true };
   },
 );

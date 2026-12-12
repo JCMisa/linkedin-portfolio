@@ -1,9 +1,12 @@
 import type { ActivityKind } from "@/features/admin/constants";
 
+/** Owner bell uses activity kinds; visitor bell adds reactions and mentions. */
+export type NotificationKind = ActivityKind | "comment_reaction" | "mention";
+
 /** One row of the bell, as GET /api/notifications sends it. */
 export type Notification = {
   id: string;
-  kind: ActivityKind;
+  kind: NotificationKind;
   who: string;
   image: string | null;
   /** What follows the name. */

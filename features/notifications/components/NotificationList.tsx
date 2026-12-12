@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { BellIcon, EyeOffIcon, LoaderCircleIcon } from "lucide-react";
+import {
+  AtSignIcon,
+  BellIcon,
+  EyeOffIcon,
+  LoaderCircleIcon,
+  ThumbsUpIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { ACTIVITY_ICONS } from "@/features/admin/activity-icons";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import type { Notification } from "../types";
+import type { Notification, NotificationKind } from "../types";
+
+const NOTIFICATION_ICONS: Record<NotificationKind, LucideIcon> = {
+  ...ACTIVITY_ICONS,
+  comment_reaction: ThumbsUpIcon,
+  mention: AtSignIcon,
+};
 
 /** The bell's contents: loading, failed, empty, or the newest rows. */
 export function NotificationList({
@@ -17,6 +30,7 @@ export function NotificationList({
   isError,
   isAdmin,
   onRetry,
+  onMarkRead,
   onNavigate,
 }: {
   /** Undefined while the first load runs. */
@@ -26,6 +40,7 @@ export function NotificationList({
   isError: boolean;
   isAdmin: boolean;
   onRetry: () => void;
+  onMarkRead: (notificationId: string) => void;
   onNavigate: () => void;
 }) {
   if (!items) {
@@ -55,7 +70,7 @@ export function NotificationList({
         description={
           isAdmin
             ? "What visitors do on your portfolio will appear here."
-            : "You'll see it here when John replies to your comments."
+            : "You'll see replies, reactions to your comments, and mentions here."
         }
         className="px-4 py-8"
       />
@@ -65,16 +80,25 @@ export function NotificationList({
   return (
     <ul>
       {items.map((item) => {
-        const Icon = ACTIVITY_ICONS[item.kind];
+        const Icon = NOTIFICATION_ICONS[item.kind];
         return (
-          <li key={item.id}>
+          <li
+            key={item.id}
+            className={cn(
+              "flex items-stretch transition-colors hover:bg-accent",
+              item.unread && "bg-primary-soft",
+            )}
+          >
             <Link
               href={item.href}
               prefetch={false}
-              onClick={onNavigate}
+              onClick={() => {
+                if (item.unread) onMarkRead(item.id);
+                onNavigate();
+              }}
               className={cn(
-                "flex items-start gap-3 px-4 py-3 transition-colors hover:bg-accent",
-                item.unread && "bg-primary-soft",
+                "flex min-w-0 flex-1 items-start gap-3 py-3 pl-4",
+                item.unread ? "pr-1" : "pr-4",
               )}
             >
               <div className="relative shrink-0">
@@ -117,6 +141,22 @@ export function NotificationList({
                 {timeAgo(item.at, now)}
               </time>
             </Link>
+            {item.unread && (
+              <div className="flex shrink-0 items-center pr-2">
+                <button
+                  type="button"
+                  onClick={() => onMarkRead(item.id)}
+                  aria-label={`Mark notification from ${item.who} as read`}
+                  title="Mark as read"
+                  className="flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-background/70"
+                >
+                  <span
+                    className="size-2.5 rounded-full bg-primary"
+                    aria-hidden
+                  />
+                </button>
+              </div>
+            )}
           </li>
         );
       })}

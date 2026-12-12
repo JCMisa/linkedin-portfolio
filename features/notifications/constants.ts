@@ -6,3 +6,5 @@ export const NOTIFICATIONS_LIMIT = 20;
 export const BADGE_MAX = 9;
 /** How often the bell refreshes while the tab is visible. */
 export const NOTIFICATIONS_REFRESH_MS = 2 * 60_000;
+/** Max length of a `notification_reads.notificationId` key. */
+export const NOTIFICATION_ID_MAX = 160;

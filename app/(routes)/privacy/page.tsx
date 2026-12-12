@@ -31,7 +31,7 @@ const SUMMARY: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: EyeIcon,
     title: "Public",
-    text: "Your reactions, comments and approved feedback, with your name and photo.",
+    text: "Your reactions, comments (with your optional headline) and approved feedback, with your name and photo.",
   },
   {
     icon: EyeOffIcon,
@@ -109,9 +109,12 @@ export default function PrivacyPage() {
           <Section id="public" title="What other visitors can see">
             <p>
               <strong>Reactions and comments</strong> on projects show your name
-              and photo, including which reaction you picked.{" "}
-              <strong>Feedback</strong> appears on the profile, with your name,
-              photo and optional headline, only after John approves it.
+              and photo, including which reaction you picked. If you set a{" "}
+              <strong>headline</strong> from your account menu, it appears under
+              your name on comments and in the <strong>@mentions</strong> picker
+              for that project. <strong>Feedback</strong> appears on the
+              profile, with your name, photo and optional headline, only after
+              John approves it.
             </p>
             <p>
               John can <strong>hide a comment</strong> on his projects. It stays
@@ -150,8 +153,10 @@ export default function PrivacyPage() {
           <Section id="notifications" title="Notifications and activity">
             <p>
               When you&apos;re signed in, the <strong>bell</strong> shows you
-              John&apos;s replies to your comments. The site saves when you last
-              opened it, to mark what&apos;s new. No notification emails are
+              John&apos;s replies and reactions to your comments, as well as{" "}
+              <strong>@mentions</strong> from other members. The site saves
+              which individual notifications you mark read and when you last
+              used <strong>Mark all read</strong>. No notification emails are
               sent to you.
             </p>
             <p>
@@ -238,9 +243,10 @@ export default function PrivacyPage() {
               To delete <strong>everything</strong>, open your account menu
               (your photo in the top bar), choose{" "}
               <strong>Manage account</strong>, open <strong>Security</strong>,
-              then <strong>Delete account</strong>. Your reactions, comments,
-              shares, feedback, messages and voice calls are removed with it.
-              Resume view counts stay, without your name.
+              then <strong>Delete account</strong>. Your headline, reactions,
+              comments, mentions, notification read markers, shares, feedback,
+              messages and voice calls are removed with it. Resume view counts
+              stay, without your name.
             </p>
           </Section>
 
