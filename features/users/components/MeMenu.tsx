@@ -5,9 +5,12 @@ import {
   ChevronDownIcon,
   LayoutDashboardIcon,
   LogOutIcon,
+  PencilIcon,
   SettingsIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -19,6 +22,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useCurrentUser } from "../hooks";
+
+const loadHeadlineDialog = () => import("./EditHeadlineDialog");
+const preloadHeadlineDialog = () => void loadHeadlineDialog();
+const EditHeadlineDialog = dynamic(() =>
+  loadHeadlineDialog().then((m) => m.EditHeadlineDialog),
+);
 
 /**
  * LinkedIn's "Me ▾": one button (avatar and label) that opens the account
@@ -35,7 +44,9 @@ export function MeMenu({
   const { user } = useUser();
   const { openUserProfile, signOut } = useClerk();
   // UI only: /admin checks the owner on the server
-  const { isAdmin } = useCurrentUser();
+  const { user: me, isAdmin } = useCurrentUser();
+  const [headlineMounted, setHeadlineMounted] = useState(false);
+  const [headlineOpen, setHeadlineOpen] = useState(false);
 
   if (!user) return null;
   const name = user.fullName || user.username || "Your account";
@@ -50,64 +61,90 @@ export function MeMenu({
   );
 
   return (
-    // Not modal: "Manage account" opens Clerk's own dialog, and a modal menu
-    // would fight it for focus
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger
-        aria-label={variant === "nav" ? "Me: account menu" : "Account menu"}
-        className={cn(
-          "cursor-pointer",
-          variant === "nav"
-            ? "text-muted-foreground hover:text-foreground data-[state=open]:text-foreground"
-            : "flex size-9 items-center justify-center rounded-full",
-          className,
-        )}
-      >
-        {avatar(variant === "nav" ? "size-6" : "size-7")}
-        {variant === "nav" && (
-          <span className="hidden items-center text-xs leading-none xl:flex">
-            Me
-            <ChevronDownIcon className="size-3.5" />
-          </span>
-        )}
-      </DropdownMenuTrigger>
+    <>
+      {/* Not modal: "Manage account" opens Clerk's own dialog, and a modal menu
+          would fight it for focus */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          aria-label={variant === "nav" ? "Me: account menu" : "Account menu"}
+          className={cn(
+            "cursor-pointer",
+            variant === "nav"
+              ? "text-muted-foreground hover:text-foreground data-[state=open]:text-foreground"
+              : "flex size-9 items-center justify-center rounded-full",
+            className,
+          )}
+        >
+          {avatar(variant === "nav" ? "size-6" : "size-7")}
+          {variant === "nav" && (
+            <span className="hidden items-center text-xs leading-none xl:flex">
+              Me
+              <ChevronDownIcon className="size-3.5" />
+            </span>
+          )}
+        </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="flex items-center gap-3 py-2">
-          {avatar("size-12")}
-          <span
-            translate="no"
-            className="min-w-0 truncate text-base font-semibold"
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuLabel className="flex items-center gap-3 py-2">
+            {avatar("size-12")}
+            <div className="min-w-0 flex-1">
+              <p translate="no" className="truncate text-base font-semibold">
+                {name}
+              </p>
+              {me?.headline && (
+                <p className="truncate text-xs font-normal text-muted-foreground">
+                  {me.headline}
+                </p>
+              )}
+            </div>
+          </DropdownMenuLabel>
+          {/* "View profile" goes here (backlog task 13) */}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="cursor-pointer py-2"
+            onPointerEnter={preloadHeadlineDialog}
+            onFocus={preloadHeadlineDialog}
+            onSelect={() => {
+              setHeadlineMounted(true);
+              setHeadlineOpen(true);
+            }}
           >
-            {name}
-          </span>
-        </DropdownMenuLabel>
-        {/* "View profile" goes here (backlog task 13) */}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="cursor-pointer py-2"
-          onSelect={() => openUserProfile()}
-        >
-          <SettingsIcon />
-          Manage account
-        </DropdownMenuItem>
-        {isAdmin && (
-          <DropdownMenuItem asChild className="cursor-pointer py-2">
-            <Link href="/admin">
-              <LayoutDashboardIcon />
-              Admin
-            </Link>
+            <PencilIcon />
+            Edit headline
           </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="cursor-pointer py-2"
-          onSelect={() => signOut({ redirectUrl: "/" })}
-        >
-          <LogOutIcon />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem
+            className="cursor-pointer py-2"
+            onSelect={() => openUserProfile()}
+          >
+            <SettingsIcon />
+            Manage account
+          </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem asChild className="cursor-pointer py-2">
+              <Link href="/admin">
+                <LayoutDashboardIcon />
+                Admin
+              </Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="cursor-pointer py-2"
+            onSelect={() => signOut({ redirectUrl: "/" })}
+          >
+            <LogOutIcon />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {headlineMounted && (
+        <EditHeadlineDialog
+          open={headlineOpen}
+          onOpenChange={setHeadlineOpen}
+          currentHeadline={me?.headline ?? ""}
+        />
+      )}
+    </>
   );
 }

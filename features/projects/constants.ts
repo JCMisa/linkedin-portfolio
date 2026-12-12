@@ -17,6 +17,15 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
 /** Longest comment or reply, in characters (server and composer). */
 export const COMMENT_MAX_LENGTH = 2000;
 
+/** Top-level comment sort orders (`relevant` is the LinkedIn default). */
+export const COMMENT_SORTS = ["relevant", "recent"] as const;
+export type CommentSort = (typeof COMMENT_SORTS)[number];
+export const DEFAULT_COMMENT_SORT: CommentSort = "relevant";
+export const COMMENT_SORT_LABELS: Record<CommentSort, string> = {
+  relevant: "Most relevant",
+  recent: "Most recent",
+};
+
 /** Maximum visible plain-text characters allowed in a project description. */
 export const PROJECT_DESCRIPTION_MAX_PLAIN = 5000;
 

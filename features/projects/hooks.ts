@@ -23,7 +23,12 @@ import {
 } from "./actions/comments";
 import { setProjectReaction } from "./actions/reactions";
 import { recordShare } from "./actions/shares";
-import type { ReactionType, ShareChannel } from "./constants";
+import {
+  DEFAULT_COMMENT_SORT,
+  type CommentSort,
+  type ReactionType,
+  type ShareChannel,
+} from "./constants";
 import {
   applyReaction,
   type ReactionCount,
@@ -57,6 +62,10 @@ export const projectKeys = {
     ["projects", "search", f.q ?? "", f.category ?? null] as const,
   /** Top-level comments; also the prefix of every reply list below it. */
   comments: (projectId: string) => ["projects", projectId, "comments"] as const,
+  commentListPrefix: (projectId: string) =>
+    ["projects", projectId, "comments", "list"] as const,
+  commentList: (projectId: string, sort: CommentSort = DEFAULT_COMMENT_SORT) =>
+    ["projects", projectId, "comments", "list", sort] as const,
   replies: (projectId: string, commentId: string) =>
     ["projects", projectId, "comments", "replies", commentId] as const,
   /** The threads opened by "?comment=" links. */
@@ -192,24 +201,29 @@ export function useProjectGrid(filters: Filters, limit = 8) {
 }
 
 /**
- * A project's top-level comments, 10 per batch, newest first, each with its
- * reply count and newest reply; `loadMore` adds the next batch.
- * `initialPage` (rendered on the server) shows until the client query
- * loads; it is NOT passed as initialData, because a query that holds data
- * reads Date.now() during render (staleness), which Cache Components rejects
- * in prerendered pages. The first batch fetches on mount, as the viewer
- * sees it (their reactions, hidden comments for the owner).
+ * A project's top-level comments, 10 per batch, sorted by `sort` (`relevant`
+ * by default), each with its reply count and newest reply; `loadMore` adds
+ * the next batch. `initialPage` (rendered on the server for the default sort)
+ * shows until the client query loads; it is NOT passed as initialData, because
+ * a query that holds data reads Date.now() during render (staleness), which
+ * Cache Components rejects in prerendered pages. The first batch fetches on
+ * mount, as the viewer sees it (their reactions, hidden comments for the owner).
  */
 export function useProjectComments(
   projectId: string,
+  sort: CommentSort = DEFAULT_COMMENT_SORT,
   initialPage?: CommentsPage,
 ) {
+  const fallback = sort === DEFAULT_COMMENT_SORT ? initialPage : undefined;
   const query = useInfiniteQuery({
-    queryKey: projectKeys.comments(projectId),
+    queryKey: projectKeys.commentList(projectId, sort),
     queryFn: async ({ pageParam }) => {
-      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
+      const params = new URLSearchParams();
+      if (sort !== DEFAULT_COMMENT_SORT) params.set("sort", sort);
+      if (pageParam) params.set("cursor", pageParam);
+      const qs = params.toString();
       const page = await fetchJson<CommentsPage>(
-        `/api/projects/${projectId}/comments${qs}`,
+        `/api/projects/${projectId}/comments${qs ? `?${qs}` : ""}`,
       );
       return { ...page, items: page.items.map(reviveComment) };
     },
@@ -217,13 +231,13 @@ export function useProjectComments(
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const loaded = !!query.data;
-  const pages = query.data?.pages ?? (initialPage ? [initialPage] : []);
+  const pages = query.data?.pages ?? (fallback ? [fallback] : []);
   return {
     comments: pages.flatMap((page) => page.items),
     /** Comments and replies, from the first batch. */
     total: pages[0]?.total ?? 0,
-    isLoading: query.isLoading && !initialPage,
-    hasMore: loaded ? query.hasNextPage : !!initialPage?.nextCursor,
+    isLoading: query.isLoading && !fallback,
+    hasMore: loaded ? query.hasNextPage : !!fallback?.nextCursor,
     /** False until the first batch has loaded in the browser. */
     canLoadMore: loaded && !query.isFetchingNextPage,
     isLoadingMore: query.isFetchingNextPage,
@@ -577,6 +591,7 @@ export function useCreateComment(projectId: string) {
   const qc = useQueryClient();
   const { user: me } = useCurrentUser();
   const key = projectKeys.comments(projectId);
+  const listPrefix = projectKeys.commentListPrefix(projectId);
 
   return useMutation({
     mutationFn: ({ threadId: _threadId, ...input }: NewComment) =>
@@ -599,6 +614,7 @@ export function useCreateComment(projectId: string) {
           id: me.id,
           name: me.name,
           image: me.image,
+          headline: me.headline,
           isOwner: me.isOwner,
           memberSince: new Date(),
         },
@@ -607,8 +623,8 @@ export function useCreateComment(projectId: string) {
         myReaction: null,
       };
 
-      qc.setQueryData<InfiniteData<CommentsPage>>(
-        key,
+      qc.setQueriesData<InfiniteData<CommentsPage>>(
+        { queryKey: listPrefix },
         (data) =>
           data && {
             ...data,

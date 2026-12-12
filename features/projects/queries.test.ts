@@ -207,6 +207,7 @@ describe("threads", () => {
       expect(comment.myReaction).toBe("like");
       expect(comment.author).toMatchObject({
         name: "Test alice",
+        headline: null,
         isOwner: false,
       });
 
@@ -250,7 +251,13 @@ describe("paging", () => {
       const seen: string[] = [];
       let cursor: string | undefined;
       do {
-        const page = await getProjectCommentsPage(project.id, cursor, null, 1);
+        const page = await getProjectCommentsPage(
+          project.id,
+          cursor,
+          null,
+          1,
+          "recent",
+        );
         expect(page.items.length).toBeLessThanOrEqual(1);
         seen.push(...page.items.map((c) => c.id));
         cursor = page.nextCursor ?? undefined;
@@ -261,6 +268,103 @@ describe("paging", () => {
         .sort()
         .reverse();
       expect(seen).toEqual([...tied, c1.id]);
+    }));
+
+  it("ranks most relevant by reactions, replies, and recency, and pages without repeats", () =>
+    withRollback(async (tx) => {
+      const { project, users, A, B } = await seed(tx);
+      await tx
+        .update(Users)
+        .set({ headline: "Staff engineer" })
+        .where(eq(Users.id, users.alice.id));
+
+      const base = new Date("2026-12-01T00:00:00.000Z").getTime();
+      const at = (seconds: number) => new Date(base + seconds * 1000);
+
+      const [oldestPopular, middleReacted, newestPlainA, newestPlainB] =
+        await tx
+          .insert(Comments)
+          .values([
+            {
+              projectId: project.id,
+              userId: users.alice.id,
+              content: "oldest with reply and reaction",
+              createdAt: at(10),
+            },
+            {
+              projectId: project.id,
+              userId: users.bob.id,
+              content: "middle with reaction",
+              createdAt: at(20),
+            },
+            {
+              projectId: project.id,
+              userId: users.bob.id,
+              content: "newest plain A",
+              createdAt: at(30),
+            },
+            {
+              projectId: project.id,
+              userId: users.alice.id,
+              content: "newest plain B",
+              createdAt: at(30),
+            },
+          ])
+          .returning({ id: Comments.id });
+
+      await tx.insert(Comments).values({
+        projectId: project.id,
+        userId: users.bob.id,
+        parentId: oldestPopular.id,
+        content: "reply boosting relevance",
+        createdAt: at(40),
+      });
+      await upsertCommentReaction(A, {
+        commentId: oldestPopular.id,
+        type: "like",
+      });
+      await upsertCommentReaction(B, {
+        commentId: middleReacted.id,
+        type: "insightful",
+      });
+
+      const relevantIds: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await getProjectCommentsPage(
+          project.id,
+          cursor,
+          null,
+          1,
+          "relevant",
+        );
+        expect(page.items.length).toBeLessThanOrEqual(1);
+        relevantIds.push(...page.items.map((c) => c.id));
+        if (page.items[0]?.id === oldestPopular.id) {
+          expect(page.items[0].author.headline).toBe("Staff engineer");
+        }
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor && relevantIds.length < 20);
+
+      const tiedNewest = [newestPlainA.id, newestPlainB.id].sort().reverse();
+      expect(relevantIds).toEqual([
+        oldestPopular.id,
+        middleReacted.id,
+        ...tiedNewest,
+      ]);
+
+      const recentPage = await getProjectCommentsPage(
+        project.id,
+        undefined,
+        null,
+        10,
+        "recent",
+      );
+      expect(recentPage.items.map((c) => c.id)).toEqual([
+        ...tiedNewest,
+        middleReacted.id,
+        oldestPopular.id,
+      ]);
     }));
 
   it("returns every reply once, oldest first", () =>

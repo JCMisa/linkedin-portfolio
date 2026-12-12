@@ -1,10 +1,23 @@
 "use client";
 
 import { MoveDiagonalIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CommentSkeleton } from "@/components/shared/skeletons";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useCurrentUser } from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
+import {
+  COMMENT_SORT_LABELS,
+  COMMENT_SORTS,
+  DEFAULT_COMMENT_SORT,
+  type CommentSort,
+} from "../constants";
 import {
   useCreateComment,
   useLinkedThread,
@@ -38,12 +51,18 @@ export function CommentsSection({
   className?: string;
 }) {
   const { user: me, isAdmin, isLoading: userLoading } = useCurrentUser();
-  const thread = useProjectComments(projectId, initialPage);
+  const [sort, setSort] = useState<CommentSort>(DEFAULT_COMMENT_SORT);
+  const thread = useProjectComments(projectId, sort, initialPage);
   const create = useCreateComment(projectId);
   const linked = useLinkedThread(projectId, linkedCommentId);
   const pinned = linkedCommentId ? linked.thread : undefined;
   // The linked thread isn't listed twice
   const comments = thread.comments.filter((c) => c.id !== pinned?.id);
+  const hasComments =
+    comments.length > 0 ||
+    thread.total > 0 ||
+    (initialPage?.total ?? 0) > 0 ||
+    sort !== DEFAULT_COMMENT_SORT;
 
   // Roughly how many comments and replies aren't on screen yet
   const shown = [...comments, ...(pinned ? [pinned] : [])].reduce(
@@ -85,6 +104,30 @@ export function CommentsSection({
             }
           }}
         />
+      )}
+
+      {hasComments && (
+        <div className="flex items-center">
+          <Select
+            value={sort}
+            onValueChange={(value) => setSort(value as CommentSort)}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label="Sort comments"
+              className="h-auto gap-1 rounded-sm border-0 bg-transparent px-1 py-0.5 text-xs font-semibold text-muted-foreground shadow-none hover:bg-accent hover:text-foreground dark:bg-transparent dark:hover:bg-accent"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start">
+              {COMMENT_SORTS.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {COMMENT_SORT_LABELS[option]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       )}
 
       {linkedCommentId &&

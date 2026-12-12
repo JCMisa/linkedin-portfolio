@@ -41,7 +41,7 @@ comments and the notification bell.
 
 ## Phase 2: "Most relevant" comment sorting (15) & User headline (16)
 
-- [ ] **Comment sort order (`15`):**
+- [x] **Comment sort order (`15`):**
   - Add `COMMENT_SORTS` (`relevant` default, `recent`) and `DEFAULT_COMMENT_SORT`
     to `features/projects/constants.ts`.
   - Update `getProjectCommentsPage`, `getProjectCommentsFirstPage`,
@@ -52,7 +52,7 @@ comments and the notification bell.
     and keyset cursor pagination stay stable across pages).
   - Add a semantic sort selector (`Most relevant` / `Most recent`) in
     `CommentsSection.tsx` wired to `useProjectComments(projectId, sort, initialPage)`.
-- [ ] **Member headline (`16`):**
+- [x] **Member headline (`16`):**
   - Add `headline: string | null` to `Viewer` (`lib/auth.ts`, `GET /api/users`)
     and `ProjectComment["author"]` (`features/projects/types.ts`,
     `features/projects/queries.ts`).
@@ -63,7 +63,7 @@ comments and the notification bell.
     `enforceLimit` + `updateTag(USERS_TAG)`) in `features/users/actions.ts`.
   - Add a lazy-loaded `EditHeadlineDialog` (`react-hook-form` + `zodResolver`)
     triggered from `MeMenu.tsx`, updating `userKeys.me` and `projectKeys.all`.
-- [ ] **Verify Phase 2:** Add/update DB & unit tests in
+- [x] **Verify Phase 2:** Add/update DB & unit tests in
       `features/projects/queries.test.ts` (`relevant` vs `recent` order + paging) and
       verify `format:check`, `typecheck`, `lint`, and `npm test -- features/projects/ features/users/`.
 

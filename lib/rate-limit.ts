@@ -49,6 +49,13 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(10, "10 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /** Editing a member headline shown under their name in comments. */
+  headline: new Ratelimit({
+    redis,
+    prefix: "rl:headline",
+    limiter: Ratelimit.slidingWindow(10, "10 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
   /** Contact-form messages (each one also emails the owner). */
   concern: new Ratelimit({
     redis,

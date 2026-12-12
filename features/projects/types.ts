@@ -45,6 +45,7 @@ export type ProjectComment = {
     id: number;
     name: string;
     image: string | null;
+    headline: string | null;
     isOwner: boolean;
     memberSince: Date;
   };

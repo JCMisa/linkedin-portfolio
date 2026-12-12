@@ -2,6 +2,7 @@
 
 import { MessageSquareMoreIcon } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { DEFAULT_COMMENT_SORT } from "../constants";
 import {
   useProjectComments,
   useProjectEngagement,
@@ -31,7 +32,11 @@ export function ProjectEngagementBar({
   const engagement = useProjectEngagement(project.id, initialEngagement);
   const react = useProjectPageReaction(project.id, engagement);
   // The same query as the thread below, so the count follows it
-  const { total } = useProjectComments(project.id, initialComments);
+  const { total } = useProjectComments(
+    project.id,
+    DEFAULT_COMMENT_SORT,
+    initialComments,
+  );
 
   const toDiscussion = () => {
     const section = document.getElementById(discussionId);

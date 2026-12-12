@@ -32,9 +32,14 @@ import { env } from "@/lib/env";
 import {
   afterCursor as afterKeyset,
   cursorTime,
+  splitCursor,
   toPage as toKeysetPage,
 } from "@/lib/keyset";
-import type { ReactionType } from "./constants";
+import {
+  DEFAULT_COMMENT_SORT,
+  type CommentSort,
+  type ReactionType,
+} from "./constants";
 import {
   buildProjectsDashboard,
   type ProjectsDashboardStats,
@@ -428,6 +433,7 @@ function commentFields(viewer: CommentViewer) {
       id: Users.id,
       name: Users.name,
       image: Users.image,
+      headline: Users.headline,
       isOwner: sql<boolean>`${Users.userId} = ${env.OWNER_CLERK_USER_ID}`,
       memberSince: Users.createdAt,
     },
@@ -444,34 +450,79 @@ function commentFields(viewer: CommentViewer) {
   };
 }
 
-type CommentRow = ProjectComment & { at: string };
-const cursorOf = (row: CommentRow) => `${row.at}|${row.id}`;
-const withoutCursor = ({ at: _at, ...row }: CommentRow): ProjectComment => ({
+/** Engagement weights in seconds for deterministic "Most relevant" sorting. */
+const REACTION_SCORE_SECONDS = 43_200;
+const REPLY_SCORE_SECONDS = 86_400;
+
+// Inner table aliased so "comments"."id" means the outer row. (Drizzle's
+// alias() renders only the alias inside sql``, without the table.)
+const commentReplyCountSql = sql<number>`(
+  select count(*)::int from ${Comments} reply
+  where reply.${sql.identifier(Comments.parentId.name)} = ${Comments.id}
+)`;
+
+const commentReactionCountSql = sql<number>`(
+  select count(*)::int from ${CommentReactions}
+  where ${CommentReactions.commentId} = ${Comments.id}
+)`;
+
+const commentRelevanceScoreSql = sql`
+  floor(extract(epoch from ${Comments.createdAt}))::bigint
+  + (${commentReactionCountSql})::bigint * ${sql.raw(String(REACTION_SCORE_SECONDS))}
+  + (${commentReplyCountSql})::bigint * ${sql.raw(String(REPLY_SCORE_SECONDS))}
+`;
+
+function afterRelevantCursor(cursor: string | undefined): SQL | undefined {
+  if (!cursor) return undefined;
+  const firstSep = cursor.indexOf("|");
+  if (firstSep === -1) return undefined;
+  const score = cursor.slice(0, firstSep);
+  const { at, key } = splitCursor(cursor.slice(firstSep + 1));
+  if (!/^-?\d+$/.test(score) || !at || !key) return undefined;
+  return sql`(${commentRelevanceScoreSql}, ${Comments.createdAt}, ${Comments.id}) < (${score}::bigint, ${at}::timestamp, ${key}::uuid)`;
+}
+
+type CommentRow = ProjectComment & { at: string; score?: string };
+const cursorOf = (sort: CommentSort) => (row: CommentRow) =>
+  sort === "relevant"
+    ? `${row.score}|${row.at}|${row.id}`
+    : `${row.at}|${row.id}`;
+const withoutCursor = ({
+  at: _at,
+  score: _score,
+  ...row
+}: CommentRow): ProjectComment => ({
   ...row,
   reactionsCount: Number(row.reactionsCount),
   myReaction: row.myReaction ?? null,
 });
 
-/** Top-level comments matching `where`, newest first, with reply counts. */
+/** Top-level comments matching `where`, in `sort` order, with reply counts. */
 function selectThreads(
   where: SQL | undefined,
   viewer: CommentViewer,
   limit: number,
+  sort: CommentSort = DEFAULT_COMMENT_SORT,
 ) {
+  const orderBy =
+    sort === "relevant"
+      ? [
+          desc(commentRelevanceScoreSql),
+          desc(Comments.createdAt),
+          desc(Comments.id),
+        ]
+      : [desc(Comments.createdAt), desc(Comments.id)];
+
   return db
     .select({
       ...commentFields(viewer),
-      // Inner table aliased so "comments"."id" means the outer row. (Drizzle's
-      // alias() renders only the alias inside sql``, without the table.)
-      replyCount: sql<number>`(
-        select count(*)::int from ${Comments} reply
-        where reply.${sql.identifier(Comments.parentId.name)} = ${Comments.id}
-      )`,
+      replyCount: commentReplyCountSql,
+      score: sql<string>`(${commentRelevanceScoreSql})::text`,
     })
     .from(Comments)
     .innerJoin(Users, eq(Comments.userId, Users.id))
     .where(and(isNull(Comments.parentId), where))
-    .orderBy(desc(Comments.createdAt), desc(Comments.id))
+    .orderBy(...orderBy)
     .limit(limit);
 }
 
@@ -500,7 +551,7 @@ async function withLastReplies(
 }
 
 /**
- * One batch of a project's top-level comments, newest first. Each comment
+ * One batch of a project's top-level comments in `sort` order. Each comment
  * carries its reply count and its newest reply (shown under it until the
  * thread is opened).
  */
@@ -509,16 +560,19 @@ export async function getProjectCommentsPage(
   cursor: string | undefined,
   viewer: CommentViewer,
   limit = COMMENTS_PAGE_SIZE,
+  sort: CommentSort = DEFAULT_COMMENT_SORT,
 ): Promise<{ items: ThreadComment[]; nextCursor: string | null }> {
+  const cursorFilter =
+    sort === "relevant"
+      ? afterRelevantCursor(cursor)
+      : afterKeyset(cursor, Comments.createdAt, Comments.id);
   const rows = await selectThreads(
-    and(
-      eq(Comments.projectId, projectId),
-      afterKeyset(cursor, Comments.createdAt, Comments.id),
-    ),
+    and(eq(Comments.projectId, projectId), cursorFilter),
     viewer,
     limit + 1,
+    sort,
   );
-  const page = toKeysetPage(rows, limit, cursorOf);
+  const page = toKeysetPage(rows, limit, cursorOf(sort));
   return {
     items: await withLastReplies(page.items, viewer),
     nextCursor: page.nextCursor,
@@ -543,6 +597,7 @@ export async function getCommentThread(
     eq(Comments.id, target.parentId ?? commentId),
     viewer,
     1,
+    "recent",
   );
   const [thread] = await withLastReplies(rows, viewer);
   return thread ? { projectId: target.projectId, thread } : null;
@@ -575,7 +630,7 @@ export async function getCommentRepliesPage(
     )
     .orderBy(asc(Comments.createdAt), asc(Comments.id))
     .limit(size + 1);
-  const page = toKeysetPage(rows, size, cursorOf);
+  const page = toKeysetPage(rows, size, cursorOf("recent"));
   return { items: page.items.map(withoutCursor), nextCursor: page.nextCursor };
 }
 
@@ -620,9 +675,10 @@ export async function getCommentTotal(
 export async function getProjectCommentsFirstPage(
   projectId: string,
   viewer: CommentViewer,
+  sort: CommentSort = DEFAULT_COMMENT_SORT,
 ) {
   const [page, total] = await Promise.all([
-    getProjectCommentsPage(projectId, undefined, viewer),
+    getProjectCommentsPage(projectId, undefined, viewer, undefined, sort),
     getCommentTotal(projectId, viewer),
   ]);
   return { ...page, total };
@@ -633,11 +689,14 @@ export async function getProjectCommentsFirstPage(
  * everyone and cached (the prerendered project page; signed-in visitors
  * fetch their own view on top).
  */
-export async function getProjectComments(projectId: string) {
+export async function getProjectComments(
+  projectId: string,
+  sort: CommentSort = DEFAULT_COMMENT_SORT,
+) {
   "use cache";
   cacheTag(COMMENTS_TAG, USERS_TAG);
   cacheLife("hours");
-  return getProjectCommentsFirstPage(projectId, null);
+  return getProjectCommentsFirstPage(projectId, null, sort);
 }
 
 /** Typed % and _ are literal characters, not LIKE wildcards. */

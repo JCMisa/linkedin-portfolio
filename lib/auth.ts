@@ -66,6 +66,7 @@ export type Viewer = {
   id: number;
   name: string;
   image: string | null;
+  headline: string | null;
   isOwner: boolean;
 };
 
@@ -74,6 +75,7 @@ export function toViewer(user: UsersType): Viewer {
     id: user.id,
     name: user.name,
     image: user.image,
+    headline: user.headline,
     isOwner: isOwner(user),
   };
 }

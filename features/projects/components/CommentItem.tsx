@@ -139,7 +139,7 @@ export function CommentItem({
   const menuLabel = `More actions for ${author.name}'s comment`;
   const headline = author.isOwner
     ? ownerHeadline
-    : `Member since ${formatMonthYear(author.memberSince)}`;
+    : author.headline || `Member since ${formatMonthYear(author.memberSince)}`;
 
   return (
     <article
