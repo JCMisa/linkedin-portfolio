@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Footer from "@/components/layout/Footer";
+import { CHAT_DAILY_USER_LIMIT } from "@/features/chatbot/constants";
 import {
   formatCallLimit,
   VOICE_CALL_MAX_SECONDS,
@@ -24,7 +25,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 /** Bump when the content changes (no Date in render: the page is static). */
-const LAST_UPDATED = "December 3, 2026";
+const LAST_UPDATED = "December 12, 2026";
 
 const SUMMARY: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -136,8 +137,13 @@ export default function PrivacyPage() {
               its privacy policy.
             </p>
             <p>
-              Questions to the <strong>AI chatbot</strong> are answered by
-              Google Gemini and are not saved by this site.
+              Questions to the <strong>AI chatbot</strong> are answered by{" "}
+              <strong>Google Gemini</strong> and are not saved by this site. A
+              daily counter per account ({CHAT_DAILY_USER_LIMIT} questions a
+              day, plus a site-wide daily cap) is kept briefly in Upstash to
+              stay within the free tier; on Gemini&apos;s free tier, Google may
+              use prompts and replies to improve its products, so avoid sharing
+              sensitive personal details.
             </p>
           </Section>
 

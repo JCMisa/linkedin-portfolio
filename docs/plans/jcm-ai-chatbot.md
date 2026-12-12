@@ -45,14 +45,14 @@
 
 ## Phase 3: Responsive streaming UI (`AIChatbot.tsx`) & Privacy page update
 
-- [ ] **Upgrade `features/chatbot/components/AIChatbot.tsx`:**
+- [x] **Upgrade `features/chatbot/components/AIChatbot.tsx`:**
   - Load quota status when signed in and the dialog/popover opens; display a clear `"N questions left today"` (or `"Unlimited (owner)"`) indicator in the header.
   - Stream assistant replies progressively as chunks arrive (`ReadableStream` reader), keeping `BotMarkdown` dynamically imported (`next/dynamic`).
   - Show clickable suggested question chips when the conversation is empty, plus a "New chat" reset button once messages exist.
   - Polish mobile (`390px` full-height `h-dvh` dialog), tablet (`768px`), and desktop (`1280px` popover) layouts using semantic Tailwind tokens (`bg-card`, `border`, `text-muted-foreground`), visible focus rings, and accessible `aria-live` status updates.
-- [ ] **Update `app/(routes)/privacy/page.tsx`:**
+- [x] **Update `app/(routes)/privacy/page.tsx`:**
   - Update `LAST_UPDATED` and the AI chatbot disclosure to document the daily question allowance and Google Gemini free-tier prompt handling.
-- [ ] **Verify Phase 3:** `npm run format:check`, `npm run typecheck`, and `npm run lint`.
+- [x] **Verify Phase 3:** `npm run format:check`, `npm run typecheck`, and `npm run lint`.
 
 ---
 
