@@ -29,6 +29,7 @@ import {
   CONCERN_TOPICS,
 } from "../constants";
 import { submitConcernSchema, type SubmitConcernInput } from "../schemas";
+import { signInHref } from "@/lib/sign-in-href";
 
 const EMPTY: SubmitConcernInput = {
   name: "",
@@ -77,7 +78,7 @@ export function ConcernForm() {
   return (
     <section
       aria-labelledby="contact-form-heading"
-      className="space-y-5 rounded-lg border bg-card p-5 sm:p-6"
+      className="space-y-5 rounded-lg bg-card p-5 sm:p-6"
     >
       <div className="space-y-1">
         <h2 id="contact-form-heading" className="text-xl font-semibold">
@@ -99,7 +100,7 @@ export function ConcernForm() {
             here, and John can reply to you directly.
           </p>
           <Button asChild className="w-full">
-            <Link href="/sign-in?redirect_url=%2Fcontact">
+            <Link href={signInHref("/contact")}>
               <LogInIcon />
               Sign in to message John
             </Link>

@@ -11,7 +11,7 @@ export function ContactHero({ info }: { info: PersonalInfoType }) {
   ];
 
   return (
-    <section className="flex flex-col gap-5 overflow-hidden rounded-lg border bg-card p-5 sm:flex-row sm:items-center sm:p-6">
+    <section className="flex flex-col gap-5 overflow-hidden rounded-lg bg-card p-5 sm:flex-row sm:items-center sm:p-6">
       <PersonAvatar
         name={info.name}
         src={info.profileImg}

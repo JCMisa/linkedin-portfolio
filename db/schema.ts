@@ -1,5 +1,6 @@
-import { InferSelectModel, sql } from "drizzle-orm";
+import { InferSelectModel, sql, type SQL } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -12,6 +13,19 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+// Relative import: drizzle-kit doesn't resolve the "@/" alias.
+import {
+  REACTION_TYPES,
+  SHARE_CHANNELS,
+  type ReactionType,
+  type ShareChannel,
+} from "../features/projects/constants";
+import { CHAT_OUTCOMES, type ChatOutcome } from "../features/chatbot/constants";
+
+/** `col in ('a', 'b', …)` for a CHECK constraint over a constant list. */
+function inList(column: AnyPgColumn, values: readonly string[]): SQL {
+  return sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(", "))})`;
+}
 
 export type SkillsType = {
   id: string;
@@ -35,10 +49,12 @@ export type TopVoicesType = {
 export type ExperiencesType = {
   id: string;
   title: string;
+  company?: string;
   description: string;
   bannerImg: string;
   dateFrom: string;
   dateTo: string;
+  skills?: string[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -51,8 +67,12 @@ export const Users = pgTable(
     name: varchar({ length: 255 }).notNull(),
     email: varchar({ length: 255 }).notNull().unique(),
     image: text("image"),
+    // Optional one-line bio shown under the member's name in comments
+    headline: varchar("headline", { length: 120 }),
     role: varchar("role").default("user").notNull(),
     remainingContactReq: integer("remainingContactReq").default(3).notNull(),
+    // when this person last opened the bell: "unread" means newer than this
+    notificationsSeenAt: timestamp("notificationsSeenAt"),
     createdAt: timestamp("createdAt")
       .$defaultFn(() => /* @__PURE__ */ new Date())
       .notNull(),
@@ -60,84 +80,320 @@ export const Users = pgTable(
       .$defaultFn(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [uniqueIndex("users_userId_idx").on(table.userId)],
+  (table) => [
+    uniqueIndex("users_userId_idx").on(table.userId),
+    // the activity feed reads each source newest first
+    index("users_created_idx").on(table.createdAt),
+  ],
 );
 export type UsersType = InferSelectModel<typeof Users>;
 
-export const Projects = pgTable("projects", {
-  id: uuid().defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  description: text("description"),
-  image: text("image"),
-  githubLink: text("githubLink"),
-  liveLink: text("liveLink"),
-  techStacks: text("techStacks")
-    .array()
-    .default(sql`'{}'::text[]`),
-  category: varchar("category"), // tells which category is this project falls under? (tech | va | accounting)
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+export const Projects = pgTable(
+  "projects",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    title: varchar("title").notNull(),
+    description: text("description"),
+    image: text("image"),
+    githubLink: text("githubLink"),
+    liveLink: text("liveLink"),
+    techStacks: text("techStacks")
+      .array()
+      .default(sql`'{}'::text[]`),
+    category: varchar("category"), // tells which category is this project falls under? (tech | va | accounting)
+    featured: boolean("featured").default(false).notNull(),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("projects_created_id_idx").on(table.createdAt, table.id),
+    index("projects_featured_created_idx").on(table.featured, table.createdAt),
+    index("projects_category_created_idx").on(table.category, table.createdAt),
+  ],
+);
 export type ProjectsType = InferSelectModel<typeof Projects>;
 
-export const Likes = pgTable("likes", {
-  id: uuid().defaultRandom().primaryKey(),
-  // who created the like
-  userId: integer("userId")
-    .notNull()
-    .references(() => Users.id, { onDelete: "cascade" }),
-  // what project did the user liked
-  projectId: uuid("projectId")
-    .notNull()
-    .references(() => Projects.id, { onDelete: "cascade" }),
+/**
+ * Post reactions. The table keeps its old name; code and UI call them
+ * reactions. One per user per project: changing it updates `type`.
+ */
+export const Likes = pgTable(
+  "likes",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    // who reacted
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    // which project they reacted to
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    type: varchar("type", { length: 16 })
+      .$type<ReactionType>()
+      .default("like")
+      .notNull(),
 
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("likes_user_project_idx").on(table.userId, table.projectId),
+    index("likes_project_type_idx").on(table.projectId, table.type),
+    index("likes_project_created_idx").on(table.projectId, table.createdAt),
+    index("likes_created_idx").on(table.createdAt),
+    check("likes_type_valid", inList(table.type, REACTION_TYPES)),
+  ],
+);
 export type LikesType = InferSelectModel<typeof Likes>;
 
-export const Comments = pgTable("comments", {
-  id: uuid().defaultRandom().primaryKey(),
-  content: text("content").notNull(),
-  // who wrote the comment
-  userId: integer("userId")
-    .notNull()
-    .references(() => Users.id, { onDelete: "cascade" }),
-  // which project the comment belongs to
-  projectId: uuid("projectId")
-    .notNull()
-    .references(() => Projects.id, { onDelete: "cascade" }),
+/**
+ * Comments and their replies. Replies are one level deep: `parentId` always
+ * points at a top-level comment of the same project (the actions enforce
+ * that). A comment has text, one attachment (image or GIF), or both.
+ */
+export const Comments = pgTable(
+  "comments",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    // '' when the comment is only an image or a GIF
+    content: text("content").notNull(),
+    // who wrote the comment
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    // which project the comment belongs to
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    // the top-level comment this replies to (null = top level)
+    parentId: uuid("parentId").references((): AnyPgColumn => Comments.id, {
+      onDelete: "cascade",
+    }),
+    // the comment this reply answers, which may itself be a reply
+    replyToId: uuid("replyToId").references((): AnyPgColumn => Comments.id, {
+      onDelete: "set null",
+    }),
 
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+    // Cloudinary image in the jcm/comments/ folder
+    imageUrl: text("imageUrl"),
+    imagePublicId: text("imagePublicId"),
+    // GIPHY GIF (media*.giphy.com URL, never re-hosted)
+    gifUrl: text("gifUrl"),
+    gifId: varchar("gifId", { length: 64 }),
+
+    editedAt: timestamp("edited_at"),
+    // set by the owner; the text is withheld from everyone else
+    hiddenAt: timestamp("hidden_at"),
+
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    // top-level list (parentId is null) and per-project counts
+    index("comments_project_parent_created_idx").on(
+      table.projectId,
+      table.parentId,
+      table.createdAt,
+    ),
+    // replies of one comment, oldest first
+    index("comments_parent_created_idx").on(table.parentId, table.createdAt),
+    index("comments_reply_to_idx").on(table.replyToId),
+    index("comments_user_created_idx").on(table.userId, table.createdAt),
+    index("comments_hidden_idx")
+      .on(table.hiddenAt)
+      .where(sql`${table.hiddenAt} is not null`),
+    index("comments_created_idx").on(table.createdAt),
+    check(
+      "comments_not_empty",
+      sql`${table.content} <> '' or ${table.imageUrl} is not null or ${table.gifUrl} is not null`,
+    ),
+    check(
+      "comments_one_attachment",
+      sql`${table.imageUrl} is null or ${table.gifUrl} is null`,
+    ),
+    check(
+      "comments_image_pair",
+      sql`(${table.imageUrl} is null) = (${table.imagePublicId} is null)`,
+    ),
+    check(
+      "comments_gif_pair",
+      sql`(${table.gifUrl} is null) = (${table.gifId} is null)`,
+    ),
+  ],
+);
 export type CommentsType = InferSelectModel<typeof Comments>;
 
-export const Certificates = pgTable("certificates", {
-  id: uuid().defaultRandom().primaryKey(),
-  title: varchar("title").notNull(),
-  description: text("description"),
-  image: text("image"),
-  acquiredDate: timestamp("acquiredDate"),
-  createdAt: timestamp("created_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .$defaultFn(() => /* @__PURE__ */ new Date())
-    .notNull(),
-});
+/** Reactions on comments and replies. One per user per comment. */
+export const CommentReactions = pgTable(
+  "comment_reactions",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    commentId: uuid("commentId")
+      .notNull()
+      .references(() => Comments.id, { onDelete: "cascade" }),
+    type: varchar("type", { length: 16 }).$type<ReactionType>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("comment_reactions_user_comment_idx").on(
+      table.userId,
+      table.commentId,
+    ),
+    index("comment_reactions_comment_type_idx").on(table.commentId, table.type),
+    index("comment_reactions_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    check("comment_reactions_type_valid", inList(table.type, REACTION_TYPES)),
+  ],
+);
+export type CommentReactionType = InferSelectModel<typeof CommentReactions>;
+
+/**
+ * `@mentions` inside a comment or reply. Synced on write so the mentions
+ * notification query only reads verified participant mentions.
+ */
+export const CommentMentions = pgTable(
+  "comment_mentions",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    commentId: uuid("commentId")
+      .notNull()
+      .references(() => Comments.id, { onDelete: "cascade" }),
+    mentionedUserId: integer("mentionedUserId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("comment_mentions_comment_user_idx").on(
+      table.commentId,
+      table.mentionedUserId,
+    ),
+    index("comment_mentions_user_created_idx").on(
+      table.mentionedUserId,
+      table.createdAt,
+    ),
+  ],
+);
+export type CommentMentionType = InferSelectModel<typeof CommentMentions>;
+
+/**
+ * Per-item notification read markers for a signed-in user. An item is unread
+ * when newer than `Users.notificationsSeenAt` and absent from this table.
+ */
+export const NotificationReads = pgTable(
+  "notification_reads",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    notificationId: varchar("notificationId", { length: 160 }).notNull(),
+    readAt: timestamp("read_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("notification_reads_user_notification_idx").on(
+      table.userId,
+      table.notificationId,
+    ),
+    index("notification_reads_user_read_idx").on(table.userId, table.readAt),
+  ],
+);
+export type NotificationReadType = InferSelectModel<typeof NotificationReads>;
+
+/**
+ * One row per share of a project. userId is set when a signed-in visitor
+ * shares; anonymous shares count toward totals but never show in the
+ * activity line.
+ */
+export const ProjectShares = pgTable(
+  "project_shares",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "cascade",
+    }),
+    channel: varchar("channel", { length: 16 }).$type<ShareChannel>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("project_shares_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    index("project_shares_user_created_idx").on(table.userId, table.createdAt),
+    index("project_shares_created_idx").on(table.createdAt),
+    check(
+      "project_shares_channel_valid",
+      inList(table.channel, SHARE_CHANNELS),
+    ),
+  ],
+);
+export type ProjectShareType = InferSelectModel<typeof ProjectShares>;
+
+/**
+ * One row per counted unique project impression (see POST /api/projects/[id]/view).
+ * `userId` is set when a signed-in visitor views the post; anonymous otherwise.
+ */
+export const ProjectViews = pgTable(
+  "project_views",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid("projectId")
+      .notNull()
+      .references(() => Projects.id, { onDelete: "cascade" }),
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("project_views_project_created_idx").on(
+      table.projectId,
+      table.createdAt,
+    ),
+    index("project_views_created_idx").on(table.createdAt),
+  ],
+);
+export type ProjectViewType = InferSelectModel<typeof ProjectViews>;
+
+export const Certificates = pgTable(
+  "certificates",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    title: varchar("title").notNull(),
+    description: text("description"),
+    image: text("image"),
+    acquiredDate: timestamp("acquiredDate"),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .$defaultFn(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("certificates_acquired_idx").on(table.acquiredDate)],
+);
 export type CertificatesType = InferSelectModel<typeof Certificates>;
 
 export const PersonalInfo = pgTable("personalInfo", {
@@ -181,31 +437,41 @@ export const PersonalInfo = pgTable("personalInfo", {
 });
 export type PersonalInfoType = InferSelectModel<typeof PersonalInfo>;
 
-export const ContactInquiries = pgTable("contact_inquiries", {
-  id: uuid("id").defaultRandom().primaryKey(),
+export const ContactInquiries = pgTable(
+  "contact_inquiries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
 
-  // The signed-in user who made the call (null for rows created before v3).
-  // Their own data: deleted with their account, like their messages.
-  userId: integer("userId").references(() => Users.id, {
-    onDelete: "cascade",
-  }),
+    // The signed-in user who made the call (null for rows created before v3).
+    // Their own data: deleted with their account, like their messages.
+    userId: integer("userId").references(() => Users.id, {
+      onDelete: "cascade",
+    }),
 
-  // Extracted Info
-  visitorName: varchar("visitor_name").default("Guest"),
-  email: varchar("email"),
-  phoneNumber: varchar("phone_number"),
-  purpose: text("purpose"), // Project, Job, General, etc.
+    // Extracted Info
+    visitorName: varchar("visitor_name").default("Guest"),
+    email: varchar("email"),
+    phoneNumber: varchar("phone_number"),
+    purpose: text("purpose"), // Project, Job, General, etc.
 
-  // Meta
-  summary: text("summary"), // AI generated summary
-  rawTranscript: jsonb("raw_transcript").notNull(), // The full conversation logs
+    // Meta
+    summary: text("summary"), // AI generated summary
+    rawTranscript: jsonb("raw_transcript").notNull(), // The full conversation logs
 
-  // Status tracking for you (the owner)
-  isReviewed: boolean("is_reviewed").default(false), // Have you seen this?
-  actionTaken: varchar("action_taken").default("pending"), // pending, emailed, called
+    // Status tracking for you (the owner)
+    isReviewed: boolean("is_reviewed").default(false), // Have you seen this?
+    actionTaken: varchar("action_taken").default("pending"), // pending, emailed, called
 
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("contact_inquiries_created_idx").on(table.createdAt),
+    index("contact_inquiries_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+  ],
+);
 export type ContactInquiryType = typeof ContactInquiries.$inferSelect;
 
 /**
@@ -234,6 +500,7 @@ export const Feedback = pgTable(
   (table) => [
     uniqueIndex("feedback_userId_idx").on(table.userId),
     index("feedback_status_idx").on(table.status),
+    index("feedback_updated_idx").on(table.updatedAt),
     check("feedback_rating_range", sql`${table.rating} between 1 and 5`),
     check(
       "feedback_status_valid",
@@ -348,3 +615,27 @@ export const Concerns = pgTable(
   ],
 );
 export type ConcernType = InferSelectModel<typeof Concerns>;
+
+/**
+ * One row per non-owner chatbot turn on /contact/assistant. Used for owner
+ * chatbot analytics and member self-service history deletion.
+ */
+export const ChatLogs = pgTable(
+  "chat_logs",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    question: text("question").notNull(),
+    outcome: varchar("outcome", { length: 24 }).$type<ChatOutcome>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("chat_logs_user_created_idx").on(table.userId, table.createdAt),
+    index("chat_logs_outcome_created_idx").on(table.outcome, table.createdAt),
+    index("chat_logs_created_idx").on(table.createdAt),
+    check("chat_logs_outcome_valid", inList(table.outcome, CHAT_OUTCOMES)),
+  ],
+);
+export type ChatLogType = InferSelectModel<typeof ChatLogs>;

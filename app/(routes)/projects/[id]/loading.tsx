@@ -1,59 +1,76 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   CardSkeleton,
+  FooterSkeleton,
   PageSkeleton,
+  ProfileCardSkeleton,
+  SidebarListSkeleton,
   TextLinesSkeleton,
 } from "@/components/shared/skeletons";
 
-/** Project details: cover + description, comments, details and reactions. */
+/** A project: author rail, the post with its comments, details rail. */
 export default function ProjectLoading() {
   return (
-    <PageSkeleton className="px-4 py-13 md:px-10 lg:px-16 lg:py-17">
-      <div className="mx-auto max-w-6xl">
-        <Skeleton className="mb-6 h-4 w-28" />
+    <PageSkeleton className="px-4 py-14 md:px-10 lg:px-6 lg:py-18 xl:px-16">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 py-3 lg:flex-row lg:gap-4 lg:py-0 xl:gap-6">
+        <div className="hidden w-60 shrink-0 lg:block">
+          <ProfileCardSkeleton />
+        </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <CardSkeleton>
+        <div className="w-full min-w-0 lg:max-w-160">
+          <CardSkeleton className="space-y-3 px-3 py-2">
+            <div className="flex gap-2">
+              <Skeleton className="size-12 shrink-0 rounded-full" />
+              <TextLinesSkeleton lines={2} />
+            </div>
+            <Skeleton className="h-4 w-1/2" />
+            <TextLinesSkeleton lines={4} />
+            <div className="-mx-3">
               <Skeleton className="aspect-video w-full rounded-none" />
-              <div className="space-y-4 p-6">
-                <Skeleton className="h-7 w-2/3" />
-                <Skeleton className="h-3 w-40" />
-                <TextLinesSkeleton lines={4} />
-              </div>
-            </CardSkeleton>
-
-            <CardSkeleton className="space-y-4 p-6">
-              <Skeleton className="h-5 w-32" />
+            </div>
+            {/* react, comment, share */}
+            <div className="flex justify-around border-t pt-4">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-5 w-16" />
+              ))}
+            </div>
+            <div className="space-y-4 pt-1 pb-3">
               {[1, 2].map((i) => (
                 <div key={i} className="flex gap-3">
                   <Skeleton className="size-10 shrink-0 rounded-full" />
                   <TextLinesSkeleton lines={2} />
                 </div>
               ))}
-            </CardSkeleton>
-          </div>
+            </div>
+          </CardSkeleton>
+        </div>
 
-          <div className="flex flex-col gap-6">
-            <CardSkeleton className="space-y-4 p-6">
-              <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-9 w-full rounded-full" />
-              <Skeleton className="h-9 w-full rounded-full" />
-              <div className="flex flex-wrap gap-2">
-                {[1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} className="h-6 w-16 rounded-full" />
-                ))}
-              </div>
-            </CardSkeleton>
-            <CardSkeleton className="space-y-3 p-6">
-              <Skeleton className="h-5 w-24" />
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <Skeleton className="size-8 shrink-0 rounded-full" />
-                  <Skeleton className="h-3 w-32" />
-                </div>
+        <div className="flex w-full shrink-0 flex-col gap-2 lg:w-70 xl:w-80">
+          {/* About this project */}
+          <CardSkeleton className="space-y-4 p-4 sm:p-6">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-9 w-full rounded-full" />
+            <Skeleton className="h-9 w-full rounded-full" />
+            <TextLinesSkeleton lines={2} />
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-6 w-16 rounded-md" />
               ))}
-            </CardSkeleton>
+            </div>
+          </CardSkeleton>
+          {/* Engagement */}
+          <CardSkeleton className="space-y-4 p-4 sm:p-6">
+            <Skeleton className="h-5 w-28" />
+            <div className="flex justify-around">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-10 w-14" />
+              ))}
+            </div>
+            <TextLinesSkeleton lines={3} />
+          </CardSkeleton>
+          <div className="hidden flex-col gap-4 lg:flex">
+            <SidebarListSkeleton rows={4} />
+            <FooterSkeleton />
           </div>
         </div>
       </div>

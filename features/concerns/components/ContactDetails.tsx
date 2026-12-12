@@ -40,7 +40,7 @@ export function ContactDetails({ info }: { info: PersonalInfoType }) {
   return (
     <section
       aria-labelledby="direct-contact-heading"
-      className="overflow-hidden rounded-lg border bg-card"
+      className="overflow-hidden rounded-lg bg-card"
     >
       <div className="space-y-4 p-5">
         <h2 id="direct-contact-heading" className="text-base font-semibold">
@@ -56,6 +56,7 @@ export function ContactDetails({ info }: { info: PersonalInfoType }) {
                 <p className="text-xs text-muted-foreground">{label}</p>
                 <a
                   href={href}
+                  translate="no"
                   className="block truncate text-sm font-semibold hover:text-primary hover:underline"
                 >
                   {value}
@@ -91,7 +92,7 @@ export function ContactDetails({ info }: { info: PersonalInfoType }) {
         )}
       </div>
 
-      <div className="relative aspect-[16/10] border-t">
+      <div className="relative aspect-16/10 border-t">
         <iframe
           title={`Map of ${place}`}
           loading="lazy"

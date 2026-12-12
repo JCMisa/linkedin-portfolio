@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import Navbar from "@/components/layout/Navbar";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
-import AIChatbot from "@/features/chatbot/components/AIChatbot";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { DragScroll } from "@/components/providers/DragScroll";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { shadcn } from "@clerk/ui/themes";
+import { clerkAppearance } from "@/lib/clerk-appearance";
+import { authLocalization } from "@/features/auth/constants";
 import { siteConfig } from "@/lib/seo";
 import { ACCENT_INIT_SCRIPT } from "@/lib/accent";
 
@@ -70,11 +70,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider
-      appearance={{
-        theme: shadcn,
-      }}
-    >
+    <ClerkProvider appearance={clerkAppearance} localization={authLocalization}>
       <html lang="en" suppressHydrationWarning>
         <head>
           {/* Saved theme color, applied before paint (no flash of the default) */}
@@ -83,7 +79,7 @@ export default function RootLayout({
         <body>
           <a
             href="#main-content"
-            className="sr-only z-[100] rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            className="sr-only z-100 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
           >
             Skip to main content
           </a>
@@ -96,15 +92,14 @@ export default function RootLayout({
             <NuqsAdapter>
               <QueryProvider>
                 <TooltipProvider>
-                  <Navbar />
+                  {/* The navbar and chatbot come from each section's layout
+                      (components/layout/SiteChrome.tsx); auth has its own */}
                   {children}
-                  <div className="fixed right-3 bottom-3">
-                    <AIChatbot />
-                  </div>
                 </TooltipProvider>
               </QueryProvider>
             </NuqsAdapter>
             <Toaster />
+            <DragScroll />
           </ThemeProvider>
         </body>
       </html>

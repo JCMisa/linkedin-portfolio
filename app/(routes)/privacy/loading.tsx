@@ -8,7 +8,7 @@ import {
 /** Privacy: one article card with a summary row and text sections. */
 export default function PrivacyLoading() {
   return (
-    <PageSkeleton className="px-4 pt-[calc(53px+1.5rem)] pb-16 md:px-4 lg:px-4">
+    <PageSkeleton className="px-4 pt-19.25 pb-16 md:px-4 lg:px-4">
       <div className="mx-auto max-w-3xl">
         <CardSkeleton className="space-y-6 p-5 sm:p-8">
           <div className="space-y-3">

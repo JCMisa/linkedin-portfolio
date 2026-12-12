@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { env } from "@/lib/env";
+import { richTextToPlainText } from "@/lib/rich-text";
 
 /** Site-wide identity used by metadata, JSON-LD, the manifest and OG images. */
 export const siteConfig = {
@@ -30,8 +31,8 @@ export const siteConfig = {
     light: "#ffffff",
     dark: "#1b1f23",
     background: "#f4f2ee",
-    /** Logo color, used by the generated OG image. */
-    brand: "#f43f5e",
+    /** Logo color (public/logo.svg, the default accent), used by the OG image. */
+    brand: "#0a66c2",
   },
 } as const;
 
@@ -45,6 +46,8 @@ interface PageMetadataInput {
   keywords?: string[];
   /** Overrides the generated /opengraph-image (e.g. a project screenshot). */
   image?: { url: string; alt: string };
+  /** True when the route defines its own colocated opengraph-image / twitter-image files. */
+  routeImage?: boolean;
   type?: "website" | "profile" | "article";
 }
 
@@ -58,13 +61,20 @@ export function pageMetadata({
   path,
   keywords,
   image,
+  routeImage = false,
   type = "website",
 }: PageMetadataInput): Metadata {
   const socialTitle = `${title} | ${siteConfig.name}`;
   // A page-level openGraph/twitter object replaces the parent's, including the
-  // file-based images, so the generated defaults are set explicitly here.
-  const ogImages = [image ?? defaultImage("/opengraph-image")];
-  const twitterImages = [image ?? defaultImage("/twitter-image")];
+  // root's file-based images, so routes without colocated image files fall back
+  // to the root cards explicitly while routes with `routeImage` let Next.js wire
+  // their colocated opengraph-image/twitter-image files.
+  const ogImages = routeImage
+    ? undefined
+    : [image ?? defaultImage("/opengraph-image")];
+  const twitterImages = routeImage
+    ? undefined
+    : [image ?? defaultImage("/twitter-image")];
 
   return {
     title,
@@ -78,7 +88,7 @@ export function pageMetadata({
       description,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
-      images: ogImages,
+      ...(ogImages ? { images: ogImages } : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -86,7 +96,7 @@ export function pageMetadata({
       creator: siteConfig.twitter,
       title: socialTitle,
       description,
-      images: twitterImages,
+      ...(twitterImages ? { images: twitterImages } : {}),
     },
   };
 }
@@ -125,5 +135,66 @@ export function personJsonLd(image?: string | null) {
       addressCountry: siteConfig.location.country,
     },
     sameAs: [siteConfig.links.linkedin, siteConfig.links.github],
+  };
+}
+
+/**
+ * schema.org SocialMediaPosting for a project page, with the same public
+ * counts the page shows.
+ */
+export function projectPostJsonLd({
+  project,
+  authorImage,
+  counts,
+}: {
+  project: {
+    id: string;
+    title: string;
+    description: string | null;
+    image: string | null;
+    techStacks: string[] | null;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  authorImage?: string | null;
+  counts: {
+    reactions: number;
+    comments: number;
+    replies: number;
+    shares: number;
+  };
+}) {
+  const url = `${siteConfig.url}/projects/${project.id}`;
+  const { "@context": _context, ...author } = personJsonLd(authorImage);
+  const comments = counts.comments + counts.replies;
+  const interactions = [
+    ["LikeAction", counts.reactions],
+    ["CommentAction", comments],
+    ["ShareAction", counts.shares],
+  ] as const;
+
+  const plainDescription = project.description
+    ? richTextToPlainText(project.description)
+    : "";
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "SocialMediaPosting",
+    "@id": url,
+    url,
+    mainEntityOfPage: url,
+    headline: toMetaDescription(project.title, 110),
+    text: plainDescription || project.title,
+    image: project.image || `${siteConfig.url}/opengraph-image`,
+    datePublished: new Date(project.createdAt).toISOString(),
+    dateModified: new Date(project.updatedAt).toISOString(),
+    keywords: project.techStacks?.join(", ") || undefined,
+    author,
+    commentCount: comments,
+    interactionStatistic: interactions.map(([action, count]) => ({
+      "@type": "InteractionCounter",
+      interactionType: `https://schema.org/${action}`,
+      userInteractionCount: count,
+    })),
   };
 }

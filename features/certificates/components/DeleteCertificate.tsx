@@ -1,21 +1,13 @@
 "use client";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { deleteCertificate } from "@/features/certificates/actions";
-import { showConfetti } from "@/lib/confetti";
-import { LoaderCircleIcon, TrashIcon } from "lucide-react";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { TrashIcon } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { deleteCertificate } from "@/features/certificates/actions";
+import { certificateKeys } from "@/features/certificates/hooks";
+import { showConfetti } from "@/lib/confetti";
 import { getActionError } from "@/lib/action-result";
 
 const DeleteCertificate = ({
@@ -23,6 +15,7 @@ const DeleteCertificate = ({
 }: {
   certificate: CertificateType;
 }) => {
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -37,9 +30,9 @@ const DeleteCertificate = ({
         showConfetti();
         setOpen(false);
         toast.success("Certificate deleted.");
+        void queryClient.invalidateQueries({ queryKey: certificateKeys.all });
       }
-    } catch (error) {
-      console.log("Error deleting certificate: ", error);
+    } catch {
       toast.error("Couldn't delete the certificate. Please try again.");
     } finally {
       setIsLoading(false);
@@ -47,8 +40,13 @@ const DeleteCertificate = ({
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      preventAutoClose
+      pending={isLoading}
+      confirmLabel="Continue"
+      trigger={
         <button
           type="button"
           aria-label="Delete certificate"
@@ -57,31 +55,11 @@ const DeleteCertificate = ({
         >
           <TrashIcon className="size-3.5" />
         </button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this certificate?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete this
-            certificate and remove related data from the servers.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleDelete}
-            className="bg-destructive hover:bg-destructive"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <LoaderCircleIcon className="size-4 animate-spin" />
-            ) : (
-              "Continue"
-            )}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+      title="Delete this certificate?"
+      description="This action cannot be undone. This will permanently delete this certificate and remove related data from the servers."
+      onConfirm={handleDelete}
+    />
   );
 };
 

@@ -1,7 +1,7 @@
 # JCM: a LinkedIn-style portfolio
 
 The portfolio of **John Carlo Misa**, built to look and feel like LinkedIn: a
-project feed with likes and comments, a profile with experience, skills and
+project feed with reactions and comments, a profile with experience, skills and
 testimonials, certificates, a contact page, an AI chatbot and a voice
 assistant.
 
@@ -11,8 +11,18 @@ assistant.
 
 ## Features
 
-- **Project feed** with likes, comments, "Load more" pagination, and search
-  and category filters that live in the URL, so filtered views are shareable
+- **Project feed** of LinkedIn-style posts with an activity line ("Name likes
+  this"), infinite scroll, and search and category filters that live in the
+  URL, so filtered views are shareable
+- **Six reactions** with a hover or long-press picker, the top three shown on
+  each post and a "who reacted" dialog
+- **Comment threads** with one level of replies, reactions, edit, delete and
+  owner-only hide; emoji, one image or a GIF per comment
+- **Sharing** to the usual networks, copy link or the phone's share sheet,
+  with a share count
+- **Project pages** that open a post with its comments, public engagement
+  numbers (reactions by type, comments, replies, shares), more projects and
+  structured data for search engines
 - **Profile, experience timeline and certificates**, editable in place by the
   owner through validated forms with direct image uploads
 - **Visitor feedback** with a star rating, published only after the owner
@@ -28,9 +38,18 @@ assistant.
   limited per user
 - **Voice assistant** (Vapi) that takes an inquiry by voice and extracts the
   details with Gemini for the visitor to check. Calls are created on the
-  server (90-second cap, 3 per account; the owner can grant more)
+  server (90-second cap, 3 per account that the owner can top up, and 10 a
+  day across all visitors)
 - **Owner dashboard** (`/admin`): overview charts, feedback moderation, one
   inbox for messages and voice calls, members and comment clean-up
+- **Notifications:** a navbar bell for signed-in people. Visitors see the
+  owner's replies to them; the owner sees what visitors did, with the full,
+  filterable list in `/admin/activity`. Comment links open that thread with
+  the comment highlighted
+- **Post analytics** (`/admin/posts`): every project's reactions, comments,
+  replies and shares for the last 7, 30 or 90 days against the period before,
+  a page per post (daily chart, reactions by type, shares by channel, most
+  active people) and a list of hidden comments to unhide or delete
 - **Privacy:** a plain-language `/privacy` page; visitors can delete their
   own messages, calls, comments and feedback, and deleting an account removes
   all of them
@@ -106,9 +125,13 @@ CLOUDINARY_URL=
 
 # Vapi: Dashboard > API Keys > Private key, and Organization ID (a UUID,
 # under org settings). Server only: calls are created by /api/voice/call with
-# the 3-minute cap, so no Vapi key ships to the browser.
+# the 90-second cap, so no Vapi key ships to the browser.
 VAPI_PRIVATE_API_KEY=
 VAPI_ORG_ID=
+
+# Optional. GIPHY: developers.giphy.com > Create an App > API. Server only
+# (/api/gifs). Without it, comments work but the GIF picker is unavailable.
+GIPHY_API_KEY=
 
 # Upstash: console.upstash.com > Redis database (same region as the
 # functions and Neon) > REST API section (use the regular, not read-only, token)
@@ -173,7 +196,8 @@ is only a display label (e.g. "Admin" next to your name).
 app/                Routes only: pages, layouts, loading/error states, metadata,
                     API route handlers, sitemap/robots/manifest, OG images
 features/<domain>/  projects, certificates, profile, contact, chatbot, users,
-                    feedback, resumes, concerns, admin
+                    feedback, resumes, concerns,
+                    notifications, admin
   schemas.ts          zod schemas shared by server actions and forms
   queries.ts          server-only database reads
   actions.ts          server actions (mutations)
@@ -190,21 +214,22 @@ proxy.ts            Clerk middleware (session only; no path-based rules)
 
 - **Static pages:** with Cache Components, every page (including each
   project page, via `generateStaticParams`) is prerendered from cached data.
-  Only per-visitor parts (the feed's "liked by me", the voice assistant) stream
+  Only per-visitor parts (the feed's "my reaction", the voice assistant) stream
   in behind `<Suspense>`. Admin controls check the role on the client, so
   public pages never read the session.
 - **Reads** happen in server components through each feature's
   `queries.ts`: `"use cache"` functions tagged by what they contain
   (projects, likes, comments, users, certificates, profile). A mutation
   expires only its tags, and just the pages that used them are regenerated. The feed loads in a single SQL query (counts
-  and "liked by me" included) and continues on the client with TanStack Query.
+  and "my reaction" included) and continues on the client with TanStack Query.
 - **Writes** are next-safe-action server actions. Every one runs through a
   public, signed-in or admin client that checks the session on the server,
   validates input with zod and only exposes intentional error messages.
 - **Uploads** go straight from the browser to Cloudinary with a short-lived
-  signature issued by an admin-only action, so files never pass through the
-  server and the API secret never reaches the client. Replaced images are
-  deleted.
+  signature from a server action, so files never pass through the server and
+  the API secret never reaches the client. Only the owner gets one, except
+  that signed-in members may upload a comment image (folder, formats and size
+  fixed on the server). Replaced and deleted images are removed.
 - **Auth:** Clerk handles sign-in; a signed webhook keeps the `users` table
   in sync. The site is public by default. Authorization is resource-based:
   the voice assistant, the AI endpoints and every server action check the
@@ -215,7 +240,7 @@ proxy.ts            Clerk middleware (session only; no path-based rules)
   (`lib/security-headers.ts`).
 - **Rate limits:** the AI chat (5 per 5 minutes), starting voice calls and
   saving them (3 per 10 minutes each, on top of call credits), comments (10
-  per 10 minutes) and likes (30 per minute) use per-user sliding windows
+  per 10 minutes) and reactions (30 per minute) use per-user sliding windows
   in Upstash Redis, so limits hold across every serverless instance. If Redis
   is unreachable, requests are allowed after 1 second and the failure is
   logged.
@@ -244,6 +269,15 @@ step-by-step workflows (`verify`, `visual-check`, `add-page`,
 `server-action`, `db-change`, `upgrade-deps`, `commit-message`).
 `.claude/settings.json` auto-formats edits with Prettier and blocks git
 writes, forced installs and reading `.env` files.
+
+## Credits
+
+- Reaction icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+  by Microsoft (MIT licence), in `public/reactions/`.
+- GIFs: Powered by [GIPHY](https://giphy.com) (shown in the GIF picker, as
+  GIPHY's API terms require). Set `GIPHY_API_KEY` to turn GIFs on.
+- Emoji picker: [Frimousse](https://frimousse.liveblocks.io) (MIT) with
+  emoji data from [Emojibase](https://emojibase.dev).
 
 ## Roadmap
 

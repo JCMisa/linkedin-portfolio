@@ -5,8 +5,15 @@ import { db } from "@/db";
 import { Users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { USERS_TAG } from "@/features/users/queries";
-import { COMMENTS_TAG, LIKES_TAG } from "@/features/projects/queries";
+import { commentImagesOfUser } from "@/features/projects/lib/comment-writes";
+import { deleteImage } from "@/lib/cloudinary";
+import {
+  COMMENTS_TAG,
+  LIKES_TAG,
+  SHARES_TAG,
+} from "@/features/projects/queries";
 import { FEEDBACK_TAG } from "@/features/feedback/queries";
 import { CONCERNS_TAG } from "@/features/concerns/queries";
 
@@ -50,7 +57,6 @@ export async function POST(req: Request) {
   }
 
   const eventType = evt.type;
-  console.log(`📩 Received webhook: ${eventType}`);
 
   try {
     switch (eventType) {
@@ -99,29 +105,35 @@ export async function POST(req: Request) {
 
         // Member count, liker/commenter names and avatars
         revalidateTag(USERS_TAG, "max");
-        console.log(
-          `✅ User: ${id} ${eventType === "user.created" ? "created" : "updated"}`,
-        );
         break;
       }
 
       case "user.deleted": {
         const { id } = evt.data;
+        if (!id) {
+          return new Response("Missing user id", { status: 400 });
+        }
+
+        // Read before the cascade removes the comment rows
+        const images = await commentImagesOfUser(id);
 
         // Soft delete or hard delete - here we hard delete
-        await db.delete(Users).where(eq(Users.userId, id as string));
+        await db.delete(Users).where(eq(Users.userId, id));
+        if (images.length > 0) {
+          after(() => Promise.all(images.map(deleteImage)));
+        }
         // Their likes, comments, feedback and messages go with them (FK cascade)
         revalidateTag(USERS_TAG, "max");
         revalidateTag(LIKES_TAG, "max");
         revalidateTag(COMMENTS_TAG, "max");
+        revalidateTag(SHARES_TAG, "max");
         revalidateTag(FEEDBACK_TAG, "max");
         revalidateTag(CONCERNS_TAG, "max");
-        console.log(`🗑️ User ${id} deleted from database`);
         break;
       }
 
       default:
-        console.log(`ℹ️ Unhandled event type: ${eventType}`);
+        break;
     }
 
     return new Response("Webhook processed successfully", { status: 200 });
@@ -131,7 +143,6 @@ export async function POST(req: Request) {
     return new Response(
       JSON.stringify({
         error: "Database operation failed",
-        details: String(error),
       }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );

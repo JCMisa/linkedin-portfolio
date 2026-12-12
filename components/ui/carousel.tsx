@@ -7,6 +7,7 @@ import useEmblaCarousel, {
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { EDGE_FADE_CLASS, getEdgeFadeDirection } from "@/lib/edge-fade";
 import { Button } from "@/components/ui/button";
 
 type CarouselApi = UseEmblaCarouselType[1];
@@ -19,6 +20,8 @@ type CarouselProps = {
   plugins?: CarouselPlugin;
   orientation?: "horizontal" | "vertical";
   setApi?: (api: CarouselApi) => void;
+  /** Fades edges dynamically while content overflows horizontally. */
+  edgeFade?: boolean;
 };
 
 type CarouselContextProps = {
@@ -47,6 +50,7 @@ function Carousel({
   opts,
   setApi,
   plugins,
+  edgeFade = false,
   className,
   children,
   ...props
@@ -100,11 +104,19 @@ function Carousel({
     onSelect(api);
     api.on("reInit", onSelect);
     api.on("select", onSelect);
+    api.on("scroll", onSelect);
 
     return () => {
-      api?.off("select", onSelect);
+      api.off("reInit", onSelect);
+      api.off("select", onSelect);
+      api.off("scroll", onSelect);
     };
   }, [api, onSelect]);
+
+  const fadeClass =
+    edgeFade && orientation === "horizontal"
+      ? EDGE_FADE_CLASS[getEdgeFadeDirection(canScrollPrev, canScrollNext)]
+      : undefined;
 
   return (
     <CarouselContext.Provider
@@ -122,7 +134,7 @@ function Carousel({
     >
       <div
         onKeyDownCapture={handleKeyDown}
-        className={cn("relative", className)}
+        className={cn("relative", fadeClass, className)}
         role="region"
         aria-roledescription="carousel"
         data-slot="carousel"
@@ -140,7 +152,7 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       ref={carouselRef}
-      className="overflow-hidden"
+      className="overflow-hidden pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
       data-slot="carousel-content"
     >
       <div

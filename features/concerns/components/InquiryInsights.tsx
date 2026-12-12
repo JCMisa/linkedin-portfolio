@@ -36,7 +36,7 @@ export default async function InquiryInsights() {
   return (
     <section
       aria-labelledby="insights-heading"
-      className="space-y-5 rounded-lg border bg-card p-5 sm:p-6"
+      className="space-y-5 rounded-lg bg-card p-5 sm:p-6"
     >
       <div>
         <h2 id="insights-heading" className="text-base font-semibold">

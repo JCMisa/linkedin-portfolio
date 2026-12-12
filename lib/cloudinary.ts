@@ -12,6 +12,10 @@ cloudinary.config({
 export const ALLOWED_IMAGE_FORMATS = "jpg,jpeg,png,webp,svg";
 /** The resumes folder accepts PDFs and nothing else. */
 const ALLOWED_PDF_FORMATS = "pdf";
+/** Visitors' comment images: no SVG (it can carry script). */
+const COMMENT_IMAGE_FORMATS = "jpg,jpeg,png,webp";
+/** Comment images are scaled down on upload to fit this box. */
+const COMMENT_IMAGE_TRANSFORMATION = "c_limit,w_2048,h_2048";
 
 /**
  * Signs a direct browser-to-Cloudinary upload. Every signed parameter is
@@ -32,6 +36,62 @@ export function signUpload(folder: string) {
     apiKey: env.CLOUDINARY_API_KEY,
     cloudName: env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
   };
+}
+
+/**
+ * Signs a visitor's comment image upload: the folder, formats and a resize
+ * are fixed here and enforced by Cloudinary.
+ */
+export function signCommentUpload(folder: string) {
+  const timestamp = Math.round(Date.now() / 1000);
+  const params = {
+    timestamp,
+    folder,
+    allowed_formats: COMMENT_IMAGE_FORMATS,
+    transformation: COMMENT_IMAGE_TRANSFORMATION,
+  };
+  const signature = cloudinary.utils.api_sign_request(
+    params,
+    env.CLOUDINARY_API_SECRET,
+  );
+  return {
+    ...params,
+    signature,
+    apiKey: env.CLOUDINARY_API_KEY,
+    cloudName: env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+  };
+}
+
+/**
+ * What Cloudinary has stored for a public id (size, format, URL), or null
+ * when nothing was uploaded there. Uses the Admin API (rate limited by
+ * Cloudinary), so call it once per comment, not per view.
+ */
+export async function getImageInfo(publicId: string) {
+  try {
+    const resource = await cloudinary.api.resource(publicId, {
+      resource_type: "image",
+    });
+    return {
+      bytes: Number(resource.bytes),
+      format: String(resource.format),
+      secureUrl: String(resource.secure_url),
+    };
+  } catch (error) {
+    const status = (error as { error?: { http_code?: number } }).error
+      ?.http_code;
+    if (status === 404) return null;
+    throw error;
+  }
+}
+
+/** Best-effort delete by public id; never throws (see deleteImage). */
+export async function deleteImageById(publicId: string) {
+  try {
+    await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
+  } catch (error) {
+    console.error("[cloudinary] failed to delete", publicId, error);
+  }
 }
 
 /**

@@ -1,190 +1,170 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Grid, type CellComponentProps } from "react-window";
-import ProjectSearchFilter from "./ProjectSearchFilter";
-import ProjectGridCard from "./ProjectGridCard";
-import { useProjectSearch } from "../hooks";
-import { useProjectFilters } from "../use-project-filters";
-import { useDebounce } from "@/hooks/use-debounce";
-import ProjectCardSkeleton from "./ProjectCardSkeleton";
-import { PersonalInfoType, ProjectsType } from "@/db/schema";
-import { cn } from "@/lib/utils";
+import { useId } from "react";
+import { FolderOpenIcon, SearchXIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { SearchXIcon } from "lucide-react";
+import { ListEnd } from "@/components/shared/ListEnd";
+import { Button } from "@/components/ui/button";
+import { useDebounce } from "@/hooks/use-debounce";
+import { cn } from "@/lib/utils";
+import { PROJECT_CATEGORY_LABELS } from "../constants";
+import { useProjectsGridList } from "../hooks";
+import type { searchProjectsPage } from "../queries";
+import { useProjectFilters } from "../use-project-filters";
+import ProjectGridCard from "./ProjectGridCard";
+import { ProjectGridCardSkeleton } from "./ProjectsGridSkeleton";
+import ProjectSearchFilter from "./ProjectSearchFilter";
 
-const ROW_HEIGHT = 500; // Fixed height to keep Grid stable
-const GAP = 20;
-const SCROLLBAR_WIDTH = 10;
+type GridPage = Awaited<ReturnType<typeof searchProjectsPage>>;
 
-export default function ProjectsList({
-  personalInfo,
-}: {
-  personalInfo: PersonalInfoType;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(1000);
+/**
+ * The /projects list: search and category filters (kept in the URL), then
+ * project cards in a responsive grid that loads in batches as the page scrolls.
+ */
+export default function ProjectsList({ firstPage }: { firstPage: GridPage }) {
+  const headingId = useId();
   const { search, setSearch, category, setCategory, reset } =
     useProjectFilters();
+  const query = useDebounce(search, 300).trim();
 
-  const debouncedSearch = useDebounce(search, 300);
-  const { data: projects = [], isFetching: loading } = useProjectSearch({
-    q: debouncedSearch,
-    category,
-  });
-
-  // Resize logic from your Trucks project
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      const widthWithClearance = entries[0].contentRect.width - SCROLLBAR_WIDTH;
-      setContainerWidth(widthWithClearance);
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  // Responsive Breakpoints
-  const columnCount = 1;
-  // if (containerWidth >= 768) columnCount = 2;
-  // if (containerWidth >= 1280) columnCount = 3;
-
-  const rowCount = Math.ceil(projects.length / columnCount);
-  const columnWidth = containerWidth / columnCount;
+  const {
+    projects,
+    total,
+    list,
+    batches,
+    isPending,
+    isUpdating,
+    isError,
+    refetch,
+  } = useProjectsGridList(firstPage, { q: query, category }, 6);
+  const filtered = !!query || !!category;
+  const categoryLabel = category ? PROJECT_CATEGORY_LABELS[category] : null;
 
   return (
-    <div className="flex h-[800px] w-full flex-col items-center gap-5">
-      <div className="flex w-full flex-col gap-4 px-[10px]">
-        <ProjectSearchFilter
-          search={search}
-          setSearch={setSearch}
-          category={category}
-          setCategory={setCategory}
-          personalInfo={personalInfo}
-        />
-
-        {/* Results Counter */}
-        {!loading && projects.length > 0 && (
-          <div className="flex animate-in items-center justify-between px-2 duration-500 fade-in slide-in-from-top-1">
-            <p className="text-sm font-medium text-muted-foreground">
+    <section
+      id="projects-list"
+      aria-labelledby={headingId}
+      className="flex w-full min-w-0 scroll-mt-20 flex-col gap-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={headingId} className="text-xl font-semibold">
+          All projects
+        </h2>
+        {projects.length > 0 && (
+          <div
+            role="status"
+            className="flex min-w-0 items-center gap-3 text-sm"
+          >
+            <p className="min-w-0 truncate text-muted-foreground">
               Showing{" "}
-              <span className="font-bold text-foreground">
-                {projects.length.toLocaleString()}
+              <span className="font-semibold text-foreground">
+                {total.toLocaleString()}
               </span>{" "}
-              {projects.length === 1 ? "project" : "projects"}
-              {debouncedSearch && (
-                <span>
+              {total === 1 ? "project" : "projects"}
+              {query && (
+                <>
                   {" "}
-                  related to &ldquo;
-                  <span className="text-primary italic">{debouncedSearch}</span>
-                  &rdquo;
-                </span>
+                  for{" "}
+                  <span className="font-semibold text-foreground">
+                    “{query}”
+                  </span>
+                </>
+              )}
+              {categoryLabel && (
+                <>
+                  {" "}
+                  in{" "}
+                  <span className="font-semibold text-foreground">
+                    {categoryLabel}
+                  </span>
+                </>
               )}
             </p>
-
-            {/* Optional: A small "Clear" indicator if they are filtering */}
-            {(debouncedSearch || category) && (
+            {filtered && (
               <button
-                onClick={() => {
-                  reset();
-                }}
-                className="cursor-pointer text-xs font-semibold text-primary hover:underline"
+                type="button"
+                onClick={reset}
+                className="shrink-0 cursor-pointer rounded-sm font-semibold text-primary hover:underline"
               >
-                Reset filters
+                Clear
               </button>
             )}
           </div>
         )}
       </div>
 
-      <div
-        ref={containerRef}
-        className="group relative min-h-0 w-full flex-1 overflow-hidden"
-      >
-        {loading ? (
-          <div className="flex w-full flex-col gap-4">
-            <ProjectCardSkeleton />
-            <ProjectCardSkeleton />
-          </div>
-        ) : projects.length > 0 ? (
-          <>
-            <Grid
-              cellComponent={CellComponent}
-              cellProps={{ data: { projects, columnCount } }}
-              columnCount={columnCount}
-              // Use containerWidth directly to match the Search bar's parent
-              columnWidth={columnWidth}
-              rowCount={rowCount}
-              rowHeight={ROW_HEIGHT + GAP}
-              className="no-scrollbar" // 👈 Add the class here
-              style={{
-                width: "100%",
-                height: "auto", // 👈 Change from fixed height to auto if you want it to expand
-                overflowX: "hidden",
-                overflowY: "auto", // 👈 This removes the scrollbar
-                paddingRight: "0px",
-                paddingLeft: "0px",
-                // marginLeft: "-10px",
-              }}
-            />
+      <ProjectSearchFilter
+        search={search}
+        setSearch={setSearch}
+        category={category}
+        setCategory={setCategory}
+      />
 
-            <div
-              className={cn(
-                "pointer-events-none absolute bottom-0 left-0 z-20 h-24 w-full",
-                "bg-gradient-to-t from-background via-background/80 to-transparent",
-                "dark:from-background dark:via-background/70 dark:to-transparent",
-              )}
-            />
-          </>
-        ) : (
+      {projects.length === 0 ? (
+        isPending || isUpdating ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ProjectGridCardSkeleton />
+            <ProjectGridCardSkeleton />
+            <ProjectGridCardSkeleton />
+          </div>
+        ) : isError ? (
+          <EmptyState
+            icon={FolderOpenIcon}
+            title="Couldn't load projects"
+            description="Check your connection and try again."
+            action={
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                Try again
+              </Button>
+            }
+            className="rounded-lg bg-card"
+          />
+        ) : filtered ? (
           <EmptyState
             icon={SearchXIcon}
             title="No matching projects"
-            description="Try a different search term or category."
-            className="rounded-lg border bg-card"
+            description="Try another word, a technology like “React”, or a different category."
+            action={
+              <Button variant="outline" size="sm" onClick={reset}>
+                Clear search and filters
+              </Button>
+            }
+            className="rounded-lg bg-card"
           />
-        )}
-      </div>
-    </div>
+        ) : (
+          <EmptyState
+            icon={FolderOpenIcon}
+            title="No projects yet"
+            description="New projects will show up here once they're posted."
+            className="rounded-lg bg-card"
+          />
+        )
+      ) : (
+        <>
+          <div
+            aria-busy={isUpdating}
+            className={cn(
+              "grid grid-cols-1 gap-4 transition-opacity md:grid-cols-2 xl:grid-cols-3",
+              isUpdating && "pointer-events-none opacity-60",
+            )}
+          >
+            {projects.map((project, i) => (
+              <ProjectGridCard
+                key={project.id}
+                project={project}
+                isFirst={i === 0}
+              />
+            ))}
+          </div>
+          <ListEnd
+            query={list}
+            itemCount={projects.length}
+            noun="projects"
+            showEnd={batches > 1}
+            paused={isUpdating}
+          />
+        </>
+      )}
+    </section>
   );
 }
-
-// Cell Component using your preferred pattern
-const CellComponent = ({
-  columnIndex,
-  rowIndex,
-  style,
-  data,
-}: CellComponentProps<{
-  data: {
-    projects: ProjectsType[];
-    columnCount: number;
-  };
-}>) => {
-  const { projects, columnCount } = data;
-
-  const index = rowIndex * columnCount + columnIndex;
-  const project = projects[index];
-
-  if (!project) return null;
-
-  // Safety check: ensure style values exist before doing math
-  const left = typeof style.left === "number" ? style.left : 0;
-  const top = typeof style.top === "number" ? style.top : 0;
-  const width = typeof style.width === "number" ? style.width : 0;
-  const height = typeof style.height === "number" ? style.height : 0;
-
-  const adjustedStyle = {
-    ...style,
-    left: left + GAP / 2,
-    top: top + GAP / 2,
-    width: width - GAP,
-    height: height - GAP,
-  };
-
-  return (
-    <div style={adjustedStyle}>
-      <ProjectGridCard project={project} />
-    </div>
-  );
-};

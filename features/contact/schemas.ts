@@ -1,9 +1,19 @@
 import { z } from "zod";
 
 export const transcriptMessageSchema = z.object({
-  role: z.enum(["user", "assistant", "system"]),
+  role: z.enum(["user", "assistant"]),
   content: z.string().max(5000),
 });
+
+/** Sanitizes a Clerk display name before interpolating it into LLM prompts. */
+export function sanitizePromptName(name: string | null | undefined): string {
+  const clean = (name ?? "")
+    .replace(/[\u0000-\u001f\u007f"`\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+  return clean || "Guest";
+}
 
 /** POST /api/process-inquiry body. */
 export const processInquirySchema = z.object({

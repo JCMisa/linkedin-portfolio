@@ -1,13 +1,18 @@
-import { pageMetadata } from "@/lib/seo";
-import CertificatesPreview from "@/features/certificates/components/CertificatesPreview";
-import ProfileCard from "@/features/profile/components/ProfileCard";
-import Footer from "@/components/layout/Footer";
-import CertificatesList from "@/features/certificates/components/CertificatesList";
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PersonalInfoType } from "@/db/schema";
-import { getPersonalInfo } from "@/features/profile/queries";
+import { PlusIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CertificateFormDialog } from "@/features/certificates/components/admin-dialogs";
+import { CertificatesGridSkeleton } from "@/features/certificates/components/CertificateCardSkeleton";
+import { CertificatesDashboard } from "@/features/certificates/components/CertificatesDashboard";
+import CertificatesList from "@/features/certificates/components/CertificatesList";
+import {
+  getCertificatesDashboardStats,
+  getFirstCertificatesPage,
+} from "@/features/certificates/queries";
+import { AdminOnly } from "@/features/users/components/AdminOnly";
+import { pageMetadata } from "@/lib/seo";
 
-import { getAllCertificates } from "@/features/certificates/queries";
 export const metadata: Metadata = pageMetadata({
   title: "Certificates",
   description:
@@ -23,32 +28,45 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const CertificatesPage = async () => {
-  const [certificates, personalInfo] = await Promise.all([
-    getAllCertificates(),
-    getPersonalInfo(),
+  const [firstPage, stats] = await Promise.all([
+    getFirstCertificatesPage(),
+    getCertificatesDashboardStats(),
   ]);
 
   return (
     <main id="main-content" className="relative px-6 py-18 md:px-10 lg:px-16">
-      <h1 className="sr-only">Certificates</h1>
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row">
-        {/* profile and latest certificates and footer - fixed */}
-        <aside
-          aria-label="Sidebar"
-          className="flex w-full flex-col gap-2 rounded-lg lg:w-[320px]"
-        >
-          <ProfileCard personalInfo={personalInfo as PersonalInfoType} />
-
-          <div className="sticky top-[73px]">
-            <CertificatesPreview />
-            <div className="mt-4">
-              <Footer />
-            </div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Certificates
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Verified credentials, issuing organizations, and learning
+              milestones.
+            </p>
           </div>
-        </aside>
 
-        {/* certificates list */}
-        <CertificatesList certificates={certificates ? certificates : []} />
+          <AdminOnly>
+            <CertificateFormDialog
+              trigger={
+                <Button size="sm">
+                  <PlusIcon className="size-4" aria-hidden />
+                  Add certificate
+                </Button>
+              }
+            />
+          </AdminOnly>
+        </header>
+
+        <CertificatesDashboard stats={stats} />
+
+        <Suspense fallback={<CertificatesGridSkeleton />}>
+          <CertificatesList
+            firstPage={firstPage}
+            availableYears={stats.availableYears}
+          />
+        </Suspense>
       </div>
     </main>
   );

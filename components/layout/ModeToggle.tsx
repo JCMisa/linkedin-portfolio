@@ -1,6 +1,6 @@
 "use client";
 
-import { MonitorIcon, Moon, Sun } from "lucide-react";
+import { MonitorIcon, Moon, Palette, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +18,11 @@ const THEMES = [
   { id: "system", label: "System", icon: MonitorIcon },
 ] as const;
 
-/** Navbar "Appearance" menu: light/dark/system + theme (accent) color. */
-const ModeToggle = () => {
+/**
+ * Navbar "Appearance" menu: light/dark/system + theme (accent) color.
+ * `nav` renders it as a LinkedIn nav item (icon over a "Theme" label).
+ */
+const ModeToggle = ({ variant = "icon" }: { variant?: "icon" | "nav" }) => {
   const { theme, setTheme } = useTheme();
   // The stored theme is only known on the client; avoid a hydration mismatch
   const isClient = useIsClient();
@@ -27,10 +30,22 @@ const ModeToggle = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Appearance settings">
-          <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-          <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-        </Button>
+        {variant === "nav" ? (
+          <button
+            type="button"
+            aria-label="Appearance settings"
+            className="flex h-13 w-14 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-foreground xl:w-18 2xl:w-20"
+          >
+            <Palette className="size-6" />
+            <span aria-hidden className="hidden text-xs leading-none xl:inline">
+              Theme
+            </span>
+          </button>
+        ) : (
+          <Button variant="ghost" size="icon" aria-label="Appearance settings">
+            <Palette className="size-5" />
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-4 bg-card">
         <div className="space-y-2">

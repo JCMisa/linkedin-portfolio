@@ -39,6 +39,10 @@ export const env = createEnv({
     // created on the server, so no Vapi key ever reaches the browser.
     VAPI_PRIVATE_API_KEY: z.string().min(1),
     VAPI_ORG_ID: z.uuid(),
+    // GIPHY (features/projects/lib/giphy.ts): GIF search for comments,
+    // called from our server only. Without it, the GIF picker says GIFs
+    // aren't available and everything else works.
+    GIPHY_API_KEY: z.string().min(1).optional(),
   },
   client: {
     NEXT_PUBLIC_SITE_URL: baseUrl.default("https://jcm-portfolio.vercel.app"),

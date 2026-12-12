@@ -1,15 +1,11 @@
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { MessageSquareQuoteIcon } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { formatMonthYear } from "@/lib/time";
+import { plural } from "@/lib/utils";
 import { getApprovedFeedback } from "../queries";
 import { LeaveFeedbackButton } from "./LeaveFeedbackButton";
 import { StarRatingDisplay } from "./StarRatingDisplay";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 /**
  * Approved visitor feedback. The list is cached (tag "feedback"), so it is
@@ -26,7 +22,7 @@ export default async function FeedbackSection() {
     <section
       id="feedback"
       aria-labelledby="feedback-heading"
-      className="flex w-full scroll-mt-20 flex-col rounded-lg border bg-card p-[10px] px-5"
+      className="flex w-full scroll-mt-20 flex-col rounded-lg bg-card p-2.5 px-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -36,8 +32,7 @@ export default async function FeedbackSection() {
           {average !== null && (
             <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
               <StarRatingDisplay rating={Math.round(average)} />
-              {average.toFixed(1)} from {feedback.length}{" "}
-              {feedback.length === 1 ? "visitor" : "visitors"}
+              {average.toFixed(1)} from {plural(feedback.length, "visitor")}
             </p>
           )}
         </div>
@@ -53,7 +48,10 @@ export default async function FeedbackSection() {
                   <div className="flex items-center gap-3">
                     <PersonAvatar name={item.name} src={item.image} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
+                      <p
+                        translate="no"
+                        className="truncate text-sm font-semibold"
+                      >
                         {item.name}
                       </p>
                       {item.headline && (
@@ -64,12 +62,15 @@ export default async function FeedbackSection() {
                     </div>
                   </div>
                   <StarRatingDisplay rating={item.rating} />
-                  <p className="line-clamp-6 text-sm whitespace-pre-line text-muted-foreground">
+                  <p
+                    translate="no"
+                    className="line-clamp-6 text-sm whitespace-pre-line text-muted-foreground"
+                  >
                     {item.message}
                   </p>
                   {item.reviewedAt && (
                     <p className="mt-auto text-xs text-muted-foreground">
-                      {dateFormat.format(item.reviewedAt)}
+                      {formatMonthYear(item.reviewedAt)}
                     </p>
                   )}
                 </article>

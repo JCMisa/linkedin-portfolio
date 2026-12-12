@@ -12,7 +12,9 @@ running it.
 1. `npm run typecheck`
 2. `npm run lint` (must be 0 errors and 0 warnings)
 3. `npm run format:check` (if it fails: `npm run format`, then re-check)
-4. `npm run build` (watch for new warnings, not just errors)
+4. `npm test` (Vitest; database tests run against `.env.local`'s database
+   inside rolled-back transactions, so they never leave rows behind)
+5. `npm run build` (watch for new warnings, not just errors)
 
 ## Bundle check
 
@@ -28,8 +30,13 @@ node .claude/skills/verify/scripts/first-load-js.mjs . http://localhost:3123 / /
 ```
 
 The script sums the gzip size of every JS file a route's HTML loads.
-Reference numbers (end of Phase 8): `/` ≈ 317 KB, `/projects` ≈ 319 KB,
-`/profile` ≈ 321 KB, `/certificates` ≈ 308 KB, `/contact` ≈ 349 KB.
+Reference numbers (2026-12-03, after the language button): `/` ≈ 340 KB,
+`/projects` ≈ 332 KB, `/profile` ≈ 336 KB, `/certificates` ≈ 319 KB,
+`/contact` ≈ 367 KB, `/sign-in` ≈ 298 KB. The notification bell and the
+"Me" menu load only for signed-in people, so they aren't in these. Anything
+`app/error.tsx` or `app/not-found.tsx` imports ships with every page. Admin code must stay out of these: the admin pages are
+server-rendered, and only their few client components (buttons, the chart)
+ship JavaScript, which public pages never load.
 
 A jump of more than ~5 KB on a route needs an explanation. Common causes:
 

@@ -1,6 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, sql, type SQL } from "drizzle-orm";
-import type { PgColumn } from "drizzle-orm/pg-core";
+import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import {
@@ -10,6 +9,7 @@ import {
   Feedback,
   Likes,
   Projects,
+  ProjectShares,
   ResumeDownloads,
   Resumes,
   Users,
@@ -19,49 +19,24 @@ import type {
   ConcernTopic,
 } from "@/features/concerns/constants";
 import type { FeedbackStatus } from "@/features/feedback/constants";
+import type { ReactionType } from "@/features/projects/constants";
+import { activityVerb } from "@/features/projects/lib/post";
+import { afterCursor, cursorTime, toPage } from "@/lib/keyset";
 import { assertOwner } from "./guard";
-import { ADMIN_TIME_ZONE, type AdminRange, type MetricKey } from "./constants";
+import type { AdminRange, MetricKey } from "./constants";
+import {
+  countWhere,
+  dailyCounts,
+  inCurrent,
+  lastLocalDays,
+  periodCounts,
+} from "./sql";
 
 /*
  * Owner-only reads for /admin. Never cached: the owner expects live numbers,
  * and each call re-checks the session (assertOwner) before touching the DB.
- *
- * Days are bucketed in the owner's time zone. Timestamps are stored as UTC
- * wall time (`timestamp` without zone), hence `at time zone 'UTC'` first.
- * The zone is inlined (not a bind parameter) so GROUP BY sees one expression.
+ * Day buckets and window counts come from ./sql.
  */
-const TZ = sql.raw(`'${ADMIN_TIME_ZONE}'`);
-const localDate = (col: PgColumn) =>
-  sql`((${col} at time zone 'UTC') at time zone ${TZ})::date`;
-const today = sql`(now() at time zone ${TZ})::date`;
-
-/** Rows from the last `days` local days, today included. */
-const inCurrent = (col: PgColumn, days: number) =>
-  sql`${localDate(col)} > ${today} - ${days}::int`;
-/** The `days` local days before the current window. */
-const inPrevious = (col: PgColumn, days: number) =>
-  sql`${localDate(col)} <= ${today} - ${days}::int and ${localDate(col)} > ${today} - ${days * 2}::int`;
-
-const countWhere = (condition: SQL) =>
-  sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
-
-/** All-time, current-window and previous-window counts for one table. */
-function periodCounts(col: PgColumn, days: number) {
-  return {
-    total: count(),
-    current: countWhere(inCurrent(col, days)),
-    previous: countWhere(inPrevious(col, days)),
-  };
-}
-
-/** Per-day counts in the current window, as YYYY-MM-DD → count. */
-function dailyCounts(col: PgColumn) {
-  return {
-    day: sql<string>`to_char(${localDate(col)}, 'YYYY-MM-DD')`,
-    n: count(),
-  };
-}
-
 export type PeriodCount = { total: number; current: number; previous: number };
 
 export type AdminOverview = {
@@ -87,13 +62,26 @@ export type AdminOverview = {
     ratings: { rating: number; count: number }[];
     average: number | null;
   };
-  topProjects: { id: string; title: string; likes: number; comments: number }[];
+  topProjects: {
+    id: string;
+    title: string;
+    reactions: number;
+    comments: number;
+    shares: number;
+  }[];
   activity: ActivityItem[];
 };
 
 export type ActivityItem = {
   id: string;
-  kind: "member" | "comment" | "message" | "feedback" | "voice";
+  kind:
+    | "member"
+    | "reaction"
+    | "comment"
+    | "share"
+    | "message"
+    | "feedback"
+    | "voice";
   who: string;
   image: string | null;
   text: string;
@@ -113,15 +101,17 @@ export async function getAdminOverview(
 
   const [
     usersCount,
-    likesCount,
+    reactionsCount,
     commentsCount,
+    sharesCount,
     concernsCount,
     voiceCount,
     viewsCount,
     downloadsCount,
     usersDaily,
-    likesDaily,
+    reactionsDaily,
     commentsDaily,
+    sharesDaily,
     concernsDaily,
     voiceDaily,
     viewsDaily,
@@ -131,10 +121,13 @@ export async function getAdminOverview(
     topicRows,
     feedbackStatusRows,
     ratingRows,
-    likesByProject,
+    reactionsByProject,
     commentsByProject,
+    sharesByProject,
     recentUsers,
+    recentReactions,
     recentComments,
+    recentShares,
     recentConcerns,
     recentFeedback,
     recentVoice,
@@ -143,6 +136,7 @@ export async function getAdminOverview(
     db.select(periodCounts(Users.createdAt, days)).from(Users),
     db.select(periodCounts(Likes.createdAt, days)).from(Likes),
     db.select(periodCounts(Comments.createdAt, days)).from(Comments),
+    db.select(periodCounts(ProjectShares.createdAt, days)).from(ProjectShares),
     db.select(periodCounts(Concerns.createdAt, days)).from(Concerns),
     db
       .select({
@@ -176,6 +170,11 @@ export async function getAdminOverview(
       .select(dailyCounts(Comments.createdAt))
       .from(Comments)
       .where(inCurrent(Comments.createdAt, days))
+      .groupBy(sql`1`),
+    db
+      .select(dailyCounts(ProjectShares.createdAt))
+      .from(ProjectShares)
+      .where(inCurrent(ProjectShares.createdAt, days))
       .groupBy(sql`1`),
     db
       .select(dailyCounts(Concerns.createdAt))
@@ -248,6 +247,11 @@ export async function getAdminOverview(
       .from(Comments)
       .where(inCurrent(Comments.createdAt, days))
       .groupBy(Comments.projectId),
+    db
+      .select({ projectId: ProjectShares.projectId, n: count() })
+      .from(ProjectShares)
+      .where(inCurrent(ProjectShares.createdAt, days))
+      .groupBy(ProjectShares.projectId),
 
     // Latest activity (merged and trimmed below)
     db
@@ -260,18 +264,48 @@ export async function getAdminOverview(
       .from(Users)
       .orderBy(desc(Users.createdAt))
       .limit(ACTIVITY_LIMIT),
+    // Few, so reactions (the most frequent event) don't crowd out the rest
+    db
+      .select({
+        id: Likes.id,
+        who: Users.name,
+        image: Users.image,
+        project: Projects.title,
+        type: Likes.type,
+        at: Likes.createdAt,
+      })
+      .from(Likes)
+      .innerJoin(Users, eq(Users.id, Likes.userId))
+      .innerJoin(Projects, eq(Projects.id, Likes.projectId))
+      .orderBy(desc(Likes.createdAt))
+      .limit(ACTIVITY_REACTIONS),
     db
       .select({
         id: Comments.id,
         who: Users.name,
         image: Users.image,
         project: Projects.title,
+        isReply: sql<boolean>`${Comments.parentId} is not null`,
         at: Comments.createdAt,
       })
       .from(Comments)
       .innerJoin(Users, eq(Users.id, Comments.userId))
       .innerJoin(Projects, eq(Projects.id, Comments.projectId))
       .orderBy(desc(Comments.createdAt))
+      .limit(ACTIVITY_LIMIT),
+    // Signed-in shares only: an anonymous one has nobody to name
+    db
+      .select({
+        id: ProjectShares.id,
+        who: Users.name,
+        image: Users.image,
+        project: Projects.title,
+        at: ProjectShares.createdAt,
+      })
+      .from(ProjectShares)
+      .innerJoin(Users, eq(Users.id, ProjectShares.userId))
+      .innerJoin(Projects, eq(Projects.id, ProjectShares.projectId))
+      .orderBy(desc(ProjectShares.createdAt))
       .limit(ACTIVITY_LIMIT),
     db
       .select({
@@ -323,16 +357,28 @@ export async function getAdminOverview(
     previous: a.previous + b.previous,
   });
 
-  // Projects ranked by likes + comments in the window
-  const engagement = new Map<string, { likes: number; comments: number }>();
-  for (const { projectId, n } of likesByProject)
-    engagement.set(projectId, { likes: n, comments: 0 });
-  for (const { projectId, n } of commentsByProject) {
-    const entry = engagement.get(projectId) ?? { likes: 0, comments: 0 };
-    engagement.set(projectId, { ...entry, comments: n });
-  }
+  // Projects ranked by reactions + comments + shares in the window
+  type Engagement = { reactions: number; comments: number; shares: number };
+  const engagement = new Map<string, Engagement>();
+  const add = (
+    rows: { projectId: string; n: number }[],
+    field: keyof Engagement,
+  ) => {
+    for (const { projectId, n } of rows) {
+      const entry = engagement.get(projectId) ?? {
+        reactions: 0,
+        comments: 0,
+        shares: 0,
+      };
+      engagement.set(projectId, { ...entry, [field]: n });
+    }
+  };
+  add(reactionsByProject, "reactions");
+  add(commentsByProject, "comments");
+  add(sharesByProject, "shares");
+  const sum = (e: Engagement) => e.reactions + e.comments + e.shares;
   const topIds = [...engagement.entries()]
-    .sort(([, a], [, b]) => b.likes + b.comments - (a.likes + a.comments))
+    .sort(([, a], [, b]) => sum(b) - sum(a))
     .slice(0, 5);
   const titles = topIds.length
     ? await db
@@ -364,13 +410,35 @@ export async function getAdminOverview(
       text: "joined the portfolio",
       at: u.at,
     })),
+    ...recentReactions.map((r) => ({
+      id: `reaction-${r.id}`,
+      kind: "reaction" as const,
+      who: r.who,
+      image: r.image,
+      text: activityVerb(
+        { kind: "reaction", reaction: r.type as ReactionType },
+        r.project,
+      ),
+      at: r.at,
+    })),
     ...recentComments.map((c) => ({
       id: `comment-${c.id}`,
       kind: "comment" as const,
       who: c.who,
       image: c.image,
-      text: `commented on ${c.project}`,
+      text: activityVerb(
+        { kind: c.isReply ? "reply" : "comment", reaction: null },
+        c.project,
+      ),
       at: c.at,
+    })),
+    ...recentShares.map((s) => ({
+      id: `share-${s.id}`,
+      kind: "share" as const,
+      who: s.who,
+      image: s.image,
+      text: activityVerb({ kind: "share", reaction: null }, s.project),
+      at: s.at,
     })),
     ...recentConcerns.map((c) => ({
       id: `message-${c.id}`,
@@ -411,16 +479,18 @@ export async function getAdminOverview(
     days: windowDays,
     totals: {
       members: one(usersCount),
-      likes: one(likesCount),
+      reactions: one(reactionsCount),
       comments: one(commentsCount),
+      shares: one(sharesCount),
       messages,
       views: one(viewsCount),
       downloads: one(downloadsCount),
     },
     daily: {
       members: toSeries(usersDaily),
-      likes: toSeries(likesDaily),
+      reactions: toSeries(reactionsDaily),
       comments: toSeries(commentsDaily),
+      shares: toSeries(sharesDaily),
       messages: sumSeries(toSeries(concernsDaily), toSeries(voiceDaily)),
       views: toSeries(viewsDaily),
       downloads: toSeries(downloadsDaily),
@@ -457,22 +527,13 @@ export async function getAdminOverview(
 }
 
 const ACTIVITY_LIMIT = 8;
-
-/** The last `days` dates in the owner's time zone, oldest first. */
-function lastLocalDays(days: number) {
-  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: ADMIN_TIME_ZONE });
-  const [y, m, d] = fmt.format(new Date()).split("-").map(Number);
-  // Walk back from local "today" at UTC noon (no DST edge can skip a day)
-  const base = Date.UTC(y, m - 1, d, 12);
-  return Array.from({ length: days }, (_, i) =>
-    new Date(base - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10),
-  );
-}
+/** At most this many of those are reactions. */
+const ACTIVITY_REACTIONS = 3;
 
 /** Counts shown as badges in the admin sidebar. */
 export async function getAdminBadges() {
   await assertOwner();
-  const [[feedback], [messages], [calls]] = await db.batch([
+  const [[feedback], [messages], [calls], [hidden]] = await db.batch([
     db
       .select({ n: count() })
       .from(Feedback)
@@ -482,20 +543,37 @@ export async function getAdminBadges() {
       .select({ n: count() })
       .from(ContactInquiries)
       .where(sql`coalesce(${ContactInquiries.isReviewed}, false) = false`),
+    db
+      .select({ n: count() })
+      .from(Comments)
+      .where(isNotNull(Comments.hiddenAt)),
   ]);
   return {
+    "/admin/posts": hidden?.n ?? 0,
     "/admin/feedback": feedback?.n ?? 0,
     "/admin/inbox": (messages?.n ?? 0) + (calls?.n ?? 0),
   } as Record<string, number>;
 }
 
+const FEEDBACK_PAGE_SIZE = 20;
+
 /**
- * One moderation tab of /admin/feedback plus the count for every tab.
- * Pending is oldest first (review in order); the others newest first.
+ * One batch of a moderation tab of /admin/feedback. Pending is oldest first
+ * (review in order); the others newest first. The first batch (no cursor)
+ * also returns the count for every tab.
  */
-export async function getFeedbackForReview(status: FeedbackStatus) {
+export async function getFeedbackForReview(
+  status: FeedbackStatus,
+  cursor?: string,
+) {
   await assertOwner();
-  const [rows, counts] = await db.batch([
+  const pending = status === "pending";
+  const sortTime = pending
+    ? sql`${Feedback.updatedAt}`
+    : sql`coalesce(${Feedback.reviewedAt}, ${Feedback.updatedAt})`;
+  const dir = pending ? asc : desc;
+
+  const [rows, counts] = await Promise.all([
     db
       .select({
         id: Feedback.id,
@@ -506,35 +584,50 @@ export async function getFeedbackForReview(status: FeedbackStatus) {
         createdAt: Feedback.createdAt,
         updatedAt: Feedback.updatedAt,
         reviewedAt: Feedback.reviewedAt,
+        sortKey: cursorTime(sortTime),
         name: Users.name,
         image: Users.image,
       })
       .from(Feedback)
       .innerJoin(Users, eq(Users.id, Feedback.userId))
-      .where(eq(Feedback.status, status))
-      .orderBy(
-        status === "pending"
-          ? Feedback.updatedAt
-          : desc(sql`coalesce(${Feedback.reviewedAt}, ${Feedback.updatedAt})`),
+      .where(
+        and(
+          eq(Feedback.status, status),
+          afterCursor(cursor, sortTime, Feedback.id, {
+            dir: pending ? "asc" : "desc",
+          }),
+        ),
       )
-      .limit(200),
-    db
-      .select({ status: Feedback.status, n: count() })
-      .from(Feedback)
-      .groupBy(Feedback.status),
+      .orderBy(dir(sortTime), dir(Feedback.id))
+      .limit(FEEDBACK_PAGE_SIZE + 1),
+    cursor
+      ? null
+      : db
+          .select({ status: Feedback.status, n: count() })
+          .from(Feedback)
+          .groupBy(Feedback.status)
+          .then((rows) => {
+            const countOf = (s: FeedbackStatus) =>
+              rows.find((c) => c.status === s)?.n ?? 0;
+            return {
+              pending: countOf("pending"),
+              approved: countOf("approved"),
+              rejected: countOf("rejected"),
+            } satisfies Record<FeedbackStatus, number>;
+          }),
   ]);
 
-  const countOf = (s: FeedbackStatus) =>
-    counts.find((c) => c.status === s)?.n ?? 0;
-  return {
+  const page = toPage(
     rows,
-    counts: {
-      pending: countOf("pending"),
-      approved: countOf("approved"),
-      rejected: countOf("rejected"),
-    } satisfies Record<FeedbackStatus, number>,
+    FEEDBACK_PAGE_SIZE,
+    (row) => `${row.sortKey}|${row.id}`,
+  );
+  return {
+    items: page.items.map(({ sortKey: _key, ...row }) => row),
+    nextCursor: page.nextCursor,
+    counts,
   };
 }
 export type ReviewFeedbackRow = Awaited<
   ReturnType<typeof getFeedbackForReview>
->["rows"][number];
+>["items"][number];

@@ -93,6 +93,23 @@ export const updateThing = adminActionClient
 - Validate route params before querying (e.g. `z.uuid()` for project ids) and
   `notFound()` on invalid/missing rows.
 
+## Notifications and activity
+
+- **Read from the rows, don't copy them.** There is no notifications table:
+  deleting a comment, reaction or account removes its entry by itself. A new
+  kind of event means another source in the query, not a write somewhere else.
+- The activity feed is one paged `union all`
+  (`features/admin/activity-queries.ts`), shared by `/admin/activity` and the
+  owner's bell. Kinds and filters are in `features/admin/constants.ts`, row
+  words and links in `features/admin/activity.ts`. A new source needs an index
+  on its time column.
+- The bell is `features/notifications/`: the owner gets that feed, everyone
+  else the owner's visible replies to them (`comments.replyToId`, else the
+  top-level comment's author). "Unread" is newer than
+  `users.notificationsSeenAt`.
+- Link to a comment as `/projects/[id]?comment=<id>`
+  (`ProjectDiscussion` opens its thread).
+
 ## Route handlers (`app/api`)
 
 - Validate the body/query with zod; return `{ error }` with a proper status.

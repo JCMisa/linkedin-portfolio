@@ -21,14 +21,15 @@ Node **24.x** (pinned in `package.json` `engines`, matches Vercel).
 npm run dev            # local dev (Turbopack)
 npm run typecheck      # tsc --noEmit
 npm run lint           # eslint (flat config); lint:fix to autofix
+npm test               # vitest (test:watch to rerun on save)
 npm run format:check   # prettier (format to write)
 npm run build          # production build, the final gate
 npm run db:generate    # drizzle migration from db/schema.ts (review the SQL)
 npm run db:migrate     # apply migrations (the owner runs this)
 ```
 
-Before calling work done: `typecheck`, `lint` and `build` must pass with zero
-errors. For UI work, also look at the page in light **and** dark mode at
+Before calling work done: `typecheck`, `lint`, `test` and `build` must pass
+with zero errors. For UI work, also look at the page in light **and** dark mode at
 390px and 1280px.
 
 ## Layout
@@ -39,8 +40,9 @@ app/                 routes only: page/layout/loading/error/not-found, metadata,
   api/               route handlers (read APIs, AI chat, Clerk webhook)
 features/<name>/     one folder per domain: projects, certificates, profile,
                      contact, chatbot, users, feedback, resumes, concerns,
-                     admin (owner dashboard: every page and query calls
-                     assertOwner() itself; a layout check is not enough)
+                     notifications, translation (in-browser), admin (owner dashboard: every page and
+                     query calls assertOwner() itself; a layout check is
+                     not enough)
   actions/ or actions.ts   "use server" mutations (next-safe-action)
   queries.ts               server-only reads (import "server-only")
   schemas.ts               zod schemas shared by actions and forms
@@ -80,6 +82,15 @@ security) and loads when you touch matching files. Repeatable workflows live in
 `.claude/skills/`.
 
 ## Gotchas (each one has bitten this repo)
+
+- **Tests:** files are `*.test.ts` next to the code. Database tests wrap
+  their work in `withRollback` (`test/db.ts`, aliased as `@/db` in
+  `vitest.config.mts`) and seed their own rows (`test/fixtures.ts`); keep
+  the rules a test needs in server-only modules (like
+  `features/projects/lib/comment-writes.ts`), since "use server" exports
+  can't be called outside Next. Run Vitest through `npm test`: started from
+  a lowercase `c:\` path it loads twice and every file fails ("reading
+  'config'"); `scripts/vitest.mjs` fixes the path.
 
 - **Next.js docs are bundled:** this Next version (16.4, Cache Components,
   Partial Prefetching) is newer than most training data. Read the matching

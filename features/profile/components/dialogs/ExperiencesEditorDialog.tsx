@@ -9,6 +9,7 @@ import type { z } from "zod";
 import { EditorDialog } from "@/components/forms/EditorDialog";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { normalizeRichTextHtml } from "@/lib/rich-text";
 import { experiencesSchema, type ExperienceInput } from "../../schemas";
 import { ExperienceFields } from "./ExperienceFields";
 
@@ -34,6 +35,12 @@ const newExperience = (): ExperienceInput => ({
   updatedAt: new Date(),
 });
 
+const normalizeExperiences = (list: ExperienceInput[]): ExperienceInput[] =>
+  list.map((e) => ({
+    ...e,
+    description: normalizeRichTextHtml(e.description),
+  }));
+
 /** Edit the whole experience list at once (add, edit, remove). */
 export const ExperiencesEditorDialog = ({
   open,
@@ -44,7 +51,7 @@ export const ExperiencesEditorDialog = ({
   const [uploads, setUploads] = useState(0);
   const form = useForm<ExperiencesInput, unknown, ExperiencesOutput>({
     resolver: zodResolver(experiencesSchema),
-    defaultValues: { experiences: currentExperiences },
+    defaultValues: { experiences: normalizeExperiences(currentExperiences) },
   });
   const list = useFieldArray({
     control: form.control,
@@ -53,7 +60,9 @@ export const ExperiencesEditorDialog = ({
   });
 
   useEffect(() => {
-    if (open) form.reset({ experiences: currentExperiences });
+    if (open) {
+      form.reset({ experiences: normalizeExperiences(currentExperiences) });
+    }
   }, [open, currentExperiences, form]);
 
   const onSubmit = form.handleSubmit(async ({ experiences }) => {

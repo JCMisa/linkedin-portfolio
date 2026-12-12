@@ -45,14 +45,17 @@ const CertificatePreviewCard = ({ cert }: { cert: CertificatesType }) => {
 
         <Dialog>
           <DialogTrigger asChild>
-            <button className="mt-1 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground transition-transform duration-200 ease-linear hover:underline">
+            <button
+              type="button"
+              className="mt-1 flex cursor-pointer items-center justify-center gap-1 text-xs text-muted-foreground transition-transform duration-200 ease-linear hover:underline"
+            >
               <EyeIcon className="size-3" />
               View
             </button>
           </DialogTrigger>
           <DialogContent
             showCloseButton={false}
-            className="flex max-h-[400px] max-w-[800px] items-center justify-center border-none bg-transparent p-0"
+            className="flex max-h-100 max-w-200 items-center justify-center border-none bg-transparent p-0"
           >
             <DialogHeader>
               <DialogTitle className="sr-only">
@@ -66,10 +69,11 @@ const CertificatePreviewCard = ({ cert }: { cert: CertificatesType }) => {
               <Image
                 src={cert.image || "/empty-img.webp"}
                 alt={`${cert.title} certificate`}
-                width={1000}
-                height={1000}
+                width={800}
+                height={600}
+                sizes="(max-width: 800px) 100vw, 800px"
                 className="h-auto max-h-[80vh] w-full rounded-lg object-contain shadow-2xl"
-                priority
+                preload
               />
             </div>
           </DialogContent>

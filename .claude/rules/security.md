@@ -41,8 +41,18 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
   `getUploadSignature` (admin only, folder must be in `UPLOAD_FOLDERS`,
   formats restricted). Replacing an image deletes the old one
   (`deleteReplacedImage`). Never accept arbitrary folders or URLs.
+- **Member uploads:** signed-in members may upload ONE kind of file: a
+  comment image, only through `getCommentUploadSignature` (folder
+  `jcm/comments/`, jpg/png/webp, resize and rate limit fixed on the server).
+  Saving a comment re-checks the URL (`parseCommentImage`) and asks
+  Cloudinary for the stored file's size and format (`verifyCommentImage`).
+  GIFs must pass `parseGif` (GIPHY media hosts only). Never add SVG or
+  other formats for members.
+- **GIPHY:** the key stays on the server (`/api/gifs`, signed-in only, rate
+  limited, cached); the browser never calls GIPHY's API.
 - **Remote images:** `next.config.ts` `images.remotePatterns` is an allowlist
-  (own Cloudinary cloud, Clerk, i.ibb.co). Don't add wildcards.
+  (own Cloudinary cloud, Clerk). Every stored image lives in our Cloudinary
+  (the old ImgBB images were moved in Dec 2026). Don't add wildcards.
 - **Webhooks:** verify signatures on the raw body (`await req.text()`)
   before parsing; reject on failure with 400.
 - **Data exposure:** public APIs return only public fields (no emails, roles
@@ -57,5 +67,6 @@ Apply to any change that touches auth, data access, uploads, webhooks or env.
   must stay true: update it whenever what is stored, who sees it, or which
   services receive it changes.
 - **Voice calls** are created only by `POST /api/voice/call` (credit spent
-  first, time limit set there). Never give the browser a Vapi key or let it
-  send an assistant config.
+  first, time limit set there, site-wide daily cap in
+  `features/contact/lib/daily-cap.ts`). Never give the browser a Vapi key or
+  let it send an assistant config.

@@ -1,7 +1,14 @@
 "use client";
 
+import { EditIconButton } from "@/components/forms/EditIconButton";
 import { Button } from "@/components/ui/button";
-import { DownloadIcon, PenBoxIcon, ShieldCheckIcon } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { CameraIcon, DownloadIcon, ShieldCheckIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -121,17 +128,17 @@ const ProfileBasicInfo = ({
   return (
     <section
       aria-labelledby="profile-name"
-      className="relative flex h-full w-full flex-col items-center rounded-lg border bg-card lg:h-[400px]"
+      className="relative flex w-full flex-col overflow-hidden rounded-lg bg-card"
     >
       {/* cover photo */}
-      <div className="relative h-[35%] w-full">
+      <div className="relative h-32 w-full overflow-hidden bg-muted sm:h-44 lg:h-52">
         <Image
           src={displayCoverImage}
           alt=""
-          priority
-          width={1000}
-          height={1000}
-          className="h-full w-full rounded-t-lg object-cover"
+          preload
+          fill
+          sizes="(max-width: 1279px) 100vw, 920px"
+          className="object-cover object-center"
         />
 
         {isOwner && (
@@ -141,9 +148,9 @@ const ProfileBasicInfo = ({
                 type="button"
                 aria-label="Edit cover photo"
                 onClick={() => setIsCoverDialogOpen(true)}
-                className="absolute top-3 right-3 z-20 flex size-8 flex-none cursor-pointer items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform duration-200 hover:scale-105"
+                className="absolute top-3 right-3 z-20 flex size-8 flex-none cursor-pointer items-center justify-center rounded-full border bg-card/90 text-foreground shadow-sm transition-colors hover:bg-card"
               >
-                <PenBoxIcon className="size-4" />
+                <CameraIcon className="size-4" aria-hidden />
               </button>
             </TooltipTrigger>
             <TooltipContent>
@@ -153,50 +160,86 @@ const ProfileBasicInfo = ({
         )}
       </div>
 
-      {/* profile photo */}
-      <div className="relative z-10 mt-[-70px] ml-[20px] flex items-start justify-start self-start sm:mt-[-100px]">
-        <button
-          type="button"
-          aria-label="View profile photo"
-          onClick={() => setIsProfileOpen(true)}
-          className="cursor-zoom-in rounded-full"
-        >
-          <Image
-            src={displayProfileImage}
-            alt={`Profile photo of ${personalInfo?.name}`}
-            width={304}
-            height={304}
-            priority
-            className="h-[100px] w-[100px] rounded-full border-4 border-card object-cover sm:h-[152px] sm:w-[152px]"
-          />
-        </button>
+      {/* profile photo + top-right intro pencil */}
+      <div className="flex items-end justify-between px-4 sm:px-6">
+        <div className="relative z-10 -mt-12 w-fit sm:-mt-18 lg:-mt-20">
+          <button
+            type="button"
+            aria-label="View profile photo"
+            onClick={() => setIsProfileOpen(true)}
+            className="block cursor-zoom-in rounded-full"
+          >
+            <Image
+              src={displayProfileImage}
+              alt={`Profile photo of ${personalInfo?.name}`}
+              width={320}
+              height={320}
+              preload
+              className="size-24 rounded-full border-4 border-card bg-card object-cover sm:size-36 lg:size-40"
+            />
+          </button>
+          {isOwner && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Edit profile photo"
+                  onClick={() => setIsProfileDialogOpen(true)}
+                  className="absolute right-0.5 bottom-0.5 z-20 flex size-8 flex-none cursor-pointer items-center justify-center rounded-full border-2 border-card bg-card text-foreground shadow-sm transition-colors hover:bg-accent"
+                >
+                  <CameraIcon className="size-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Edit profile photo</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+
         {isOwner && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label="Edit profile photo"
-                onClick={() => setIsProfileDialogOpen(true)}
-                className="absolute right-0 bottom-0 z-20 flex size-8 flex-none cursor-pointer items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform duration-200 hover:scale-105"
-              >
-                <PenBoxIcon className="size-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Edit profile photo</p>
-            </TooltipContent>
-          </Tooltip>
+          <div className="pt-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <EditIconButton label="Edit intro" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setIsNameDialogOpen(true)}>
+                  Edit name
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setIsIndustryRoleDialogOpen(true)}
+                >
+                  Edit headline
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setIsContactInfoDialogOpen(true)}
+                >
+                  Edit location & contact info
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setIsExperiencesDialogOpen(true)}
+                >
+                  Edit experience
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         )}
       </div>
 
       {/* profile info */}
-      <div className="no-scrollbar h-full w-full overflow-auto p-[10px]">
-        <div className="flex flex-col items-start justify-between gap-2 px-5 lg:flex-row">
-          <div className="flex flex-col gap-[5px]">
+      <div className="w-full px-4 pt-3 pb-5 sm:px-6 sm:pb-6">
+        <div className="flex flex-col items-start justify-between gap-4 lg:flex-row">
+          <div className="min-w-0 flex-1 space-y-1.5">
             {isOwner ? (
               <Tooltip>
                 <TooltipTrigger asChild disabled={!isOwner}>
-                  <h1 id="profile-name" className="text-2xl font-semibold">
+                  <h1
+                    id="profile-name"
+                    translate="no"
+                    className="w-fit text-2xl font-semibold"
+                  >
                     <button
                       type="button"
                       onClick={() => setIsNameDialogOpen(true)}
@@ -211,14 +254,18 @@ const ProfileBasicInfo = ({
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <h1 id="profile-name" className="text-2xl font-semibold">
+              <h1
+                id="profile-name"
+                translate="no"
+                className="text-2xl font-semibold"
+              >
                 {personalInfo?.name}
               </h1>
             )}
 
-            <div className="flex w-fit items-center gap-1 rounded-full border border-dashed border-primary px-3 text-primary">
+            <div className="flex w-fit items-center gap-1 rounded-full border border-dashed border-primary px-3 py-0.5 text-primary">
               <ShieldCheckIcon className="size-4 text-primary" />
-              <p className="text-sm font-bold">Profile Owner</p>
+              <p className="text-xs font-semibold sm:text-sm">Profile Owner</p>
             </div>
 
             {isOwner ? (
@@ -242,127 +289,108 @@ const ProfileBasicInfo = ({
               </p>
             )}
 
-            <div className="my-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
               <span className="text-sm text-muted-foreground">
                 {personalInfo?.city}, {personalInfo?.province},{" "}
                 {personalInfo?.country}
               </span>
-              <span className="hidden text-sm text-muted-foreground sm:block">
-                •
+              <span aria-hidden className="text-sm text-muted-foreground">
+                ·
               </span>
-              <div className="flex items-center gap-2">
-                <Link
-                  href={"/contact"}
-                  className="cursor-pointer text-sm font-semibold text-primary hover:underline"
-                >
-                  Contact info
-                </Link>
-                {isOwner && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label="Edit address and contact info"
-                        onClick={() => setIsContactInfoDialogOpen(true)}
-                        className="flex size-5 flex-none cursor-pointer items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform duration-200 hover:scale-105"
-                      >
-                        <PenBoxIcon className="size-3" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Edit address & contact info</p>
-                    </TooltipContent>
-                  </Tooltip>
-                )}
-              </div>
+              <Link
+                href="/contact"
+                className="cursor-pointer text-sm font-semibold text-primary hover:underline"
+              >
+                Contact info
+              </Link>
             </div>
 
             {/* number of connections */}
-            <p className="text-sm font-bold text-primary">500+ connections</p>
+            <p className="text-sm font-semibold text-primary">
+              500+ connections
+            </p>
           </div>
 
           {/* experience and education */}
-          <div className="flex flex-col gap-2">
+          <div className="flex w-full shrink-0 flex-col gap-2 lg:w-auto lg:max-w-xs">
             {/* latest experience */}
             {latestExperience ? (
               <div
                 key={latestExperience.id || "latest"}
-                className="flex items-center gap-1"
+                className="flex items-center gap-2"
               >
                 {latestExperience.bannerImg ? (
                   <Image
                     src={latestExperience.bannerImg}
                     alt=""
-                    width={20}
-                    height={20}
-                    className="h-[20px] w-[20px] rounded-md object-fill"
+                    width={24}
+                    height={24}
+                    className="size-6 shrink-0 rounded-sm object-cover"
                   />
                 ) : (
-                  <div className="h-[20px] w-[20px] rounded-md bg-muted" />
+                  <div className="size-6 shrink-0 rounded-sm bg-muted" />
                 )}
                 {isOwner ? (
                   <button
                     type="button"
                     onClick={() => setIsExperiencesDialogOpen(true)}
-                    className="cursor-pointer rounded-sm text-left text-sm font-semibold hover:opacity-80"
+                    className="min-w-0 cursor-pointer truncate rounded-sm text-left text-sm font-semibold hover:opacity-80"
                   >
                     {latestExperience.title || "Untitled experience"}
                   </button>
                 ) : (
-                  <p className="text-sm font-bold">
-                    {latestExperience.title || "Untitled Experience"}
+                  <p className="min-w-0 truncate text-sm font-semibold">
+                    {latestExperience.title || "Untitled experience"}
                   </p>
                 )}
               </div>
             ) : (
-              // fallback latest experience
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
                 <Image
-                  src={"/empty-img.webp"}
+                  src="/empty-img.webp"
                   alt=""
-                  width={1000}
-                  height={1000}
-                  className="h-[20px] w-[20px] rounded-md object-fill"
+                  width={24}
+                  height={24}
+                  className="size-6 shrink-0 rounded-sm object-cover"
                 />
-                <p className="text-sm font-bold uppercase">
-                  PHILADELPHIA TRUCK PARTS{" "}
-                  <span className="text-sm text-muted-foreground italic">
-                    (current)
-                  </span>
+                <p className="min-w-0 truncate text-sm font-semibold">
+                  Independent Full-Stack Developer
                 </p>
               </div>
             )}
 
             {/* latest education */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2">
               <Image
-                src={"/lspu-logo.png"}
+                src="/lspu-logo.png"
                 alt=""
-                width={1000}
-                height={1000}
-                className="h-[20px] w-[20px] rounded-md object-fill"
+                width={24}
+                height={24}
+                className="size-6 shrink-0 rounded-sm object-contain"
               />
-              <p className="text-sm font-bold">
+              <p className="min-w-0 truncate text-sm font-semibold">
                 Laguna State Polytechnic University - San Pablo City
               </p>
             </div>
           </div>
         </div>
 
-        {/* resumes: view/download (counted), owner can manage */}
-        <ResumeMenu
-          resumes={resumes}
-          trigger={
-            <Button
-              className="absolute right-2 bottom-2 hidden items-center justify-center gap-1 text-xs md:flex"
-              variant="secondary"
-              size="sm"
-            >
-              <DownloadIcon className="size-4" />
-              Resume
-            </Button>
-          }
-        />
+        {/* action row: contact + resumes */}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button asChild size="sm">
+            <Link href="/contact">Message</Link>
+          </Button>
+          <ResumeMenu
+            resumes={resumes}
+            align="start"
+            trigger={
+              <Button variant="outline" size="sm">
+                <DownloadIcon className="size-4" aria-hidden />
+                Resume
+              </Button>
+            }
+          />
+        </div>
       </div>
 
       {/* profile image full screen view */}

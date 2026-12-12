@@ -1,5 +1,10 @@
+/* Layer order: Clerk's widgets (lib/clerk-appearance.ts) sit below utilities */
+@layer theme, base, clerk, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Generates the classes Clerk's shadcn theme uses */
+@import "@clerk/ui/themes/shadcn.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -36,9 +41,20 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-reaction-celebrate: var(--reaction-celebrate);
+  --color-reaction-support: var(--reaction-support);
+  --color-reaction-love: var(--reaction-love);
+  --color-reaction-insightful: var(--reaction-insightful);
+  --color-reaction-funny: var(--reaction-funny);
+  --color-brand-linkedin: var(--brand-linkedin);
+  --color-brand-facebook: var(--brand-facebook);
+  --color-brand-whatsapp: var(--brand-whatsapp);
+  --color-brand-telegram: var(--brand-telegram);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-logo: var(--logo);
+  --color-logo-foreground: var(--logo-foreground);
 
   /* Brand tints/shades derived from the single accent variable */
   --color-primary-hover: var(--primary-hover);
@@ -120,9 +136,43 @@
   --success: #057642;
   --warning: #915907;
 
+  /* Label color of your own reaction ("Like" follows the accent) */
+  --reaction-celebrate: #44712e;
+  --reaction-support: #715e86;
+  --reaction-love: #b24020;
+  --reaction-insightful: #915907;
+  --reaction-funny: #1a707e;
+
+  /* Other companies' colors: only for their icons in the share menu */
+  --brand-linkedin: #0a66c2;
+  --brand-facebook: #0866ff;
+  --brand-whatsapp: #25d366;
+  --brand-telegram: #26a5e4;
+
+  /* Auth illustration (features/auth/components/AuthIllustration.tsx). It
+     sits on a light circle in both modes, like LinkedIn's, so these values
+     don't change in .dark. */
+  --illo-backdrop: color-mix(in oklch, var(--accent-light) 10%, #ffffff);
+  --illo-accent: var(--accent-light);
+  --illo-ink: #263238;
+  --illo-ink-2: #37474f;
+  --illo-ink-3: #455a64;
+  --illo-gray: #a6a6a6;
+  --illo-gray-2: #c7c7c7;
+  --illo-line: #ebebeb;
+  --illo-line-2: #dbdbdb;
+  --illo-skin: #f7a9a0;
+  --illo-paper: #ffffff;
+  --illo-shade: #000000;
+
   --border: #e0dfdc;
   --input: #b8b7b4;
   --ring: var(--primary);
+
+  /* "JC" logo (components/shared/Logo.tsx): accent square, white letters.
+     Static icons (public/logo.svg) use the default LinkedIn blue. */
+  --logo: var(--primary);
+  --logo-foreground: #ffffff;
 }
 
 /* --------------------------------------------------------------------------
@@ -194,8 +244,18 @@
   --success: #7fc15e;
   --warning: #e7a33e;
 
+  --reaction-celebrate: #8fcf6f;
+  --reaction-support: #c3aee0;
+  --reaction-love: #f09177;
+  --reaction-insightful: #e7a33e;
+  --reaction-funny: #6cd0e0;
+
   --border: #38434f;
   --input: #5e6a75;
+
+  /* Like LinkedIn's dark navbar: a white square with dark letters */
+  --logo: #ffffff;
+  --logo-foreground: var(--card);
 }
 
 @layer base {
@@ -212,6 +272,32 @@
   :where(a, button, [role="button"], summary, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * Sideways strips (tabs, chips, wide tables): no scroll thumb, and with a
+ * mouse a grab cursor while there's more to see. Dragging is handled by
+ * components/providers/DragScroll.tsx, which sets the two data attributes.
+ * Children inherit the cursor so the whole strip reads as draggable; a
+ * short press still clicks them.
+ */
+[data-drag-scroll] {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+[data-drag-scroll]::-webkit-scrollbar {
+  display: none;
+}
+@media (pointer: fine) {
+  [data-drag-scroll][data-overflowing],
+  [data-drag-scroll][data-overflowing] * {
+    cursor: grab;
+    user-select: none;
+  }
+  [data-drag-scroll][data-dragging],
+  [data-drag-scroll][data-dragging] * {
+    cursor: grabbing;
   }
 }
 

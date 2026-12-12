@@ -1,22 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 import { deleteComment } from "@/features/projects/actions/comments";
 import { getActionError } from "@/lib/action-result";
 
@@ -31,7 +21,7 @@ export function CommentDeleteButton({
   commentId: string;
   name: string;
 }) {
-  const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -46,12 +36,14 @@ export function CommentDeleteButton({
       toast.success("Comment deleted.");
       // This browser may still hold the project's comments and feed counts
       queryClient.invalidateQueries({ queryKey: ["projects"] });
-      router.refresh();
+      refreshAdmin();
     });
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button
           type="button"
           variant="ghost"
@@ -66,25 +58,10 @@ export function CommentDeleteButton({
             <Trash2Icon />
           )}
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this comment by {name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It&apos;s removed from the project for everyone. This can&apos;t be
-            undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={remove}
-            className={buttonVariants({ variant: "destructive" })}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+      title={`Delete this comment by ${name}?`}
+      description="It's removed from the project for everyone. This can't be undone."
+      onConfirm={remove}
+    />
   );
 }

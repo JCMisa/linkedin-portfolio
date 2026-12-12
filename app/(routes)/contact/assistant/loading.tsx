@@ -4,11 +4,12 @@ import {
   AssistantGuideSkeleton,
   CallStageSkeleton,
 } from "@/features/contact/components/AssistantSkeletons";
+import { ChatHistorySkeleton } from "@/features/chatbot/components/MyChatHistory";
 
 /** Voice assistant: heading, call card and guide column. */
 export default function AssistantLoading() {
   return (
-    <PageSkeleton className="px-4 pt-[calc(53px+1.5rem)] pb-16 md:px-6 lg:px-6">
+    <PageSkeleton className="px-4 pt-19.25 pb-16 md:px-6 lg:px-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <div className="space-y-2">
           <Skeleton className="h-7 w-40" />
@@ -18,6 +19,7 @@ export default function AssistantLoading() {
           <CallStageSkeleton />
           <AssistantGuideSkeleton />
         </div>
+        <ChatHistorySkeleton />
       </div>
     </PageSkeleton>
   );

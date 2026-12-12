@@ -1,27 +1,41 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pageMetadata, siteConfig, toMetaDescription } from "@/lib/seo";
+import {
+  pageMetadata,
+  projectPostJsonLd,
+  siteConfig,
+  toMetaDescription,
+} from "@/lib/seo";
+import { JsonLd } from "@/components/shared/JsonLd";
+import { richTextToPlainText } from "@/lib/rich-text";
 import { z } from "zod";
-import Image from "next/image";
-import Link from "next/link";
-import { Separator } from "@/components/ui/separator";
+import { ProjectDiscussion } from "@/features/projects/components/ProjectDiscussion";
+import { getPersonalInfo } from "@/features/profile/queries";
 import {
-  Globe,
-  Calendar,
-  Tag,
-  ThumbsUp,
-  MessageSquare,
-  ArrowLeft,
-} from "lucide-react";
-import CreateComment from "@/features/projects/components/CreateComment";
-import { FaGithub } from "react-icons/fa";
-import {
+  getMoreProjects,
   getProjectById,
   getProjectComments,
-  getProjectLikes,
+  getProjectLikesPreview,
   getProjectSitemapEntries,
+  getPublicPostStats,
+  getPublicProjectEngagement,
 } from "@/features/projects/queries";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { ProjectEngagementBar } from "@/features/projects/components/ProjectEngagementBar";
+import { EngagementCard } from "@/features/projects/components/EngagementCard";
+import { PostAuthor } from "@/features/projects/components/PostAuthor";
+import { PostCaption } from "@/features/projects/components/PostCaption";
+import { PostMedia } from "@/features/projects/components/PostMedia";
+import { PostMenu } from "@/features/projects/components/PostMenu";
+import {
+  DeleteProject,
+  ProjectFormDialog,
+} from "@/features/projects/components/admin-dialogs";
+import { AdminOnly } from "@/features/users/components/AdminOnly";
+import { AboutProject } from "@/features/projects/components/AboutProject";
+import { MoreProjects } from "@/features/projects/components/MoreProjects";
+import { ProjectViewBeacon } from "@/features/projects/components/ProjectViewBeacon";
+import ProfileCard from "@/features/profile/components/ProfileCard";
+import Footer from "@/components/layout/Footer";
 
 interface ProjectDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -54,15 +68,12 @@ export async function generateMetadata({
   return pageMetadata({
     title: project.title,
     description:
-      toMetaDescription(project.description) ||
+      toMetaDescription(richTextToPlainText(project.description ?? "")) ||
       `${project.title}, a project by ${siteConfig.name}.`,
     path: `/projects/${project.id}`,
     type: "article",
     keywords: project.techStacks ?? undefined,
-    // Project screenshot as the share image; falls back to the site OG image
-    image: project.image
-      ? { url: project.image, alt: project.title }
-      : undefined,
+    routeImage: true,
   });
 }
 
@@ -72,199 +83,110 @@ const ProjectDetailsPage = async ({ params }: ProjectDetailsPageProps) => {
   // Fetch all data in parallel for speed
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [project, likesWithUser, comments] = await Promise.all([
-    getProjectById(id),
-    getProjectLikes(id),
-    getProjectComments(id),
-  ]);
+  const [project, likes, stats, engagement, comments, personalInfo, others] =
+    await Promise.all([
+      getProjectById(id),
+      getProjectLikesPreview(id),
+      getPublicPostStats(id),
+      getPublicProjectEngagement(id),
+      getProjectComments(id),
+      getPersonalInfo(),
+      getMoreProjects(id, 4),
+    ]);
 
   if (!project) notFound();
+
+  const titleId = `project-${project.id}-title`;
 
   return (
     <main
       id="main-content"
-      className="min-h-screen bg-secondary/30 px-4 py-13 md:px-10 lg:px-16 lg:py-17"
+      className="min-h-screen px-4 py-14 md:px-10 lg:px-6 lg:py-18 xl:px-16"
     >
-      <div className="mx-auto max-w-6xl">
-        {/* Back Button */}
-        <Link
-          href="/"
-          className="group mb-6 flex w-fit items-center gap-2 text-muted-foreground transition-colors hover:text-primary"
-        >
-          <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
-          <span className="text-sm font-medium">Back to feed</span>
-        </Link>
+      <JsonLd
+        data={projectPostJsonLd({
+          project,
+          authorImage: personalInfo?.profileImg,
+          counts: stats,
+        })}
+      />
+      <ProjectViewBeacon projectId={id} />
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 py-3 lg:flex-row lg:gap-4 lg:py-0 xl:gap-6">
+        {/* Desktop only, as on the home page */}
+        <aside aria-label="Author" className="hidden w-60 shrink-0 lg:block">
+          {personalInfo && (
+            <div className="sticky top-18.25">
+              <ProfileCard personalInfo={personalInfo} />
+            </div>
+          )}
+        </aside>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* LEFT COLUMN: Main Content */}
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            {/* Project Cover & Basic Info Card */}
-            <section className="overflow-hidden rounded-lg border bg-card">
-              <div className="relative aspect-video w-full bg-muted">
-                <Image
-                  src={project.image || "/empty-img.webp"}
-                  alt={project.title}
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
+        <div className="w-full min-w-0 lg:max-w-160">
+          {/* The post, as in the feed, with its comments open */}
+          <article
+            aria-labelledby={titleId}
+            className="flex w-full flex-col gap-3 overflow-hidden rounded-lg bg-card px-3 py-2"
+          >
+            <PostAuthor
+              personalInfo={personalInfo}
+              createdAt={project.createdAt}
+              actions={
+                <>
+                  <AdminOnly>
+                    <ProjectFormDialog project={project} />
+                    <DeleteProject project={project} redirectTo="/" />
+                  </AdminOnly>
+                  <PostMenu project={project} onProjectPage />
+                </>
+              }
+            />
 
-              <div className="p-6">
-                <div className="mb-4 flex items-start justify-between">
-                  <div>
-                    <h1 className="text-2xl font-semibold text-foreground capitalize">
-                      {project.title}
-                    </h1>
-                    <div className="mt-2 flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="size-4" />
-                        {new Date(project.createdAt).toLocaleDateString(
-                          "en-US",
-                          { month: "long", year: "numeric" },
-                        )}
-                      </span>
-                      <span className="flex items-center gap-1 capitalize">
-                        <Tag className="size-4" />
-                        {project.category || "General"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+            <PostCaption
+              title={project.title}
+              description={project.description}
+              techStacks={project.techStacks}
+              titleId={titleId}
+              headingLevel="h1"
+            />
 
-                <Separator className="my-6" />
+            <PostMedia
+              title={project.title}
+              image={project.image}
+              previewLink={project.liveLink || project.githubLink}
+              isFirst
+            />
 
-                <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <h2 className="mb-2 text-lg font-semibold">
-                    About this project
-                  </h2>
-                  <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                    {project.description}
-                  </p>
-                </div>
-              </div>
+            <ProjectEngagementBar
+              project={{ id, title: project.title }}
+              initialEngagement={engagement}
+              initialComments={comments}
+              discussionId="discussion"
+            />
+
+            <section id="discussion" className="scroll-mt-20 pt-1 pb-3">
+              <h2 className="sr-only">Comments</h2>
+              <ProjectDiscussion
+                projectId={id}
+                initialPage={comments}
+                ownerHeadline={personalInfo?.industryRole ?? ""}
+              />
             </section>
-
-            {/* Comments Section Card */}
-            <section className="rounded-lg border bg-card p-6">
-              <div className="mb-6 flex items-center gap-2">
-                <MessageSquare className="size-5 text-primary" />
-                <h2 className="text-xl font-semibold">
-                  Discussion ({comments.length})
-                </h2>
-              </div>
-
-              <CreateComment projectId={id} initialComments={comments} />
-            </section>
-          </div>
-
-          {/* RIGHT COLUMN: Sidebar Details */}
-          <div className="flex flex-col gap-6">
-            {/* Actions & Links Card */}
-            <section className="rounded-lg border bg-card p-6">
-              <h2 className="mb-4 text-base font-semibold text-foreground">
-                Project links
-              </h2>
-              <div className="flex flex-col gap-3">
-                {project.liveLink && (
-                  <Link
-                    href={project.liveLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-2.5 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-                  >
-                    <Globe className="size-4" />
-                    Live demo
-                  </Link>
-                )}
-                {project.githubLink && (
-                  <Link
-                    href={project.githubLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-primary py-2.5 font-semibold text-primary transition-colors hover:bg-primary/5"
-                  >
-                    <FaGithub className="size-4" />
-                    Source code
-                  </Link>
-                )}
-              </div>
-            </section>
-
-            {/* Tech Stack Card */}
-            <section className="rounded-lg border bg-card p-6">
-              <h2 className="mb-4 text-base font-semibold text-foreground">
-                Tech stack
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                {project.techStacks?.map((tech: string) => (
-                  <span
-                    key={tech}
-                    className="rounded-md border border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </section>
-
-            {/* People who liked this project */}
-            <section className="rounded-lg border bg-card p-6">
-              <div className="mb-4 flex items-center gap-2">
-                <div className="rounded-full bg-primary/10 p-1.5">
-                  <ThumbsUp className="size-4 fill-primary text-primary" />
-                </div>
-                <h2 className="text-base font-semibold text-foreground">
-                  Reactions ({likesWithUser.length})
-                </h2>
-              </div>
-
-              <div className="flex flex-col gap-4">
-                {likesWithUser.slice(0, 5).map((like, index) => (
-                  <div
-                    key={index}
-                    className="group flex cursor-pointer items-center gap-3"
-                  >
-                    <div className="relative flex-none">
-                      <Image
-                        src={like.userImage || "/empty-img.webp"}
-                        alt={like.userName || "User"}
-                        width={36}
-                        height={36}
-                        className="size-9 rounded-full border border-border object-cover transition-colors group-hover:border-primary"
-                      />
-                      {/* Small blue dot/badge for "Connection" feel */}
-                      {/* <div className="absolute -bottom-0.5 -right-0.5 size-2.5 bg-success border-2 border-card rounded-full" /> */}
-                    </div>
-
-                    <div className="flex flex-col overflow-hidden">
-                      <span className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-primary group-hover:underline">
-                        {like.userName}
-                      </span>
-                      <span className="truncate text-[10px] text-muted-foreground capitalize">
-                        {like.userRole || "Member"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Footer of the Reactions list */}
-                {likesWithUser.length > 5 ? (
-                  <button className="mt-2 w-full rounded-md border-t border-border py-2 pt-4 text-center text-xs font-semibold text-primary transition-colors hover:bg-primary/5">
-                    View all {likesWithUser.length} reactions
-                  </button>
-                ) : likesWithUser.length === 0 ? (
-                  <EmptyState
-                    size="compact"
-                    icon={ThumbsUp}
-                    title="No reactions yet"
-                    description="Be the first to like this project."
-                  />
-                ) : null}
-              </div>
-            </section>
-          </div>
+          </article>
         </div>
+
+        <aside
+          aria-label="About this project and more"
+          className="flex w-full shrink-0 flex-col gap-2 lg:w-70 xl:w-80"
+        >
+          <AboutProject project={project} />
+          <EngagementCard projectId={id} stats={stats} likers={likes.top} />
+
+          {/* Stays in view while the comments scroll; desktop only */}
+          <div className="sticky top-18.25 hidden flex-col gap-4 lg:flex">
+            <MoreProjects projects={others} />
+            <Footer />
+          </div>
+        </aside>
       </div>
     </main>
   );

@@ -35,7 +35,7 @@ export default function GlobalError({
           id="main-content"
           className="flex min-h-screen items-center justify-center px-4"
         >
-          <div className="w-full max-w-md rounded-lg border bg-card">
+          <div className="w-full max-w-md rounded-lg bg-card">
             <EmptyState
               titleAs="h1"
               icon={TriangleAlertIcon}

@@ -24,7 +24,15 @@ paths:
 4. Public, indexable page → add it to `app/sitemap.ts`. Private or utility
    page (auth, assistant) → `robots: { index: false, follow: false }` and list
    it in `app/robots.ts` `disallow`.
-5. Needs sign-in → check the session in the page itself, inside a
+5. The navbar and chatbot are not in the root layout: they come from
+   `<SiteChrome />` in each section's layout (`app/(routes)/`, `admin`,
+   `resume`), each with an `error.tsx` so errors stay under the navbar.
+   `app/error.tsx` shows only the message and `app/not-found.tsx` adds
+   `PlainHeader`: their code ships with every page, so they must not import
+   the navbar. Put public pages in `app/(routes)/`; a new top-level section
+   needs its own layout with `<SiteChrome />`. Auth pages have their own
+   header (`features/auth`).
+6. Needs sign-in → check the session in the page itself, inside a
    `<Suspense>` boundary, and `redirect("/sign-in")` when missing (see
    `app/(routes)/contact/assistant/page.tsx`).
 
@@ -64,10 +72,12 @@ static shell, and anything that reads the request streams in behind
 - Absolute URLs come from `metadataBase` (`NEXT_PUBLIC_SITE_URL`); use paths.
 - Structured data: render `<JsonLd data={...} />` (escapes `<`). Person
   schema comes from `personJsonLd()`.
-- Brand images: the browser-tab icon (`app/icon.png`, `favicon.ico`) is
-  generated from `public/logo.png`, the same "JC" logo as the navbar,
-  footer and loader. `apple-icon.png`, `public/icons/*` and the OG card
-  (`lib/og-image.tsx`) use the `public/jcm-logo.svg` brand mark.
+- Brand images: `public/logo.svg` (the "JC" mark in LinkedIn's shape and
+  blue) is the source for every static icon. After changing it, run
+  `node scripts/generate-icons.mjs` to rebuild `app/icon.png`,
+  `app/favicon.ico`, `app/apple-icon.png`, `public/icons/*` and
+  `public/logo.png`. The OG card (`lib/og-image.tsx`) reads the SVG directly.
+  `public/jcm-logo.svg` is only the "JCM Mocha" manifesto mark on the profile.
 
 ## proxy.ts (Clerk middleware)
 

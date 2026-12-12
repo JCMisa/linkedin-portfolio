@@ -39,12 +39,7 @@ export function CardSkeleton({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "w-full overflow-hidden rounded-lg border bg-card",
-        className,
-      )}
-    >
+    <div className={cn("w-full overflow-hidden rounded-lg bg-card", className)}>
       {children}
     </div>
   );
@@ -145,16 +140,40 @@ export function FooterSkeleton() {
 export function SidebarSkeleton({
   top = <ProfileCardSkeleton />,
   className,
+  restClassName,
 }: {
   top?: ReactNode;
   className?: string;
+  /** For the list and footer below `top` (e.g. "hidden lg:flex"). */
+  restClassName?: string;
 }) {
   return (
     <div className={cn("flex w-full flex-col gap-2 lg:w-[320px]", className)}>
       {top}
-      <SidebarListSkeleton />
-      <div className="mt-2">
-        <FooterSkeleton />
+      <div className={cn("flex flex-col gap-2", restClassName)}>
+        <SidebarListSkeleton />
+        <div className="mt-2">
+          <FooterSkeleton />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** One comment while comments load: avatar, name lines, text, footer. */
+export function CommentSkeleton() {
+  return (
+    <div className="flex gap-2" aria-hidden>
+      <Skeleton className="size-10 shrink-0 rounded-full" />
+      <div className="flex flex-1 flex-col gap-2 pt-0.5">
+        <Skeleton className="h-3.5 w-32" />
+        <Skeleton className="h-3 w-48" />
+        <div className="mt-1 flex flex-col gap-1.5">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-11/12" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+        <Skeleton className="mt-1 h-3 w-24" />
       </div>
     </div>
   );

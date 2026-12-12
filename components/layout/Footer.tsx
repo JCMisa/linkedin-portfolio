@@ -1,5 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
+import { HashLink } from "@/components/shared/HashLink";
+import { Logo } from "@/components/shared/Logo";
 import { cacheLife } from "next/cache";
 
 // Real destinations only (the old LinkedIn-style labels went nowhere)
@@ -25,26 +25,20 @@ const Footer = async () => {
         <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {footerLinks.map((link) => (
             <li key={link.href}>
-              <Link
+              <HashLink
                 href={link.href}
                 className="rounded-sm transition-colors hover:text-primary hover:underline"
               >
                 {link.label}
-              </Link>
+              </HashLink>
             </li>
           ))}
         </ul>
       </nav>
 
       <p className="flex items-center gap-1 text-xs font-bold">
-        <Image
-          src="/logo.png"
-          alt=""
-          width={16}
-          height={16}
-          className="size-4 rounded-xs"
-        />
-        JCM Portfolio © {new Date().getFullYear()}
+        <Logo className="size-4" />
+        <span translate="no">JCM Portfolio</span> © {new Date().getFullYear()}
       </p>
     </footer>
   );

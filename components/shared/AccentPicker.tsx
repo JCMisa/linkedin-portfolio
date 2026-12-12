@@ -31,7 +31,7 @@ export function AccentPicker({ className }: { className?: string }) {
             data-accent={id}
             onClick={() => setAccent(id)}
             className={cn(
-              "flex size-7 cursor-pointer items-center justify-center rounded-full bg-[var(--accent-light)] text-primary-foreground transition-transform hover:scale-110 dark:bg-[var(--accent-dark)]",
+              "flex size-7 cursor-pointer items-center justify-center rounded-full bg-(--accent-light) text-primary-foreground transition-transform hover:scale-110 dark:bg-(--accent-dark)",
               selected &&
                 "ring-2 ring-foreground ring-offset-2 ring-offset-card",
             )}

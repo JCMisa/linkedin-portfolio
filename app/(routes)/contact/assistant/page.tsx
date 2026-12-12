@@ -4,7 +4,13 @@ import { redirect } from "next/navigation";
 import { AssistantGuide } from "@/features/contact/components/AssistantGuide";
 import VoiceAgent from "@/features/contact/components/VoiceAgent";
 import { CallStageSkeleton } from "@/features/contact/components/AssistantSkeletons";
+import {
+  ChatHistorySkeleton,
+  MyChatHistory,
+} from "@/features/chatbot/components/MyChatHistory";
+import { getMyChatLogs } from "@/features/chatbot/queries";
 import { getSessionUser } from "@/lib/auth";
+import { signInHref } from "@/lib/sign-in-href";
 
 export const metadata: Metadata = {
   title: "AI Assistant",
@@ -13,10 +19,7 @@ export const metadata: Metadata = {
 
 const ContactAssistant = () => {
   return (
-    <main
-      id="main-content"
-      className="px-4 pt-[calc(53px+1.5rem)] pb-16 md:px-6"
-    >
+    <main id="main-content" className="px-4 pt-19.25 pb-16 md:px-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Talk to JCM</h1>
@@ -34,6 +37,10 @@ const ContactAssistant = () => {
             <AssistantGuide />
           </aside>
         </div>
+
+        <Suspense fallback={<ChatHistorySkeleton />}>
+          <ChatHistoryStage />
+        </Suspense>
       </div>
     </main>
   );
@@ -42,9 +49,17 @@ const ContactAssistant = () => {
 async function AssistantStage() {
   // This page's own check: proxy.ts has no route rules
   const user = await getSessionUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect(signInHref("/contact/assistant"));
 
   return <VoiceAgent userName={user.name} credits={user.remainingContactReq} />;
+}
+
+async function ChatHistoryStage() {
+  const user = await getSessionUser();
+  if (!user) return null;
+
+  const logs = await getMyChatLogs(user.id);
+  return <MyChatHistory initialLogs={logs} />;
 }
 
 export default ContactAssistant;

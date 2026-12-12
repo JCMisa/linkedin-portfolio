@@ -9,6 +9,7 @@
 const contentSecurityPolicy = [
   "frame-ancestors 'none'", // no one may embed this site (clickjacking)
   "base-uri 'self'", // injected <base> tags can't redirect relative URLs
+  "form-action 'self'", // prevent forms from posting to external origins
   "object-src 'none'", // no Flash/plugins
   "upgrade-insecure-requests",
 ].join("; ");

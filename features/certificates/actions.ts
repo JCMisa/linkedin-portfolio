@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { Certificates } from "@/db/schema";
 import { deleteImage, deleteReplacedImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
+import { sanitizeRichTextHtml } from "@/lib/rich-text";
 import { adminActionClient } from "@/lib/safe-action";
 import {
   certificateIdSchema,
@@ -19,7 +20,11 @@ export const addCertificate = adminActionClient
   .action(async ({ parsedInput: { imageUrl, ...input } }) => {
     const [row] = await db
       .insert(Certificates)
-      .values({ ...input, image: imageUrl })
+      .values({
+        ...input,
+        description: sanitizeRichTextHtml(input.description),
+        image: imageUrl,
+      })
       .returning({ id: Certificates.id, title: Certificates.title });
 
     updateTag(CERTIFICATES_TAG);
@@ -38,7 +43,12 @@ export const updateCertificate = adminActionClient
 
     const [row] = await db
       .update(Certificates)
-      .set({ ...input, image: imageUrl, updatedAt: new Date() })
+      .set({
+        ...input,
+        description: sanitizeRichTextHtml(input.description),
+        image: imageUrl,
+        updatedAt: new Date(),
+      })
       .where(eq(Certificates.id, id))
       .returning({ id: Certificates.id, title: Certificates.title });
 

@@ -153,7 +153,7 @@ const ProfileTestimonials = async () => {
     .slice(0, 10);
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-lg border bg-card p-[10px] px-5 pb-5">
+    <div className="flex w-full flex-col overflow-hidden rounded-lg bg-card p-2.5 px-5 pb-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Top Voices</h2>
         <AdminOnly>
@@ -165,11 +165,10 @@ const ProfileTestimonials = async () => {
 
       {/* Drag (mouse) or swipe (touch) sideways; arrow keys when focused */}
       <Carousel
+        edgeFade
         opts={{ align: "start", dragFree: true }}
         aria-label="Top voices, drag sideways for more"
-        // The fade sits on the fixed frame (not the moving track) to hint
-        // there is more to drag in
-        className="mt-4 w-full [mask-image:linear-gradient(to_right,black_85%,transparent)]"
+        className="mt-4 w-full"
       >
         <CarouselContent
           className={cn(
@@ -179,20 +178,26 @@ const ProfileTestimonials = async () => {
           {voices.map((item) => (
             <CarouselItem
               key={item.id}
-              className="basis-[85%] pl-3 sm:basis-[300px]"
+              className="basis-[85%] pl-3 sm:basis-75"
             >
               <figure className="flex h-full flex-col gap-3 rounded-lg border p-4">
                 <QuoteIcon
                   aria-hidden
                   className="size-5 shrink-0 fill-primary/15 text-primary"
                 />
-                <blockquote className="line-clamp-4 text-sm leading-relaxed">
+                <blockquote
+                  translate="no"
+                  className="line-clamp-4 text-sm leading-relaxed"
+                >
                   {item.comment}
                 </blockquote>
                 <figcaption className="mt-auto flex items-center gap-3 border-t pt-3">
                   <PersonAvatar name={item.name} src={item.profileImg} />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">
+                    <p
+                      translate="no"
+                      className="truncate text-sm font-semibold"
+                    >
                       {item.name}
                     </p>
                     {item.company && (

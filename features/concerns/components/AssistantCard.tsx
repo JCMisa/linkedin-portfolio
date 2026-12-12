@@ -31,7 +31,7 @@ export function AssistantCard() {
   return (
     <section
       aria-labelledby="assistant-heading"
-      className="overflow-hidden rounded-lg border bg-card"
+      className="overflow-hidden rounded-lg bg-card"
     >
       {/* Call preview (decorative) */}
       <div

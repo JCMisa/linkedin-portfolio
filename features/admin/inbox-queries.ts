@@ -11,14 +11,16 @@ import {
 } from "@/features/concerns/constants";
 import type { InboxItemRef, InboxParams, InboxSource } from "./constants";
 import { voiceCallStatus } from "@/features/contact/queries";
+import { cursorTime, splitCursor, toPage } from "@/lib/keyset";
 import { assertOwner } from "./guard";
 
 /*
  * Owner-only reads for /admin/inbox. Contact-form messages (Concerns) and
- * voice calls (ContactInquiries) are merged into one list. Never cached.
+ * voice calls (ContactInquiries) are merged into one list, loaded in batches
+ * (the page renders the first, /api/admin/inbox the rest). Never cached.
  */
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 30;
 
 const voiceStatus = voiceCallStatus;
 
@@ -36,15 +38,53 @@ export type InboxItem = {
 
 export type InboxList = {
   items: InboxItem[];
-  /** Per status for the current type filter (ignores the status filter). */
-  counts: Record<ConcernStatus | "all", number>;
-  truncated: boolean;
+  nextCursor: string | null;
+  /**
+   * Per status for the current type filter (ignores the status filter).
+   * Only on the first batch.
+   */
+  counts: Record<ConcernStatus | "all", number> | null;
 };
 
+/*
+ * Both tables are read in the same order, newest first, with ties broken by
+ * source then id, so the merged list can continue from a single cursor:
+ * "<created_at>|<source>|<id>" of the last item shown.
+ */
+function afterInboxCursor(
+  cursor: string | undefined,
+  source: InboxSource,
+  createdAt: unknown,
+  id: unknown,
+): SQL | undefined {
+  if (!cursor) return undefined;
+  const { at, key } = splitCursor(cursor);
+  const [lastSource, lastId] = key.split("|");
+  // collate "C": plain byte order, the same order byNewest uses below
+  return sql`(${createdAt}, ${source}::text collate "C", ${id}::text collate "C") < (${at}::timestamp, ${lastSource}::text, ${lastId}::text)`;
+}
+
+/** Id order for both tables: their text, byte by byte. */
+const idOrder = (id: unknown) => desc(sql`${id}::text collate "C"`);
+
+/** Plain code-unit comparison (no locale rules), descending. */
+const desc3 = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
+
+const byNewest = (
+  a: { at: string; source: string; id: string },
+  b: { at: string; source: string; id: string },
+) =>
+  // Same fixed-width time format, so text order is time order
+  desc3(a.at, b.at) || desc3(a.source, b.source) || desc3(a.id, b.id);
+
+/** One batch of the merged inbox, newest first. */
 export async function getInbox({
   status,
   type,
-}: Pick<InboxParams, "status" | "type">): Promise<InboxList> {
+  cursor,
+}: Pick<InboxParams, "status" | "type"> & {
+  cursor?: string;
+}): Promise<InboxList> {
   await assertOwner();
   await connection();
 
@@ -61,49 +101,124 @@ export async function getInbox({
       : undefined;
   const voiceType: SQL | undefined = wantsVoice ? undefined : none;
 
-  const [messages, calls, messageCounts, voiceCounts] = await db.batch([
-    db
-      .select({
-        id: Concerns.id,
-        name: Concerns.name,
-        image: Users.image,
-        subject: Concerns.subject,
-        message: sql<string>`left(${Concerns.message}, 200)`,
-        topic: Concerns.topic,
-        status: Concerns.status,
-        createdAt: Concerns.createdAt,
-      })
-      .from(Concerns)
-      .innerJoin(Users, eq(Users.id, Concerns.userId))
-      .where(
-        and(
-          messageType,
-          status === "all" ? undefined : eq(Concerns.status, status),
-        ),
-      )
-      .orderBy(desc(Concerns.createdAt))
-      .limit(PAGE_SIZE + 1),
-    db
-      .select({
-        id: ContactInquiries.id,
-        visitorName: ContactInquiries.visitorName,
-        accountName: Users.name,
-        image: Users.image,
-        purpose: ContactInquiries.purpose,
-        summary: sql<string | null>`left(${ContactInquiries.summary}, 200)`,
-        status: voiceStatus,
-        createdAt: ContactInquiries.createdAt,
-      })
-      .from(ContactInquiries)
-      .leftJoin(Users, eq(Users.id, ContactInquiries.userId))
-      .where(
-        and(
-          voiceType,
-          status === "all" ? undefined : sql`(${voiceStatus}) = ${status}`,
-        ),
-      )
-      .orderBy(desc(ContactInquiries.createdAt))
-      .limit(PAGE_SIZE + 1),
+  const [[messages, calls], counts] = await Promise.all([
+    db.batch([
+      db
+        .select({
+          id: Concerns.id,
+          name: Concerns.name,
+          image: Users.image,
+          subject: Concerns.subject,
+          message: sql<string>`left(${Concerns.message}, 200)`,
+          topic: Concerns.topic,
+          status: Concerns.status,
+          createdAt: Concerns.createdAt,
+          at: cursorTime(Concerns.createdAt),
+        })
+        .from(Concerns)
+        .innerJoin(Users, eq(Users.id, Concerns.userId))
+        .where(
+          and(
+            messageType,
+            status === "all" ? undefined : eq(Concerns.status, status),
+            afterInboxCursor(
+              cursor,
+              "message",
+              Concerns.createdAt,
+              Concerns.id,
+            ),
+          ),
+        )
+        .orderBy(desc(Concerns.createdAt), idOrder(Concerns.id))
+        .limit(PAGE_SIZE + 1),
+      db
+        .select({
+          id: ContactInquiries.id,
+          visitorName: ContactInquiries.visitorName,
+          accountName: Users.name,
+          image: Users.image,
+          purpose: ContactInquiries.purpose,
+          summary: sql<string | null>`left(${ContactInquiries.summary}, 200)`,
+          status: voiceStatus,
+          createdAt: ContactInquiries.createdAt,
+          at: cursorTime(ContactInquiries.createdAt),
+        })
+        .from(ContactInquiries)
+        .leftJoin(Users, eq(Users.id, ContactInquiries.userId))
+        .where(
+          and(
+            voiceType,
+            status === "all" ? undefined : sql`(${voiceStatus}) = ${status}`,
+            afterInboxCursor(
+              cursor,
+              "voice",
+              ContactInquiries.createdAt,
+              ContactInquiries.id,
+            ),
+          ),
+        )
+        .orderBy(desc(ContactInquiries.createdAt), idOrder(ContactInquiries.id))
+        .limit(PAGE_SIZE + 1),
+    ]),
+    cursor ? null : getInboxCounts(messageType, voiceType),
+  ]);
+
+  // Each table returned up to PAGE_SIZE + 1 rows after the cursor, so the
+  // first PAGE_SIZE of the merged list are exactly the next batch.
+  const merged = [
+    ...messages.map((m) => ({
+      at: m.at,
+      item: {
+        source: "message" as const,
+        id: m.id,
+        name: m.name,
+        image: m.image,
+        title: m.subject,
+        preview: m.message,
+        topic: m.topic,
+        status: m.status,
+        createdAt: m.createdAt,
+      },
+    })),
+    ...calls.map((c) => ({
+      at: c.at,
+      item: {
+        source: "voice" as const,
+        id: c.id,
+        name: c.visitorName || c.accountName || "Guest",
+        image: c.image,
+        title: c.purpose || "Voice call",
+        preview: c.summary ?? "",
+        topic: null,
+        status: c.status,
+        createdAt: c.createdAt,
+      },
+    })),
+  ].sort((a, b) =>
+    byNewest(
+      { at: a.at, source: a.item.source, id: a.item.id },
+      { at: b.at, source: b.item.source, id: b.item.id },
+    ),
+  );
+
+  const page = toPage(
+    merged,
+    PAGE_SIZE,
+    ({ at, item }) => `${at}|${item.source}|${item.id}`,
+  );
+  return {
+    items: page.items.map(({ item }) => item),
+    nextCursor: page.nextCursor,
+    counts,
+  };
+}
+
+/** Status counts for the tabs (first batch only). */
+async function getInboxCounts(
+  messageType: SQL | undefined,
+  voiceType: SQL | undefined,
+) {
+  const [messageCounts, voiceCounts] = await db.batch([
     db
       .select({ status: Concerns.status, n: count() })
       .from(Concerns)
@@ -115,43 +230,12 @@ export async function getInbox({
       .where(voiceType)
       .groupBy(sql`1`),
   ]);
-
-  const items: InboxItem[] = [
-    ...messages.map((m) => ({
-      source: "message" as const,
-      id: m.id,
-      name: m.name,
-      image: m.image,
-      title: m.subject,
-      preview: m.message,
-      topic: m.topic,
-      status: m.status,
-      createdAt: m.createdAt,
-    })),
-    ...calls.map((c) => ({
-      source: "voice" as const,
-      id: c.id,
-      name: c.visitorName || c.accountName || "Guest",
-      image: c.image,
-      title: c.purpose || "Voice call",
-      preview: c.summary ?? "",
-      topic: null,
-      status: c.status,
-      createdAt: c.createdAt,
-    })),
-  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-
   const counts = { all: 0, new: 0, in_progress: 0, resolved: 0 };
   for (const row of [...messageCounts, ...voiceCounts]) {
     counts[row.status] += row.n;
     counts.all += row.n;
   }
-
-  return {
-    items: items.slice(0, PAGE_SIZE),
-    counts,
-    truncated: items.length > PAGE_SIZE,
-  };
+  return counts;
 }
 
 export type InboxDetail = {

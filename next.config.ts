@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   // Don't let `next dev` write AGENTS.md; CLAUDE.md carries that guidance
   agentRules: false,
   images: {
+    formats: ["image/avif", "image/webp"],
     // Only hosts that actually serve this site's images. A wildcard would let
     // anyone use our image optimizer as a free proxy for arbitrary URLs.
     remotePatterns: [
@@ -23,8 +24,6 @@ const nextConfig: NextConfig = {
       },
       // Clerk user avatars (comments, likes)
       { protocol: "https", hostname: "img.clerk.com" },
-      // Older project images hosted on ImgBB
-      { protocol: "https", hostname: "i.ibb.co" },
     ],
   },
   // Server actions keep Next's default 1 MB body limit: image files upload

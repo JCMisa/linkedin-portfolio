@@ -36,6 +36,8 @@ interface ImageUploadFieldProps {
    * "media": wide preview with buttons over it (covers, projects, banners).
    */
   variant?: "avatar" | "media";
+  /** Avatar variant size: "sm" inline row, or "lg" centered portrait preview. */
+  avatarSize?: "sm" | "lg";
   /** Media variant only: preview height/aspect, e.g. "aspect-video". */
   previewClassName?: string;
 }
@@ -51,6 +53,7 @@ export function ImageUploadField({
   onUploadingChange,
   allowClear = false,
   variant = "media",
+  avatarSize = "sm",
   previewClassName = "aspect-video",
 }: ImageUploadFieldProps) {
   const [uploading, setUploading] = useState(false);
@@ -114,31 +117,57 @@ export function ImageUploadField({
   const dropRing = isDragActive && "ring-2 ring-primary bg-primary-soft";
 
   if (variant === "avatar") {
+    const isLarge = avatarSize === "lg";
     return (
       <div
         {...getRootProps({
           className: cn(
-            "flex items-center gap-4 rounded-lg p-2 transition-colors",
+            "flex rounded-lg transition-colors",
+            isLarge
+              ? "flex-col items-center gap-4 border border-dashed border-border p-5 text-center"
+              : "items-center gap-4 p-2",
             dropRing,
           ),
         })}
       >
         <input {...getInputProps()} />
-        <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
+        <div
+          className={cn(
+            "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted",
+            isLarge ? "size-40" : "size-16",
+          )}
+        >
           {value ? (
             <Image
               src={value}
               alt="Selected photo"
               fill
-              sizes="64px"
-              className="object-cover"
+              sizes={isLarge ? "160px" : "64px"}
+              className={cn("object-cover", uploading && "opacity-50")}
             />
           ) : (
-            <UserRoundIcon className="size-7 text-muted-foreground" />
+            <UserRoundIcon
+              className={cn(
+                "text-muted-foreground",
+                isLarge ? "size-14" : "size-7",
+              )}
+            />
           )}
         </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-1">{actions}</div>
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-1.5",
+            isLarge && "items-center",
+          )}
+        >
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-1.5",
+              isLarge && "justify-center",
+            )}
+          >
+            {actions}
+          </div>
           <p className="text-xs text-muted-foreground">
             {isDragActive ? "Drop to upload" : `${HINT}. Or drag it here.`}
           </p>

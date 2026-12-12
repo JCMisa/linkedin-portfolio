@@ -19,6 +19,7 @@ declare interface ProjectType {
   liveLink?: string | null;
   techStacks?: string[] | null;
   category?: string | null;
+  featured?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

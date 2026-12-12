@@ -7,6 +7,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { PersonalInfoType } from "@/db/schema";
+import { richTextToPlainText } from "@/lib/rich-text";
 import { format, parseISO, isValid } from "date-fns";
 
 const LatestWorkExperience = ({
@@ -31,7 +32,7 @@ const LatestWorkExperience = ({
   if (!latestExp) return null;
 
   return (
-    <div className="flex w-full flex-col items-start gap-4 rounded-lg border bg-card p-4">
+    <div className="flex w-full flex-col items-start gap-4 rounded-lg bg-card p-4">
       <div className="flex w-full items-center justify-between">
         <h2 className="text-sm font-bold tracking-tight text-foreground">
           Latest work experience
@@ -53,12 +54,13 @@ const LatestWorkExperience = ({
       </div>
 
       <div className="group flex w-full items-start gap-3">
-        <div className="relative flex-shrink-0">
+        <div className="relative shrink-0">
           <Image
             src={latestExp.bannerImg || "/empty-img.webp"}
             alt={latestExp.title}
-            width={1000}
-            height={1000}
+            width={56}
+            height={56}
+            sizes="56px"
             className="h-14 w-14 rounded-md border border-border object-cover shadow-sm"
           />
         </div>
@@ -73,7 +75,7 @@ const LatestWorkExperience = ({
               {formatDate(latestExp.dateFrom)} — {formatDate(latestExp.dateTo)}
             </span>
             <p className="line-clamp-2 text-[11px] leading-normal text-muted-foreground">
-              {latestExp.description}
+              {richTextToPlainText(latestExp.description)}
             </p>
           </div>
         </div>

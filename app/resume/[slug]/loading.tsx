@@ -16,7 +16,7 @@ export default function ResumeLoading() {
           </div>
           <Skeleton className="h-9 w-36 rounded-full" />
         </CardSkeleton>
-        <Skeleton className="h-[calc(100dvh-13rem)] min-h-[480px] w-full rounded-lg" />
+        <Skeleton className="h-[calc(100dvh-13rem)] min-h-120 w-full rounded-lg" />
       </div>
     </PageSkeleton>
   );

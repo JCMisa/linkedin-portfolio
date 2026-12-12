@@ -5,6 +5,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 
+/** Portfolio engagement summary card (cached counts streamed inside Suspense). */
 const ProfileAnalytics = ({
   numberOfUsers,
   numberOfPostLikes,
@@ -14,52 +15,57 @@ const ProfileAnalytics = ({
   numberOfPostLikes: number;
   numberOfPostComments: number;
 }) => {
+  const members = numberOfUsers || 0;
+  const likes = numberOfPostLikes || 0;
+  const comments = numberOfPostComments || 0;
+
+  const metrics = [
+    {
+      icon: UsersIcon,
+      title: `${members} ${members === 1 ? "member" : "members"}`,
+      caption: "People who signed in to explore this portfolio.",
+    },
+    {
+      icon: ThumbsUpIcon,
+      title: `${likes} project ${likes === 1 ? "reaction" : "reactions"}`,
+      caption: "Total reactions across published project posts.",
+    },
+    {
+      icon: MessageSquareMoreIcon,
+      title: `${comments} project ${comments === 1 ? "comment" : "comments"}`,
+      caption: "Discussions started across project posts.",
+    },
+  ];
+
   return (
-    <div className="flex w-full flex-col rounded-lg border bg-card p-5">
-      <h2 className="text-xl font-semibold">Engagements</h2>
-      <div className="flex items-center gap-1 text-muted-foreground">
-        <EyeIcon className="size-4" />
-        <p className="text-sm">
-          See my portfolio profile and post engagements.
-        </p>
+    <section
+      aria-labelledby="engagements-heading"
+      className="w-full rounded-lg bg-card p-4 sm:p-6"
+    >
+      <h2 id="engagements-heading" className="text-xl font-semibold">
+        Engagements
+      </h2>
+      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <EyeIcon className="size-4 shrink-0" aria-hidden />
+        <span>Portfolio activity across members and project posts.</span>
+      </p>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        {metrics.map(({ icon: Icon, title, caption }) => (
+          <div key={title + caption} className="flex items-start gap-2.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-muted-foreground">
+              <Icon className="size-4" aria-hidden />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">{title}</p>
+              <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
+                {caption}
+              </p>
+            </div>
+          </div>
+        ))}
       </div>
-
-      <div className="mt-5 flex w-full flex-col items-start gap-2 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-2">
-          <UsersIcon className="size-5" />
-          <div className="flex flex-col items-start gap-[2px]">
-            <p className="text-sm font-bold">{numberOfUsers || 0} members</p>
-            <span className="text-xs">
-              People who signed in to explore my portfolio.
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2">
-          <ThumbsUpIcon className="size-5" />
-          <div className="flex flex-col items-start gap-[2px]">
-            <p className="text-sm font-bold">
-              {numberOfPostLikes || 0} project likes
-            </p>
-            <span className="text-xs">
-              Check out who&apos;s engaging with my projects.
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2">
-          <MessageSquareMoreIcon className="size-5" />
-          <div className="flex flex-col items-start gap-[2px]">
-            <p className="text-sm font-bold">
-              {numberOfPostComments || 0} project comments
-            </p>
-            <span className="text-xs">
-              See how often my projects get comments.
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 };
 

@@ -18,6 +18,7 @@ import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { topicLabel, type ConcernStatus } from "@/features/concerns/constants";
+import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
   ADMIN_TIME_ZONE,
@@ -26,21 +27,15 @@ import {
   inboxHref,
   type InboxParams,
 } from "../constants";
-import type { InboxDetail, InboxList } from "../inbox-queries";
+import type { InboxDetail, InboxItem, InboxList } from "../inbox-queries";
+import { AdminTabs } from "./AdminTabs";
+import { FilterPills } from "./FilterPills";
 import { InboxDeleteButton } from "./InboxDeleteButton";
 import { InboxStatusControl } from "./InboxStatusControl";
 
 const shortDate = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
-const fullDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
   timeZone: ADMIN_TIME_ZONE,
 });
 
@@ -87,69 +82,31 @@ export function InboxFilters({
   counts,
 }: {
   params: InboxParams;
-  counts: InboxList["counts"];
+  counts: NonNullable<InboxList["counts"]>;
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <nav aria-label="Status" className="border-b">
-        <ul className="no-scrollbar -mb-px flex gap-1 overflow-x-auto">
-          {INBOX_STATUS_TABS.map(({ value, label }) => {
-            const current = params.status === value;
-            return (
-              <li key={value}>
-                <Link
-                  href={inboxHref({ status: value, type: params.type })}
-                  aria-current={current ? "page" : undefined}
-                  scroll={false}
-                  className={cn(
-                    "flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors",
-                    current
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {label}
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.5 text-xs tabular-nums",
-                      current
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {counts[value]}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <AdminTabs
+        ariaLabel="Status"
+        dragScroll
+        items={INBOX_STATUS_TABS.map(({ value, label }) => ({
+          key: value,
+          label,
+          href: inboxHref({ status: value, type: params.type }),
+          current: params.status === value,
+          count: counts[value],
+        }))}
+      />
 
-      <nav aria-label="Type">
-        <ul className="no-scrollbar flex gap-2 overflow-x-auto">
-          {INBOX_TYPES.map(({ value, label }) => {
-            const current = params.type === value;
-            return (
-              <li key={value} className="shrink-0">
-                <Link
-                  href={inboxHref({ status: params.status, type: value })}
-                  aria-current={current ? "page" : undefined}
-                  scroll={false}
-                  className={cn(
-                    "block rounded-full border px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors",
-                    current
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <FilterPills
+        ariaLabel="Type"
+        items={INBOX_TYPES.map(({ value, label }) => ({
+          key: value,
+          label,
+          href: inboxHref({ status: params.status, type: value }),
+          current: params.type === value,
+        }))}
+      />
     </div>
   );
 }
@@ -160,15 +117,18 @@ export function InboxFilters({
 
 export function InboxItems({
   params,
-  list,
+  items,
+  end,
 }: {
   params: InboxParams;
-  list: InboxList;
+  items: InboxItem[];
+  /** Below the list: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
-  if (list.items.length === 0) {
+  if (items.length === 0) {
     const filtered = params.status !== "all" || params.type !== "all";
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={InboxIcon}
           title={filtered ? "Nothing matches" : "Your inbox is empty"}
@@ -190,79 +150,79 @@ export function InboxItems({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <ul className="divide-y">
-        {list.items.map((item) => {
-          const selected =
-            params.item?.source === item.source && params.item.id === item.id;
-          const isNew = item.status === "new";
-          return (
-            <li key={`${item.source}-${item.id}`}>
-              <Link
-                href={inboxHref({
-                  status: params.status,
-                  type: params.type,
-                  item: { source: item.source, id: item.id },
-                })}
-                aria-current={selected ? "true" : undefined}
-                className={cn(
-                  "flex gap-3 border-l-2 p-3 transition-colors",
-                  selected
-                    ? "border-l-primary bg-primary-soft"
-                    : "border-l-transparent hover:bg-accent",
-                )}
-              >
-                <PersonAvatar name={item.name} src={item.image} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
+    <div>
+      <div className="overflow-hidden rounded-lg bg-card">
+        <ul className="divide-y">
+          {items.map((item) => {
+            const selected =
+              params.item?.source === item.source && params.item.id === item.id;
+            const isNew = item.status === "new";
+            return (
+              <li key={`${item.source}-${item.id}`}>
+                <Link
+                  href={inboxHref({
+                    status: params.status,
+                    type: params.type,
+                    item: { source: item.source, id: item.id },
+                  })}
+                  aria-current={selected ? "true" : undefined}
+                  className={cn(
+                    "flex gap-3 border-l-2 p-3 transition-colors",
+                    selected
+                      ? "border-l-primary bg-primary-soft"
+                      : "border-l-transparent hover:bg-accent",
+                  )}
+                >
+                  <PersonAvatar name={item.name} src={item.image} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p
+                        className={cn(
+                          "truncate text-sm",
+                          isNew ? "font-semibold" : "font-medium",
+                        )}
+                      >
+                        {item.name}
+                      </p>
+                      <time
+                        dateTime={item.createdAt.toISOString()}
+                        className="shrink-0 text-xs text-muted-foreground"
+                      >
+                        {shortDate.format(item.createdAt)}
+                      </time>
+                    </div>
                     <p
                       className={cn(
                         "truncate text-sm",
-                        isNew ? "font-semibold" : "font-medium",
+                        isNew && "font-semibold",
                       )}
                     >
-                      {item.name}
+                      {item.title}
                     </p>
-                    <time
-                      dateTime={item.createdAt.toISOString()}
-                      className="shrink-0 text-xs text-muted-foreground"
-                    >
-                      {shortDate.format(item.createdAt)}
-                    </time>
-                  </div>
-                  <p
-                    className={cn("truncate text-sm", isNew && "font-semibold")}
-                  >
-                    {item.title}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {item.preview}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <StatusLabel status={item.status} />
-                    <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                      {item.source === "voice" ? (
-                        <BotIcon className="size-3.5 shrink-0" aria-hidden />
-                      ) : (
-                        <MailIcon className="size-3.5 shrink-0" aria-hidden />
-                      )}
-                      <span className="truncate">
-                        {item.topic ? topicLabel(item.topic) : "Voice call"}
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.preview}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <StatusLabel status={item.status} />
+                      <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                        {item.source === "voice" ? (
+                          <BotIcon className="size-3.5 shrink-0" aria-hidden />
+                        ) : (
+                          <MailIcon className="size-3.5 shrink-0" aria-hidden />
+                        )}
+                        <span className="truncate">
+                          {item.topic ? topicLabel(item.topic) : "Voice call"}
+                        </span>
                       </span>
-                    </span>
+                    </div>
                   </div>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      {list.truncated && (
-        <p className="border-t p-3 text-center text-xs text-muted-foreground">
-          Showing the latest {list.items.length}. Use the filters to narrow it
-          down.
-        </p>
-      )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {end}
     </div>
   );
 }
@@ -349,7 +309,7 @@ export function InboxDetailPanel({
     return (
       <div className="flex flex-col gap-3">
         {params.item && <BackLink params={params} />}
-        <div className="rounded-lg border bg-card py-10">
+        <div className="rounded-lg bg-card py-10">
           <EmptyState
             icon={MailOpenIcon}
             title={
@@ -373,7 +333,7 @@ export function InboxDetailPanel({
       <BackLink params={params} />
       <article
         aria-labelledby="inbox-detail-title"
-        className="overflow-hidden rounded-lg border bg-card"
+        className="overflow-hidden rounded-lg bg-card"
       >
         <header className="space-y-4 p-4 sm:p-5">
           <div className="flex items-start gap-3">
@@ -385,15 +345,15 @@ export function InboxDetailPanel({
             <div className="min-w-0 flex-1">
               <h2
                 id="inbox-detail-title"
-                className="text-base font-semibold break-words"
+                className="text-base font-semibold wrap-break-word"
               >
                 {detail.title}
               </h2>
-              <p className="text-sm break-words">{detail.name}</p>
+              <p className="text-sm wrap-break-word">{detail.name}</p>
               <p className="text-xs text-muted-foreground">
                 {detail.topicLabel} ·{" "}
                 <time dateTime={detail.createdAt.toISOString()}>
-                  {fullDate.format(detail.createdAt)}
+                  {formatDateTime(detail.createdAt, ADMIN_TIME_ZONE)}
                 </time>
               </p>
             </div>
@@ -426,7 +386,7 @@ export function InboxDetailPanel({
         </header>
 
         <DetailCard title={voice ? "Call summary" : "Message"}>
-          <p className="text-sm leading-relaxed break-words whitespace-pre-line">
+          <p className="text-sm leading-relaxed wrap-break-word whitespace-pre-line">
             {detail.body || "No summary was recorded."}
           </p>
         </DetailCard>
@@ -483,7 +443,7 @@ export function InboxDetailPanel({
             </p>
           )}
           {detail.account && detail.account.email !== detail.email?.address && (
-            <p className="text-xs break-words text-muted-foreground">
+            <p className="text-xs wrap-break-word text-muted-foreground">
               Sent from the account of {detail.account.name} (
               {detail.account.email}).
             </p>
@@ -500,7 +460,7 @@ export function InboxDetailPanel({
                 <li
                   key={i}
                   className={cn(
-                    "max-w-[85%] rounded-lg px-3 py-2 text-sm break-words",
+                    "max-w-[85%] rounded-lg px-3 py-2 text-sm wrap-break-word",
                     turn.role === "user"
                       ? "self-end rounded-tr-sm bg-primary-soft"
                       : "self-start rounded-tl-sm bg-muted",
@@ -537,7 +497,7 @@ export function InboxSkeleton() {
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="space-y-px overflow-hidden rounded-lg border bg-card p-3">
+        <div className="space-y-px overflow-hidden rounded-lg bg-card p-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="mb-3 h-20 w-full" />
           ))}

@@ -72,11 +72,9 @@ export const ImageEditorDialog = ({
         folder={folder}
         onUploadingChange={setUploading}
         allowClear
-        previewClassName={
-          folder === "jcm/profile"
-            ? "mx-auto aspect-square w-48 rounded-full"
-            : "aspect-[4/1]"
-        }
+        variant={folder === "jcm/profile" ? "avatar" : "media"}
+        avatarSize="lg"
+        previewClassName="aspect-4/1"
       />
       {!imageUrl && currentImageUrl && (
         <p className="text-xs text-muted-foreground">

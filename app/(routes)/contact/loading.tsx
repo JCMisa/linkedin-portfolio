@@ -42,7 +42,7 @@ export default function ContactLoading() {
             </CardSkeleton>
           </div>
           <div className="flex flex-col gap-4 lg:col-span-5 xl:col-span-4">
-            <Skeleton className="h-[30rem] w-full rounded-lg" />
+            <Skeleton className="h-120 w-full rounded-lg" />
             <Skeleton className="h-80 w-full rounded-lg" />
           </div>
         </div>

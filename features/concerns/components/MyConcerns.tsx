@@ -5,20 +5,12 @@ import { useUser } from "@clerk/nextjs";
 import { useQueryClient } from "@tanstack/react-query";
 import { BotIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { StatusPill, type StatusTone } from "@/components/shared/StatusPill";
+import { Button } from "@/components/ui/button";
+import { formatShortDate } from "@/lib/time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getActionError } from "@/lib/action-result";
-import { cn } from "@/lib/utils";
 import { deleteMyInquiry } from "@/features/contact/actions";
 import { deleteMyConcern } from "../actions";
 import {
@@ -29,21 +21,13 @@ import {
 import { useMyConcerns } from "../hooks";
 import type { OwnConcern } from "../queries";
 
-const STATUS_STYLE: Record<ConcernStatus, string> = {
-  new: "bg-secondary text-secondary-foreground",
-  in_progress: "bg-primary-soft text-primary",
-  resolved: "bg-success/15 text-success",
+const STATUS_TONE: Record<ConcernStatus, StatusTone> = {
+  new: "secondary",
+  in_progress: "primary",
+  resolved: "success",
 };
-
-/** A message's topic, or "Voice call". */
 const labelOf = (item: OwnConcern) =>
   item.topic ? topicLabel(item.topic) : "Voice call";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
 
 /** The signed-in visitor's own messages and voice calls, with their status. */
 export function MyConcerns() {
@@ -72,7 +56,7 @@ export function MyConcerns() {
   return (
     <section
       aria-labelledby="my-concerns-heading"
-      className="space-y-4 rounded-lg border bg-card p-5 sm:p-6"
+      className="space-y-4 rounded-lg bg-card p-5 sm:p-6"
     >
       <div>
         <h2 id="my-concerns-heading" className="text-base font-semibold">
@@ -90,7 +74,7 @@ export function MyConcerns() {
           ))}
         </div>
       ) : (
-        <div className="-mx-5 overflow-x-auto sm:-mx-6">
+        <div data-drag-scroll className="-mx-5 overflow-x-auto sm:-mx-6">
           <table className="w-full text-sm">
             <caption className="sr-only">
               Messages and calls you sent, with their status
@@ -137,25 +121,19 @@ export function MyConcerns() {
                       <span className="truncate">{concern.subject}</span>
                     </p>
                     <p className="truncate text-xs text-muted-foreground md:hidden">
-                      {labelOf(concern)} ·{" "}
-                      {dateFormat.format(concern.createdAt)}
+                      {labelOf(concern)} · {formatShortDate(concern.createdAt)}
                     </p>
                   </td>
                   <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
                     {labelOf(concern)}
                   </td>
                   <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
-                    {dateFormat.format(concern.createdAt)}
+                    {formatShortDate(concern.createdAt)}
                   </td>
                   <td className="px-3 py-3">
-                    <span
-                      className={cn(
-                        "inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap",
-                        STATUS_STYLE[concern.status],
-                      )}
-                    >
+                    <StatusPill tone={STATUS_TONE[concern.status]}>
                       {CONCERN_STATUS_COPY[concern.status]}
-                    </span>
+                    </StatusPill>
                   </td>
                   <td className="px-3 py-3 text-right">
                     <Button
@@ -176,33 +154,17 @@ export function MyConcerns() {
         </div>
       )}
 
-      <AlertDialog
+      <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete this {pendingDelete?.kind === "call" ? "call" : "message"}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDelete?.kind === "call"
-                ? "The summary and transcript are removed for you and for John. The call you used isn't given back."
-                : "It will be removed for you and for John."}{" "}
-              This can&apos;t be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className={buttonVariants({ variant: "destructive" })}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={`Delete this ${pendingDelete?.kind === "call" ? "call" : "message"}?`}
+        description={`${
+          pendingDelete?.kind === "call"
+            ? "The summary and transcript are removed for you and for John. The call you used isn't given back."
+            : "It will be removed for you and for John."
+        } This can't be undone.`}
+        onConfirm={confirmDelete}
+      />
     </section>
   );
 }

@@ -27,13 +27,13 @@ const PreferenceAndProfileLink = () => {
   };
 
   return (
-    <div className="flex flex-col rounded-lg border bg-card">
+    <div className="flex flex-col rounded-lg bg-card">
       <Image
         src="/profile-banner.gif"
         alt=""
         unoptimized
-        width={1000}
-        height={1000}
+        width={320}
+        height={100}
         className="image-pixelated rounded-t-lg object-cover"
         style={{
           maxWidth: "100%",
@@ -55,7 +55,7 @@ const PreferenceAndProfileLink = () => {
             url={PUBLIC_URL}
             className="min-w-0 truncate text-xs text-muted-foreground hover:underline"
           >
-            {PUBLIC_URL}
+            <span translate="no">{PUBLIC_URL}</span>
           </LinkPreview>
 
           <button

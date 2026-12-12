@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import { LoaderCircleIcon, PhoneCallIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,15 +14,14 @@ import {
 import { adjustCalls } from "@/features/users/actions";
 import { GRANT_PRESETS, MAX_GRANT } from "@/features/users/constants";
 import { getActionError } from "@/lib/action-result";
-
-const plural = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
+import { plural } from "@/lib/utils";
 
 /**
  * Gives a member more voice-assistant calls, with Undo in the toast. The
  * server re-checks that the caller is the owner (adminActionClient).
  */
 export function GrantCalls({ userId, name }: { userId: number; name: string }) {
-  const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
@@ -49,17 +48,17 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
       if (remaining === null) return;
       setOpen(false);
       setCustom("");
-      toast.success(`Added ${plural(amount)} for ${name}.`, {
-        description: `They now have ${plural(remaining)}.`,
+      toast.success(`Added ${plural(amount, "call")} for ${name}.`, {
+        description: `They now have ${plural(remaining, "call")}.`,
         action: {
           label: "Undo",
           onClick: async () => {
             await adjust(-amount);
-            router.refresh();
+            refreshAdmin();
           },
         },
       });
-      router.refresh();
+      refreshAdmin();
     });
 
   return (
@@ -76,7 +75,7 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-3">
-        <p className="text-sm font-semibold break-words">
+        <p className="text-sm font-semibold wrap-break-word">
           Add calls for {name}
         </p>
         <div className="grid grid-cols-3 gap-2">
@@ -88,7 +87,7 @@ export function GrantCalls({ userId, name }: { userId: number; name: string }) {
               size="sm"
               disabled={isPending}
               onClick={() => grant(amount)}
-              aria-label={`Add ${plural(amount)}`}
+              aria-label={`Add ${plural(amount, "call")}`}
             >
               +{amount}
             </Button>

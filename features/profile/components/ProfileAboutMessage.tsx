@@ -1,9 +1,13 @@
-import { AdminOnly } from "@/features/users/components/AdminOnly";
 import { LinkPreview } from "@/components/ui/link-preview";
-import { PersonalInfoType } from "@/db/schema";
-import { getPersonalInfo } from "@/features/profile/queries";
-import React from "react";
+import type { PersonalInfoType } from "@/db/schema";
 import { EditAboutMessageDialog } from "@/features/profile/components/dialogs/admin-dialogs";
+import {
+  normalizeRichTextHtml,
+  parseAndSanitizeRichText,
+} from "@/lib/rich-text";
+import { getPersonalInfo } from "@/features/profile/queries";
+import { AdminOnly } from "@/features/users/components/AdminOnly";
+import { ProfileAboutContent } from "./ProfileAboutContent";
 
 const FALLBACK_ABOUT = `My journey in tech began with a passion for building things that matter. I've had the opportunity to develop responsive web and mobile applications for clients, achieving a 90% client retention rate by utilizing Next.js, React Native, and .NET frameworks. I enjoy architecting solutions from the ground up, whether it's optimizing database schemas with tools like MySQL and PostgreSQL or developing robust RESTful APIs with .NET Web API and FastAPI with Modal to ensure seamless service integration.
 
@@ -18,50 +22,58 @@ const ProfileAboutMessage = async () => {
     return null;
   }
 
-  const displayAbout = personalInfo.about || FALLBACK_ABOUT;
+  const normalizedHtml = normalizeRichTextHtml(
+    personalInfo.about || FALLBACK_ABOUT,
+  );
+  const nodes = parseAndSanitizeRichText(normalizedHtml);
 
   return (
-    <div className="flex w-full flex-col rounded-lg border bg-card p-[10px] px-5">
-      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-        <h2 className="text-xl font-semibold">About Me</h2>
+    <section
+      aria-labelledby="about-heading"
+      className="w-full rounded-lg bg-card p-4 sm:p-6"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="about-heading" className="text-xl font-semibold">
+          About
+        </h2>
         <AdminOnly>
           <EditAboutMessageDialog currentAbout={personalInfo.about || ""} />
         </AdminOnly>
       </div>
 
-      <div className="mt-5 w-full text-sm text-muted-foreground">
-        <div className="whitespace-pre-wrap">{displayAbout}</div>
-        <br />
+      <ProfileAboutContent nodes={nodes} />
+
+      <div className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
         I&apos;m always looking for opportunities to learn and collaborate on
-        innovative projects. Feel free to connect with me on{" "}
+        innovative projects. Feel free to connect on{" "}
         <LinkPreview
           url={
             personalInfo.linkedinLink ||
             "https://www.linkedin.com/in/john-carlo-misa-80a1b5208/"
           }
-          className="text-xs font-semibold text-primary"
+          className="font-semibold text-primary"
         >
-          Linkedin
+          LinkedIn
         </LinkPreview>{" "}
-        or explore my works on my{" "}
+        or explore my work on my{" "}
         <LinkPreview
           url={
             personalInfo.portfolioLink || "https://jcm-portfolio.vercel.app/"
           }
-          className="text-xs font-semibold text-primary"
+          className="font-semibold text-primary"
         >
           portfolio
         </LinkPreview>{" "}
         and{" "}
         <LinkPreview
           url={personalInfo.githubLink || "https://github.com/JCMisa"}
-          className="text-xs font-semibold text-primary"
+          className="font-semibold text-primary"
         >
-          github
+          GitHub
         </LinkPreview>
         .
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -9,3 +9,6 @@ import dynamic from "next/dynamic";
  */
 export const ProjectFormDialog = dynamic(() => import("./ProjectFormDialog"));
 export const DeleteProject = dynamic(() => import("./DeleteProject"));
+export const FeaturedToggleButton = dynamic(
+  () => import("./FeaturedToggleButton"),
+);

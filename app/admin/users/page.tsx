@@ -3,9 +3,11 @@ import { parseUsersParams, type UsersParams } from "@/features/admin/constants";
 import { assertOwner } from "@/features/admin/guard";
 import { getMembers, getRecentComments } from "@/features/admin/users-queries";
 import {
-  CommentsList,
+  AdminCommentsList,
+  MembersList,
+} from "@/features/admin/components/AdminLists";
+import {
   MemberFilters,
-  MembersTable,
   UsersSearch,
   UsersTabs,
 } from "@/features/admin/components/Members";
@@ -42,20 +44,27 @@ export default async function AdminUsersPage({
 }
 
 async function Members({ params }: { params: UsersParams }) {
-  const { members, counts, truncated } = await getMembers(params);
+  const { items, nextCursor, counts } = await getMembers(params);
   return (
     <>
-      <MemberFilters params={params} counts={counts} />
-      <MembersTable
-        members={members}
-        truncated={truncated}
-        filtered={params.q !== "" || params.filter !== "all"}
+      <MemberFilters params={params} counts={counts ?? { all: 0, out: 0 }} />
+      <MembersList
+        key={`${params.q}|${params.filter}`}
+        params={params}
+        firstPage={{ items, nextCursor }}
       />
     </>
   );
 }
 
 async function Comments({ q }: { q: string }) {
-  const { comments, total } = await getRecentComments(q);
-  return <CommentsList comments={comments} total={total} filtered={q !== ""} />;
+  const { items, nextCursor, total } = await getRecentComments({ q });
+  return (
+    <AdminCommentsList
+      key={q}
+      q={q}
+      firstPage={{ items, nextCursor }}
+      total={total ?? items.length}
+    />
+  );
 }

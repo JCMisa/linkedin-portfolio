@@ -49,6 +49,13 @@ const limiters = {
     limiter: Ratelimit.slidingWindow(10, "10 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
+  /** Editing a member headline shown under their name in comments. */
+  headline: new Ratelimit({
+    redis,
+    prefix: "rl:headline",
+    limiter: Ratelimit.slidingWindow(10, "10 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
   /** Contact-form messages (each one also emails the owner). */
   concern: new Ratelimit({
     redis,
@@ -79,6 +86,50 @@ const limiters = {
     redis,
     prefix: "rl:like",
     limiter: Ratelimit.slidingWindow(30, "1 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /** Comment image uploads (each one is stored in Cloudinary). */
+  commentUpload: new Ratelimit({
+    redis,
+    prefix: "rl:comment-upload",
+    limiter: Ratelimit.slidingWindow(10, "1 h"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /**
+   * GIF searches. Results are cached, but a GIPHY key starts with a small
+   * hourly quota shared by everyone.
+   */
+  gif: new Ratelimit({
+    redis,
+    prefix: "rl:gif",
+    limiter: Ratelimit.slidingWindow(30, "1 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /** Notification read markers: prevents unbounded per-user row inserts. */
+  notificationRead: new Ratelimit({
+    redis,
+    prefix: "rl:notif-read",
+    limiter: Ratelimit.slidingWindow(60, "1 m"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /**
+   * Project impression counting, keyed by project + hashed IP: at most one
+   * counted view per visitor per project per hour.
+   */
+  postView: new Ratelimit({
+    redis,
+    prefix: "rl:post-view",
+    limiter: Ratelimit.slidingWindow(1, "1 h"),
+    timeout: REDIS_TIMEOUT_MS,
+  }),
+  /**
+   * Counting shares, keyed by hashed IP (visitors needn't be signed in).
+   * Over the limit, the share still happens; it just isn't counted.
+   */
+  share: new Ratelimit({
+    redis,
+    prefix: "rl:share",
+    limiter: Ratelimit.slidingWindow(10, "10 m"),
     timeout: REDIS_TIMEOUT_MS,
   }),
 };

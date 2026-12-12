@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshAdmin } from "../hooks";
 import {
   CheckCircle2Icon,
   CircleDotIcon,
@@ -36,7 +36,7 @@ export function InboxStatusControl({
   id: string;
   status: ConcernStatus;
 }) {
-  const router = useRouter();
+  const refreshAdmin = useRefreshAdmin();
   const [isPending, startTransition] = useTransition();
   const [target, setTarget] = useState<ConcernStatus | null>(null);
 
@@ -59,11 +59,11 @@ export function InboxStatusControl({
           label: "Undo",
           onClick: async () => {
             await save(status);
-            router.refresh();
+            refreshAdmin();
           },
         },
       });
-      router.refresh();
+      refreshAdmin();
     });
   };
 

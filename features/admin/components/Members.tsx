@@ -1,30 +1,33 @@
+import type { ReactNode } from "react";
 import Form from "next/form";
 import Link from "next/link";
-import { MessageCircleIcon, SearchIcon, UsersIcon } from "lucide-react";
+import {
+  EyeOffIcon,
+  MessageCircleIcon,
+  SearchIcon,
+  UsersIcon,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { formatShortDate } from "@/lib/time";
+import { cn, plural } from "@/lib/utils";
 import {
   ADMIN_TIME_ZONE,
   MEMBER_FILTERS,
   USER_VIEWS,
+  memberHref,
   usersHref,
   type MemberFilter,
   type UsersParams,
 } from "../constants";
 import type { AdminComment, Member } from "../users-queries";
+import { AdminTabs } from "./AdminTabs";
 import { CommentDeleteButton } from "./CommentDeleteButton";
+import { FilterPills } from "./FilterPills";
 import { GrantCalls } from "./GrantCalls";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: ADMIN_TIME_ZONE,
-});
 
 /* ------------------------------------------------------------------------ */
 /* Tabs and search                                                           */
@@ -32,30 +35,15 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export function UsersTabs({ active }: { active: UsersParams["view"] }) {
   return (
-    <nav aria-label="Users view" className="border-b">
-      <ul className="-mb-px flex gap-1">
-        {USER_VIEWS.map(({ value, label }) => {
-          const current = value === active;
-          return (
-            <li key={value}>
-              <Link
-                href={usersHref({ view: value })}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "block border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
-                  current
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <AdminTabs
+      ariaLabel="Users view"
+      items={USER_VIEWS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: usersHref({ view: value }),
+        current: value === active,
+      }))}
+    />
   );
 }
 
@@ -119,31 +107,16 @@ export function MemberFilters({
   counts: Record<MemberFilter, number>;
 }) {
   return (
-    <nav aria-label="Filter members">
-      <ul className="no-scrollbar flex gap-2 overflow-x-auto">
-        {MEMBER_FILTERS.map(({ value, label }) => {
-          const current = params.filter === value;
-          return (
-            <li key={value} className="shrink-0">
-              <Link
-                href={usersHref({ filter: value, q: params.q })}
-                aria-current={current ? "page" : undefined}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors",
-                  current
-                    ? "border-primary bg-primary-soft text-primary"
-                    : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {label}
-                <span className="tabular-nums">{counts[value]}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <FilterPills
+      ariaLabel="Filter members"
+      items={MEMBER_FILTERS.map(({ value, label }) => ({
+        key: value,
+        label,
+        href: usersHref({ filter: value, q: params.q }),
+        current: params.filter === value,
+        count: counts[value],
+      }))}
+    />
   );
 }
 
@@ -154,29 +127,30 @@ export function MemberFilters({
 function activityText(m: Member) {
   const parts = [
     [m.comments, "comment"],
-    [m.likes, "like"],
+    [m.reactions, "reaction"],
     [m.messages, "message"],
     [m.calls, "voice call"],
   ] as const;
   const text = parts
     .filter(([n]) => n > 0)
-    .map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`)
+    .map(([n, word]) => plural(n, word))
     .join(" · ");
   return text || "No activity yet";
 }
 
 export function MembersTable({
   members,
-  truncated,
   filtered,
+  end,
 }: {
   members: Member[];
-  truncated: boolean;
   filtered: boolean;
+  /** Below the table: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
   if (members.length === 0) {
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={UsersIcon}
           title={filtered ? "No members match" : "No members yet"}
@@ -191,95 +165,103 @@ export function MembersTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <table className="w-full table-fixed text-sm">
-        <caption className="sr-only">
-          Members, their activity and remaining voice calls
-        </caption>
-        <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium sm:px-4">
-              Member
-            </th>
-            <th
-              scope="col"
-              className="hidden w-32 px-3 py-2 font-medium 2xl:table-cell"
-            >
-              Joined
-            </th>
-            <th
-              scope="col"
-              className="hidden w-[34%] px-3 py-2 font-medium md:table-cell"
-            >
-              Activity
-            </th>
-            <th scope="col" className="w-16 px-2 py-2 text-center font-medium">
-              Calls
-            </th>
-            <th scope="col" className="w-16 px-3 py-2 sm:w-40 sm:px-4">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {members.map((m) => (
-            <tr key={m.id}>
-              <td className="px-3 py-3 sm:px-4">
-                <div className="flex items-center gap-3">
-                  <PersonAvatar
-                    name={m.name}
-                    src={m.image}
-                    className="hidden sm:flex"
-                  />
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2">
-                      <span className="truncate font-semibold">{m.name}</span>
-                      {m.isOwner && (
-                        <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
-                          You
-                        </span>
-                      )}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {m.email}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground 2xl:hidden">
-                      Joined {dateFormat.format(m.joinedAt)}
-                    </p>
-                    <p className="text-xs text-muted-foreground md:hidden">
-                      {activityText(m)}
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground 2xl:table-cell">
-                {dateFormat.format(m.joinedAt)}
-              </td>
-              <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
-                {activityText(m)}
-              </td>
-              <td className="px-2 py-3 text-center">
-                <span
-                  className={cn(
-                    "inline-block min-w-7 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
-                    m.callsLeft > 0 ? "bg-muted" : "bg-warning/15 text-warning",
-                  )}
-                >
-                  {m.callsLeft}
-                </span>
-              </td>
-              <td className="px-3 py-3 text-right sm:px-4">
-                <GrantCalls userId={m.id} name={m.name} />
-              </td>
+    <div>
+      <div className="overflow-hidden rounded-lg bg-card">
+        <table className="w-full table-fixed text-sm">
+          <caption className="sr-only">
+            Members, their activity and remaining voice calls
+          </caption>
+          <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium sm:px-4">
+                Member
+              </th>
+              <th
+                scope="col"
+                className="hidden w-32 px-3 py-2 font-medium 2xl:table-cell"
+              >
+                Joined
+              </th>
+              <th
+                scope="col"
+                className="hidden w-[34%] px-3 py-2 font-medium md:table-cell"
+              >
+                Activity
+              </th>
+              <th
+                scope="col"
+                className="w-16 px-2 py-2 text-center font-medium"
+              >
+                Calls
+              </th>
+              <th scope="col" className="w-16 px-3 py-2 sm:w-40 sm:px-4">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {truncated && (
-        <p className="border-t p-3 text-center text-xs text-muted-foreground">
-          Showing the newest {members.length}. Search to find anyone else.
-        </p>
-      )}
+          </thead>
+          <tbody className="divide-y">
+            {members.map((m) => (
+              <tr key={m.id}>
+                <td className="px-3 py-3 sm:px-4">
+                  <div className="flex items-center gap-3">
+                    <PersonAvatar
+                      name={m.name}
+                      src={m.image}
+                      className="hidden sm:flex"
+                    />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2">
+                        <Link
+                          href={memberHref(m.id)}
+                          className="truncate font-semibold hover:text-primary hover:underline"
+                        >
+                          {m.name}
+                        </Link>
+                        {m.isOwner && (
+                          <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
+                            You
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {m.email}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground 2xl:hidden">
+                        Joined {formatShortDate(m.joinedAt, ADMIN_TIME_ZONE)}
+                      </p>
+                      <p className="text-xs text-muted-foreground md:hidden">
+                        {activityText(m)}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td className="hidden px-3 py-3 whitespace-nowrap text-muted-foreground 2xl:table-cell">
+                  {formatShortDate(m.joinedAt, ADMIN_TIME_ZONE)}
+                </td>
+                <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
+                  {activityText(m)}
+                </td>
+                <td className="px-2 py-3 text-center">
+                  <span
+                    className={cn(
+                      "inline-block min-w-7 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                      m.callsLeft > 0
+                        ? "bg-muted"
+                        : "bg-warning/15 text-warning",
+                    )}
+                  >
+                    {m.callsLeft}
+                  </span>
+                </td>
+                <td className="px-3 py-3 text-right sm:px-4">
+                  <GrantCalls userId={m.id} name={m.name} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {end}
     </div>
   );
 }
@@ -292,14 +274,18 @@ export function CommentsList({
   comments,
   total,
   filtered,
+  end,
 }: {
   comments: AdminComment[];
+  /** How many comments match in all (not just the batches shown). */
   total: number;
   filtered: boolean;
+  /** Below the list: loads the next batch (`<ListEnd>`). */
+  end?: ReactNode;
 }) {
   if (comments.length === 0) {
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg bg-card">
         <EmptyState
           icon={MessageCircleIcon}
           title={filtered ? "No comments match" : "No comments yet"}
@@ -314,43 +300,58 @@ export function CommentsList({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <ul className="divide-y">
-        {comments.map((c) => (
-          <li key={c.id}>
-            <article className="flex items-start gap-3 p-3 sm:p-4">
-              <PersonAvatar name={c.name} src={c.image} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  <span className="font-semibold break-words">{c.name}</span>{" "}
-                  <span className="text-muted-foreground">on </span>
-                  <Link
-                    href={`/projects/${c.projectId}`}
-                    className="font-semibold break-words hover:text-primary hover:underline"
-                  >
-                    {c.projectTitle}
-                  </Link>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  <time dateTime={c.createdAt.toISOString()}>
-                    {dateFormat.format(c.createdAt)}
-                  </time>
-                </p>
-                <p className="mt-1 text-sm break-words whitespace-pre-line">
-                  {c.content}
-                </p>
-              </div>
-              <CommentDeleteButton commentId={c.id} name={c.name} />
-            </article>
-          </li>
-        ))}
-      </ul>
-      {total > comments.length && (
-        <p className="border-t p-3 text-center text-xs text-muted-foreground">
-          Showing the newest {comments.length} of {total}. Search to find older
-          ones.
-        </p>
-      )}
+    <div className="flex flex-col gap-2">
+      <p className="px-1 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground tabular-nums">
+          {total.toLocaleString()}
+        </span>{" "}
+        {filtered ? "matching " : ""}
+        {total === 1 ? "comment" : "comments"}, newest first
+      </p>
+      <div className="overflow-hidden rounded-lg bg-card">
+        <ul className="divide-y">
+          {comments.map((c) => (
+            <li key={c.id}>
+              <article className="flex items-start gap-3 p-3 sm:p-4">
+                <PersonAvatar name={c.name} src={c.image} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm">
+                    <Link
+                      href={memberHref(c.userId)}
+                      className="font-semibold wrap-break-word hover:text-primary hover:underline"
+                    >
+                      {c.name}
+                    </Link>{" "}
+                    {c.hidden && (
+                      <span className="mr-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground">
+                        <EyeOffIcon className="size-3" aria-hidden />
+                        Hidden
+                      </span>
+                    )}
+                    <span className="text-muted-foreground">on </span>
+                    <Link
+                      href={`/projects/${c.projectId}`}
+                      className="font-semibold wrap-break-word hover:text-primary hover:underline"
+                    >
+                      {c.projectTitle}
+                    </Link>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    <time dateTime={c.createdAt.toISOString()}>
+                      {formatShortDate(c.createdAt, ADMIN_TIME_ZONE)}
+                    </time>
+                  </p>
+                  <p className="mt-1 text-sm wrap-break-word whitespace-pre-line">
+                    {c.content}
+                  </p>
+                </div>
+                <CommentDeleteButton commentId={c.id} name={c.name} />
+              </article>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {end}
     </div>
   );
 }
@@ -371,7 +372,7 @@ export function UsersSkeleton() {
         <Skeleton className="h-7 w-24" />
       </div>
       <Skeleton className="h-9 w-full rounded-full sm:max-w-sm" />
-      <div className="rounded-lg border bg-card p-3">
+      <div className="rounded-lg bg-card p-3">
         {[1, 2, 3, 4, 5].map((i) => (
           <Skeleton key={i} className="mb-3 h-14 w-full last:mb-0" />
         ))}

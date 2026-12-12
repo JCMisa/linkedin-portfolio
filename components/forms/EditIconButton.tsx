@@ -1,10 +1,10 @@
 "use client";
 
 import { forwardRef, type ComponentProps } from "react";
-import { PenBoxIcon } from "lucide-react";
+import { PencilIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Round "edit" button used as a dialog trigger on profile sections. */
+/** Circular pencil edit button used on profile sections and intro header. */
 export const EditIconButton = forwardRef<
   HTMLButtonElement,
   ComponentProps<"button"> & { label: string }
@@ -15,12 +15,12 @@ export const EditIconButton = forwardRef<
     aria-label={label}
     title={label}
     className={cn(
-      "flex size-7 flex-none cursor-pointer items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+      "flex size-8 flex-none cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
       className,
     )}
     {...props}
   >
-    <PenBoxIcon className="size-4" />
+    <PencilIcon className="size-4" aria-hidden />
   </button>
 ));
 EditIconButton.displayName = "EditIconButton";

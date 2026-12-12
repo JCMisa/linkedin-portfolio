@@ -47,7 +47,7 @@ export function AssistantGuide() {
     <div className="flex flex-col gap-4">
       <section
         aria-labelledby="asks-heading"
-        className="rounded-lg border bg-card p-4 sm:p-5"
+        className="rounded-lg bg-card p-4 sm:p-5"
       >
         <h2 id="asks-heading" className="text-base font-semibold">
           What JCM will ask
@@ -75,7 +75,7 @@ export function AssistantGuide() {
 
       <section
         aria-labelledby="tips-heading"
-        className="rounded-lg border bg-card p-4 sm:p-5"
+        className="rounded-lg bg-card p-4 sm:p-5"
       >
         <h2 id="tips-heading" className="text-base font-semibold">
           For a quick call
@@ -95,7 +95,7 @@ export function AssistantGuide() {
 
       <section
         aria-labelledby="privacy-heading"
-        className="flex gap-3 rounded-lg border bg-card p-4 sm:p-5"
+        className="flex gap-3 rounded-lg bg-card p-4 sm:p-5"
       >
         <ShieldCheckIcon
           className="mt-0.5 size-5 shrink-0 text-success"

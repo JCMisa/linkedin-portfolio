@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { parseInboxParams } from "@/features/admin/constants";
 import { assertOwner } from "@/features/admin/guard";
 import { getInbox, getInboxDetail } from "@/features/admin/inbox-queries";
+import { InboxList } from "@/features/admin/components/AdminLists";
 import {
   InboxDetailPanel,
   InboxFilters,
-  InboxItems,
 } from "@/features/admin/components/Inbox";
 import { cn } from "@/lib/utils";
 
@@ -36,16 +36,25 @@ export default async function AdminInboxPage({
         </p>
       </div>
       <div className={cn(open && "max-xl:hidden")}>
-        <InboxFilters params={params} counts={list.counts} />
+        <InboxFilters
+          params={params}
+          counts={
+            list.counts ?? { all: 0, new: 0, in_progress: 0, resolved: 0 }
+          }
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <div className={cn("min-w-0", open && "max-xl:hidden")}>
-          <InboxItems params={params} list={list} />
+          <InboxList
+            key={`${params.status}|${params.type}`}
+            params={params}
+            firstPage={{ items: list.items, nextCursor: list.nextCursor }}
+          />
         </div>
         <div
           className={cn(
-            "no-scrollbar min-w-0 xl:sticky xl:top-[calc(53px+1.5rem)] xl:max-h-[calc(100dvh-53px-3rem)] xl:self-start xl:overflow-y-auto",
+            "no-scrollbar min-w-0 xl:sticky xl:top-19.25 xl:max-h-[calc(100dvh-53px-3rem)] xl:self-start xl:overflow-y-auto",
             !open && "max-xl:hidden",
           )}
         >

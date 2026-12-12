@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import LatestProjects from "./LatestProjects";
+import FeaturedProjects from "./FeaturedProjects";
 import ProfileAboutMessage from "./ProfileAboutMessage";
 import ProfileAnalytics from "./ProfileAnalytics";
 import ProfileBasicInfo from "./ProfileBasicInfo";
@@ -8,21 +8,21 @@ import ProfileSkills from "./ProfileSkills";
 import ProfileTestimonials from "./ProfileTestimonials";
 import FeedbackSection from "@/features/feedback/components/FeedbackSection";
 import {
-  LatestProjectsSkeleton,
+  FeaturedProjectsSkeleton,
   ProfileAnalyticsSkeleton,
 } from "./ProfileSkeletons";
 import { getPersonalInfo } from "../queries";
 import { getResumes } from "@/features/resumes/queries";
 import {
   getCommentCount,
-  getLatestProjects,
+  getFeaturedProjects,
   getLikeCount,
 } from "@/features/projects/queries";
 import { getUserCount } from "@/features/users/queries";
 
 /**
  * Every read here is cached and tagged, so the whole profile prerenders.
- * The counts and latest projects keep their own Suspense boundaries so a slow
+ * The counts and featured projects keep their own Suspense boundaries so a slow
  * refresh of those reads never holds up the rest of the page.
  */
 const ProfileLeftInfo = async () => {
@@ -41,10 +41,8 @@ const ProfileLeftInfo = async () => {
       </Suspense>
       <ProfileAboutMessage />
       <ProfileServices />
-      <Suspense
-        fallback={<LatestProjectsSkeleton className="hidden sm:block" />}
-      >
-        <LiveLatestProjects />
+      <Suspense fallback={<FeaturedProjectsSkeleton />}>
+        <LiveFeaturedProjects />
       </Suspense>
       <ProfileSkills />
       <ProfileTestimonials />
@@ -65,14 +63,9 @@ async function LiveAnalytics() {
   );
 }
 
-async function LiveLatestProjects() {
-  const [latestProject1, latestProject2] = await getLatestProjects(2);
-  return (
-    <LatestProjects
-      latestProject1={latestProject1 as ProjectType}
-      latestProject2={latestProject2 as ProjectType}
-    />
-  );
+async function LiveFeaturedProjects() {
+  const featured = await getFeaturedProjects(10);
+  return <FeaturedProjects projects={featured} />;
 }
 
 export default ProfileLeftInfo;

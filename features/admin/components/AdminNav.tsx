@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ActivityIcon,
+  BotIcon,
   InboxIcon,
   LayoutDashboardIcon,
   MessageSquareQuoteIcon,
+  NewspaperIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -14,8 +17,11 @@ import { ADMIN_SECTIONS, type AdminSectionIcon } from "../constants";
 
 const ICONS: Record<AdminSectionIcon, LucideIcon> = {
   overview: LayoutDashboardIcon,
+  activity: ActivityIcon,
+  posts: NewspaperIcon,
   feedback: MessageSquareQuoteIcon,
   inbox: InboxIcon,
+  chatbot: BotIcon,
   users: UsersIcon,
 };
 
@@ -36,15 +42,18 @@ export function AdminNav({
 
   return (
     <ul
+      data-drag-scroll={sidebar ? undefined : ""}
       className={cn(
         sidebar
           ? "flex flex-col gap-1"
-          : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4",
+          : "no-scrollbar relative -mx-4 flex gap-2 overflow-x-auto px-4",
       )}
     >
       {ADMIN_SECTIONS.map(({ href, label, icon }) => {
         const Icon = ICONS[icon];
-        const active = pathname === href;
+        const active =
+          pathname === href ||
+          (href !== "/admin" && pathname.startsWith(`${href}/`));
 
         return (
           <li key={href}>

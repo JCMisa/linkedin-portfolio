@@ -7,6 +7,7 @@ import { PersonalInfo } from "@/db/schema";
 import { deleteImage } from "@/lib/cloudinary";
 import { ActionError } from "@/lib/errors";
 import { adminActionClient } from "@/lib/safe-action";
+import { sanitizeRichTextHtml } from "@/lib/rich-text";
 import { PERSONAL_INFO_TAG } from "./queries";
 import {
   aboutSchema,
@@ -115,7 +116,8 @@ export const updateContactInfo = adminActionClient
 export const updateAboutMessage = adminActionClient
   .inputSchema(aboutSchema)
   .action(async ({ parsedInput }) => {
-    const row = await saveProfile((await loadProfile()).id, parsedInput);
+    const about = sanitizeRichTextHtml(parsedInput.about);
+    const row = await saveProfile((await loadProfile()).id, { about });
     return { about: row.about };
   });
 
@@ -137,10 +139,14 @@ export const updateExperiences = adminActionClient
   .inputSchema(experiencesSchema)
   .action(async ({ parsedInput: { experiences } }) => {
     const current = await loadProfile();
-    const row = await saveProfile(current.id, { experiences });
+    const sanitized = experiences.map((exp) => ({
+      ...exp,
+      description: sanitizeRichTextHtml(exp.description),
+    }));
+    const row = await saveProfile(current.id, { experiences: sanitized });
     await deleteRemovedImages(
       current.experiences.map((e) => e.bannerImg),
-      experiences.map((e) => e.bannerImg),
+      sanitized.map((e) => e.bannerImg),
     );
     return { experiences: row.experiences };
   });
