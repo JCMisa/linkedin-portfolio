@@ -407,7 +407,7 @@ function ChatMessageList({
         >
           {msg.sender === "bot" && botAvatar}
           <div
-            className={`max-w-[82%] min-w-0 rounded-2xl px-3 py-2 text-sm break-words ${
+            className={`max-w-[82%] min-w-0 rounded-2xl px-3 py-2 text-sm wrap-break-word ${
               msg.sender === "user"
                 ? "bg-primary text-primary-foreground"
                 : msg.isError

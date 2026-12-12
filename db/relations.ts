@@ -1,8 +1,10 @@
 import { relations } from "drizzle-orm";
 import {
+  CommentMentions,
   CommentReactions,
   Comments,
   Likes,
+  NotificationReads,
   ProjectShares,
   Projects,
   Users,
@@ -18,6 +20,8 @@ export const userRelations = relations(Users, ({ many }) => ({
   // A user can write many comments across projects
   comments: many(Comments),
   commentReactions: many(CommentReactions),
+  commentMentions: many(CommentMentions),
+  notificationReads: many(NotificationReads),
   shares: many(ProjectShares),
 }));
 
@@ -63,6 +67,7 @@ export const commentRelations = relations(Comments, ({ one, many }) => ({
   // A top-level comment can have many replies
   replies: many(Comments, { relationName: "comment_replies" }),
   reactions: many(CommentReactions),
+  mentions: many(CommentMentions),
 }));
 
 export const commentReactionRelations = relations(
@@ -75,6 +80,30 @@ export const commentReactionRelations = relations(
     comment: one(Comments, {
       fields: [CommentReactions.commentId],
       references: [Comments.id],
+    }),
+  }),
+);
+
+export const commentMentionRelations = relations(
+  CommentMentions,
+  ({ one }) => ({
+    comment: one(Comments, {
+      fields: [CommentMentions.commentId],
+      references: [Comments.id],
+    }),
+    mentionedUser: one(Users, {
+      fields: [CommentMentions.mentionedUserId],
+      references: [Users.id],
+    }),
+  }),
+);
+
+export const notificationReadRelations = relations(
+  NotificationReads,
+  ({ one }) => ({
+    user: one(Users, {
+      fields: [NotificationReads.userId],
+      references: [Users.id],
     }),
   }),
 );

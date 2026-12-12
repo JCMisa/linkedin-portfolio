@@ -21,18 +21,18 @@ comments and the notification bell.
 
 ## Phase 1: Database schema & migration (`db/schema.ts`, `db/relations.ts`)
 
-- [ ] **Add `Users.headline` column:** Nullable `varchar("headline", { length: 120 })`
+- [x] **Add `Users.headline` column:** Nullable `varchar("headline", { length: 120 })`
       on `users` in `db/schema.ts` for the member's optional one-line bio shown under
       their name in comments.
-- [ ] **Add `CommentMentions` table:** `comment_mentions` (`id` uuid PK,
+- [x] **Add `CommentMentions` table:** `comment_mentions` (`id` uuid PK,
       `commentId` uuid FK -> `comments.id` `onDelete: "cascade"`, `mentionedUserId`
       integer FK -> `users.id` `onDelete: "cascade"`, `createdAt` timestamp), with
       unique `(commentId, mentionedUserId)` and index `(mentionedUserId, createdAt)`.
-- [ ] **Add `NotificationReads` table:** `notification_reads` (`id` uuid PK,
+- [x] **Add `NotificationReads` table:** `notification_reads` (`id` uuid PK,
       `userId` integer FK -> `users.id` `onDelete: "cascade"`, `notificationId`
       `varchar(160)` not null, `readAt` timestamp defaultNow not null), with unique
       `(userId, notificationId)` and index `(userId, readAt)`.
-- [ ] **Update `db/relations.ts` and generate migration:** Run `npm run db:generate`,
+- [x] **Update `db/relations.ts` and generate migration:** Run `npm run db:generate`,
       review the generated SQL in `db/migrations/`, and verify `npm run typecheck`,
       `npm run lint`, and `npm run format:check`. **Owner applies `npm run db:migrate`**
       before Phase 2+ queries run against Neon.

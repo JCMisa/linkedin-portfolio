@@ -66,6 +66,8 @@ export const Users = pgTable(
     name: varchar({ length: 255 }).notNull(),
     email: varchar({ length: 255 }).notNull().unique(),
     image: text("image"),
+    // Optional one-line bio shown under the member's name in comments
+    headline: varchar("headline", { length: 120 }),
     role: varchar("role").default("user").notNull(),
     remainingContactReq: integer("remainingContactReq").default(3).notNull(),
     // when this person last opened the bell: "unread" means newer than this
@@ -244,6 +246,59 @@ export const CommentReactions = pgTable(
   ],
 );
 export type CommentReactionType = InferSelectModel<typeof CommentReactions>;
+
+/**
+ * `@mentions` inside a comment or reply. Synced on write so the mentions
+ * notification query only reads verified participant mentions.
+ */
+export const CommentMentions = pgTable(
+  "comment_mentions",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    commentId: uuid("commentId")
+      .notNull()
+      .references(() => Comments.id, { onDelete: "cascade" }),
+    mentionedUserId: integer("mentionedUserId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("comment_mentions_comment_user_idx").on(
+      table.commentId,
+      table.mentionedUserId,
+    ),
+    index("comment_mentions_user_created_idx").on(
+      table.mentionedUserId,
+      table.createdAt,
+    ),
+  ],
+);
+export type CommentMentionType = InferSelectModel<typeof CommentMentions>;
+
+/**
+ * Per-item notification read markers for a signed-in user. An item is unread
+ * when newer than `Users.notificationsSeenAt` and absent from this table.
+ */
+export const NotificationReads = pgTable(
+  "notification_reads",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => Users.id, { onDelete: "cascade" }),
+    notificationId: varchar("notificationId", { length: 160 }).notNull(),
+    readAt: timestamp("read_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("notification_reads_user_notification_idx").on(
+      table.userId,
+      table.notificationId,
+    ),
+    index("notification_reads_user_read_idx").on(table.userId, table.readAt),
+  ],
+);
+export type NotificationReadType = InferSelectModel<typeof NotificationReads>;
 
 /**
  * One row per share of a project. userId is set when a signed-in visitor
