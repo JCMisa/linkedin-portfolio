@@ -157,7 +157,7 @@ phase-by-phase plan and notes are in git history as
   & popover, and updated `/privacy` notice). **Owner:** keep billing off the
   Gemini API key's Google Cloud project so the worst case is the "resting until
   tomorrow" fallback, never a charge.
-- **Comments and notifications** (finished 2026-12-12, plan in
+- **Comments and notifications** (finished 2026-12-12, plan in git history as
   `docs/plans/comments-and-notifications.md`):
   - **"Most relevant" comment sorting (15):** `COMMENT_SORTS` (`relevant` default,
     `recent`) with deterministic epoch + reactions + replies SQL scoring and
