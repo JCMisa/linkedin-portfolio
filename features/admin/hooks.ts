@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import type { MemberTab } from "./constants";
+import type { ChatbotOutcomeFilter, MemberTab } from "./constants";
 
 /** TanStack keys of the admin lists' later batches (see AdminLists.tsx). */
 export const adminKeys = {
@@ -15,6 +15,8 @@ export const adminKeys = {
   inbox: (status: string, type: string) => ["admin", "inbox", status, type],
   feedback: (status: string) => ["admin", "feedback", status],
   activity: (kind: string) => ["admin", "activity", kind],
+  chatbot: (outcome: ChatbotOutcomeFilter) =>
+    ["admin", "chatbot", outcome] as const,
 };
 
 /**

@@ -70,3 +70,8 @@ export const chatRequestSchema = z.object({
 
 export type ChatRequestInput = z.input<typeof chatRequestSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+/** Payload for deleting a single saved chatbot question. */
+export const chatLogIdSchema = z.object({
+  id: z.uuid("Invalid question id."),
+});

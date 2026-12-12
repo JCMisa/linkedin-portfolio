@@ -4,6 +4,11 @@ import { redirect } from "next/navigation";
 import { AssistantGuide } from "@/features/contact/components/AssistantGuide";
 import VoiceAgent from "@/features/contact/components/VoiceAgent";
 import { CallStageSkeleton } from "@/features/contact/components/AssistantSkeletons";
+import {
+  ChatHistorySkeleton,
+  MyChatHistory,
+} from "@/features/chatbot/components/MyChatHistory";
+import { getMyChatLogs } from "@/features/chatbot/queries";
 import { getSessionUser } from "@/lib/auth";
 import { signInHref } from "@/lib/sign-in-href";
 
@@ -32,6 +37,10 @@ const ContactAssistant = () => {
             <AssistantGuide />
           </aside>
         </div>
+
+        <Suspense fallback={<ChatHistorySkeleton />}>
+          <ChatHistoryStage />
+        </Suspense>
       </div>
     </main>
   );
@@ -43,6 +52,14 @@ async function AssistantStage() {
   if (!user) redirect(signInHref("/contact/assistant"));
 
   return <VoiceAgent userName={user.name} credits={user.remainingContactReq} />;
+}
+
+async function ChatHistoryStage() {
+  const user = await getSessionUser();
+  if (!user) return null;
+
+  const logs = await getMyChatLogs(user.id);
+  return <MyChatHistory initialLogs={logs} />;
 }
 
 export default ContactAssistant;

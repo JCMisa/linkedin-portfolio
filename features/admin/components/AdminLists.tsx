@@ -6,11 +6,13 @@ import { fetchJson } from "@/lib/fetch-json";
 import type { FeedbackStatus } from "@/features/feedback/constants";
 import type {
   ActivityFilter,
+  ChatbotOutcomeFilter,
   InboxParams,
   MemberTab,
   UsersParams,
 } from "../constants";
 import type { ActivityEvent } from "../activity-queries";
+import type { ChatbotLogItem } from "../chatbot-queries";
 import { adminKeys } from "../hooks";
 import type { InboxItem } from "../inbox-queries";
 import type {
@@ -22,6 +24,7 @@ import type { ReviewFeedbackRow } from "../queries";
 import type { HiddenComment } from "../posts-queries";
 import type { AdminComment, Member } from "../users-queries";
 import { ActivityRows, type ActivityDays } from "./Activity";
+import { ChatbotLogsRows } from "./ChatbotAnalytics";
 import { FeedbackReviewList } from "./FeedbackReview";
 import { HiddenCommentsList as HiddenCommentsView } from "./HiddenComments";
 import { InboxItems } from "./Inbox";
@@ -352,6 +355,36 @@ export function MemberSharesList({
           query={list}
           itemCount={items.length}
           noun="shares"
+          showEnd={batches > 1}
+        />
+      }
+    />
+  );
+}
+
+export function ChatbotLogsList({
+  outcome,
+  firstPage,
+}: {
+  outcome: ChatbotOutcomeFilter;
+  firstPage: Page<ChatbotLogItem>;
+}) {
+  const { items, list, batches } = useMorePages({
+    queryKey: adminKeys.chatbot(outcome),
+    firstPage,
+    itemKey: (item) => item.id,
+    fetchPage: (cursor) =>
+      fetchBatch<ChatbotLogItem>("chatbot", { outcome, cursor }, ["createdAt"]),
+  });
+  return (
+    <ChatbotLogsRows
+      items={items}
+      outcome={outcome}
+      end={
+        <ListEnd
+          query={list}
+          itemCount={items.length}
+          noun="questions"
           showEnd={batches > 1}
         />
       }

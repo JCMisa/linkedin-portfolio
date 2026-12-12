@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
+import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcwIcon, SendIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,6 +29,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { SignInLink } from "@/features/auth/components/SignInLink";
+import { chatKeys } from "../hooks";
 import {
   CHAT_MAX_ASSISTANT_MESSAGE_LENGTH,
   CHAT_MAX_HISTORY,
@@ -488,6 +490,7 @@ function ChatComposer({
 
 function SignedInChatbot({ userImageUrl }: { userImageUrl?: string }) {
   const isMobile = useIsMobile();
+  const queryClient = useQueryClient();
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -648,6 +651,7 @@ function SignedInChatbot({ userImageUrl }: { userImageUrl?: string }) {
         abortRef.current = null;
       }
       setLoading(false);
+      void queryClient.invalidateQueries({ queryKey: chatKeys.all });
     }
   };
 

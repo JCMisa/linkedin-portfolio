@@ -1,5 +1,10 @@
 /** zod-free values, safe to import from client components. */
 
+import {
+  CHAT_OUTCOME_LABELS,
+  CHAT_OUTCOMES,
+  type ChatOutcome,
+} from "@/features/chatbot/constants";
 import { CONCERN_TOPICS } from "@/features/concerns/constants";
 
 /** Days are counted in the owner's local time. */
@@ -35,6 +40,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/posts", label: "Posts", icon: "posts" },
   { href: "/admin/feedback", label: "Feedback", icon: "feedback" },
   { href: "/admin/inbox", label: "Inbox", icon: "inbox" },
+  { href: "/admin/chatbot", label: "Chatbot", icon: "chatbot" },
   { href: "/admin/users", label: "Users", icon: "users" },
 ] as const;
 export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
@@ -293,4 +299,37 @@ export function parseMemberTab(value: unknown): MemberTab {
 export const memberHref = (userId: number, tab?: MemberTab) =>
   adminHref(`/admin/users/${userId}`, {
     tab: tab && tab !== DEFAULT_MEMBER_TAB ? tab : null,
+  });
+
+/* Chatbot analytics: /admin/chatbot */
+
+export const CHATBOT_OUTCOME_FILTERS = [
+  { value: "all", label: "All" },
+  ...CHAT_OUTCOMES.map((value) => ({
+    value,
+    label: CHAT_OUTCOME_LABELS[value],
+  })),
+] as const satisfies readonly {
+  value: "all" | ChatOutcome;
+  label: string;
+}[];
+export type ChatbotOutcomeFilter =
+  (typeof CHATBOT_OUTCOME_FILTERS)[number]["value"];
+
+/** `?outcome=` → a supported filter (anything else falls back to "all"). */
+export function parseChatbotOutcome(value: unknown): ChatbotOutcomeFilter {
+  const v = Array.isArray(value) ? value[0] : value;
+  return CHATBOT_OUTCOME_FILTERS.some((f) => f.value === v)
+    ? (v as ChatbotOutcomeFilter)
+    : "all";
+}
+
+/** /admin/chatbot for a range and outcome filter (defaults are left out). */
+export const chatbotHref = (
+  range: AdminRange,
+  outcome: ChatbotOutcomeFilter = "all",
+) =>
+  adminHref("/admin/chatbot", {
+    range: rangeParam(range),
+    outcome: outcome === "all" ? null : outcome,
   });

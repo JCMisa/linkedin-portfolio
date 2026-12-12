@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ActivityIcon,
+  BotIcon,
   InboxIcon,
   LayoutDashboardIcon,
   MessageSquareQuoteIcon,
@@ -20,6 +21,7 @@ const ICONS: Record<AdminSectionIcon, LucideIcon> = {
   posts: NewspaperIcon,
   feedback: MessageSquareQuoteIcon,
   inbox: InboxIcon,
+  chatbot: BotIcon,
   users: UsersIcon,
 };
 

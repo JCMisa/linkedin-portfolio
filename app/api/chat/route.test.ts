@@ -12,6 +12,27 @@ const mockGetChatQuotaStatus = vi.fn();
 const mockReserveChatQuota = vi.fn();
 const mockGetPortfolioKnowledge = vi.fn();
 const mockStreamText = vi.fn();
+const mockRecordChatLog = vi.fn();
+const pendingAfter: Promise<unknown>[] = [];
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (fn: () => unknown) => {
+      pendingAfter.push(Promise.resolve().then(fn));
+    },
+  };
+});
+
+vi.mock("@/features/chatbot/lib/analytics", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/chatbot/lib/analytics")>();
+  return {
+    classifyChatOutcome: actual.classifyChatOutcome,
+    recordChatLog: (...args: unknown[]) => mockRecordChatLog(...args),
+  };
+});
 
 vi.mock("@/lib/auth", () => ({
   getSessionUser: () => mockGetSessionUser(),
@@ -70,6 +91,8 @@ describe("/api/chat", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    pendingAfter.length = 0;
+    mockRecordChatLog.mockResolvedValue(undefined);
     mockGetSessionUser.mockResolvedValue(visitor);
     mockIsOwner.mockImplementation((u: { userId?: string } | null) => {
       return u?.userId === owner.userId;
@@ -129,6 +152,12 @@ describe("/api/chat", () => {
       expect(res.status).toBe(429);
       expect(res.headers.get("Retry-After")).toBe("42");
       expect(mockReserveChatQuota).not.toHaveBeenCalled();
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).toHaveBeenCalledWith({
+        userId: visitor.id,
+        question: "What has John built?",
+        outcome: "rate_limited",
+      });
     });
 
     it("returns 429 when the user's daily allowance is exhausted", async () => {
@@ -144,6 +173,12 @@ describe("/api/chat", () => {
       const data = await res.json();
       expect(data.code).toBe("user_limit");
       expect(data.response).toContain("/contact");
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).toHaveBeenCalledWith({
+        userId: visitor.id,
+        question: "Tell me about John",
+        outcome: "rate_limited",
+      });
     });
 
     it("returns resting fallback when the site-wide daily cap is exhausted", async () => {
@@ -196,6 +231,12 @@ describe("/api/chat", () => {
         "Hey! John builds **Next.js** apps.",
       );
       expect(release).not.toHaveBeenCalled();
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).toHaveBeenCalledWith({
+        userId: visitor.id,
+        question: "What does John build?",
+        outcome: "answered",
+      });
       expect(mockStreamText).toHaveBeenCalledWith(
         expect.objectContaining({
           system: expect.stringContaining("## Profile"),
@@ -227,6 +268,38 @@ describe("/api/chat", () => {
       expect(mockReserveChatQuota).toHaveBeenCalledWith(owner.userId, true);
       expect(res.headers.get("X-Chat-Remaining")).toBeNull();
       await expect(res.text()).resolves.toBe("Owner reply");
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).not.toHaveBeenCalled();
+    });
+
+    it("logs refused turns via after() without blocking the streamed reply", async () => {
+      const release = vi.fn().mockResolvedValue(undefined);
+      mockReserveChatQuota.mockResolvedValue({
+        allowed: true,
+        isOwner: false,
+        remaining: 18,
+        release,
+      });
+      mockStreamText.mockReturnValue(
+        makeFakeStream([
+          {
+            type: "text-delta",
+            text: "I'm strictly a John Carlo Misa expert! Ask me about his projects.",
+          },
+        ]),
+      );
+
+      const res = await POST(makePostReq({ message: "Solve 2+2" }));
+      expect(res.status).toBe(200);
+      await expect(res.text()).resolves.toContain(
+        "strictly a John Carlo Misa expert",
+      );
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).toHaveBeenCalledWith({
+        userId: visitor.id,
+        question: "Solve 2+2",
+        outcome: "refused",
+      });
     });
 
     it("rolls back the reserved slot when the model errors before output", async () => {
@@ -245,6 +318,12 @@ describe("/api/chat", () => {
       expect(res.status).toBe(500);
       expect(release).toHaveBeenCalledTimes(1);
       expect(res.headers.get("X-Chat-Remaining")).toBe("16");
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).toHaveBeenCalledWith({
+        userId: visitor.id,
+        question: "Test error",
+        outcome: "error",
+      });
     });
 
     it("rolls back and returns resting fallback on upstream 429 quota error", async () => {
@@ -271,6 +350,12 @@ describe("/api/chat", () => {
       const data = await res.json();
       expect(data.response).toBe(CHAT_RESTING_MESSAGE);
       expect(data.globalExhausted).toBe(true);
+      await Promise.all(pendingAfter);
+      expect(mockRecordChatLog).toHaveBeenCalledWith({
+        userId: visitor.id,
+        question: "Test upstream 429",
+        outcome: "rate_limited",
+      });
     });
   });
 });

@@ -1,11 +1,16 @@
 import { google } from "@ai-sdk/google";
 import { streamText } from "ai";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import {
   CHAT_DAILY_USER_LIMIT,
   CHAT_MODEL,
   CHAT_RESTING_MESSAGE,
+  type ChatOutcome,
 } from "@/features/chatbot/constants";
+import {
+  classifyChatOutcome,
+  recordChatLog,
+} from "@/features/chatbot/lib/analytics";
 import { getPortfolioKnowledge } from "@/features/chatbot/lib/knowledge";
 import {
   buildChatMessages,
@@ -72,6 +77,8 @@ async function pullFirstTextChunk(
   }
 }
 
+type StreamFinish = { ok: true; replyText: string } | { ok: false };
+
 function createTextStreamFromIterator(
   firstText: string,
   iterator: AsyncIterator<{
@@ -79,9 +86,17 @@ function createTextStreamFromIterator(
     text?: string;
     error?: unknown;
   }>,
+  onFinish: (result: StreamFinish) => void,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
+  const chunks = [firstText];
   let sentFirst = false;
+  let finished = false;
+  const finish = (result: StreamFinish) => {
+    if (finished) return;
+    finished = true;
+    onFinish(result);
+  };
 
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -93,18 +108,22 @@ function createTextStreamFromIterator(
       try {
         const nextText = await pullFirstTextChunk(iterator);
         if (!nextText) {
+          finish({ ok: true, replyText: chunks.join("") });
           controller.close();
           return;
         }
+        chunks.push(nextText);
         controller.enqueue(encoder.encode(nextText));
       } catch (error) {
         console.error("[chat] stream pull failed", error);
+        finish({ ok: false });
         controller.error(
           error instanceof Error ? error : new Error("Chat stream failed"),
         );
       }
     },
     async cancel() {
+      finish({ ok: true, replyText: chunks.join("") });
       try {
         await iterator.return?.();
       } catch {
@@ -138,6 +157,8 @@ async function generateChatStream(
   message: string,
   remaining: number | null,
   release: () => Promise<void>,
+  onLogTurn: (done: Promise<StreamFinish>) => void,
+  onEmptyOutcome: () => void,
 ): Promise<Response> {
   const knowledge = await getPortfolioKnowledge();
   const result = streamText({
@@ -153,6 +174,7 @@ async function generateChatStream(
   const firstText = await pullFirstTextChunk(iterator);
   if (!firstText) {
     await release().catch((e) => console.error("[chat] release", e));
+    onEmptyOutcome();
     const restored = restoredRemaining(remaining);
     return NextResponse.json(
       { error: "No response from AI model", remaining: restored },
@@ -160,14 +182,23 @@ async function generateChatStream(
     );
   }
 
-  return new Response(createTextStreamFromIterator(firstText, iterator), {
-    status: 200,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      ...PRIVATE_NO_STORE,
-      ...remainingHeader(remaining),
-    },
+  let resolveStream!: (result: StreamFinish) => void;
+  const streamDone = new Promise<StreamFinish>((resolve) => {
+    resolveStream = resolve;
   });
+  onLogTurn(streamDone);
+
+  return new Response(
+    createTextStreamFromIterator(firstText, iterator, resolveStream),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        ...PRIVATE_NO_STORE,
+        ...remainingHeader(remaining),
+      },
+    },
+  );
 }
 
 /**
@@ -226,9 +257,16 @@ export async function POST(req: NextRequest) {
   }
 
   const owner = isOwner(user);
+  const question = parsed.data.message;
+  const logOutcome = (outcome: ChatOutcome) => {
+    if (owner) return;
+    after(() => recordChatLog({ userId: user.id, question, outcome }));
+  };
+
   if (!owner) {
     const burst = await checkLimit("chat", user.userId);
     if (!burst.allowed) {
+      logOutcome("rate_limited");
       const msg = `Too many questions. Please wait ${burst.retryAfterSec}s before asking again.`;
       return NextResponse.json(
         { error: msg, response: msg, retryAfterSeconds: burst.retryAfterSec },
@@ -242,20 +280,35 @@ export async function POST(req: NextRequest) {
     quota = await reserveChatQuota(user.userId, owner);
   } catch (error) {
     console.error("[chat] quota reservation failed", error);
+    logOutcome("error");
     return NextResponse.json(
       { error: "Chat is temporarily unavailable. Please try again." },
       { status: 503 },
     );
   }
 
-  if (!quota.allowed) return quotaDeniedResponse(quota);
+  if (!quota.allowed) {
+    logOutcome("rate_limited");
+    return quotaDeniedResponse(quota);
+  }
 
   try {
     return await generateChatStream(
       parsed.data.messages,
-      parsed.data.message,
+      question,
       quota.remaining,
       quota.release,
+      (streamDone) => {
+        if (owner) return;
+        after(async () => {
+          const result = await streamDone;
+          const outcome = result.ok
+            ? classifyChatOutcome(result.replyText)
+            : "error";
+          await recordChatLog({ userId: user.id, question, outcome });
+        });
+      },
+      () => logOutcome("error"),
     );
   } catch (error) {
     await quota.release().catch((e) => console.error("[chat] release", e));
@@ -263,6 +316,7 @@ export async function POST(req: NextRequest) {
 
     if (isUpstreamQuotaError(error)) {
       console.warn("[chat] upstream quota reached", error);
+      logOutcome("rate_limited");
       return NextResponse.json(
         {
           error: CHAT_RESTING_MESSAGE,
@@ -276,6 +330,7 @@ export async function POST(req: NextRequest) {
     }
 
     console.error("[chat]", error);
+    logOutcome("error");
     return NextResponse.json(
       {
         error: "Failed to process request. Please try again.",

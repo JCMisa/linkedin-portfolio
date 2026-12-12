@@ -1,9 +1,12 @@
 import { z } from "zod";
+import { CHAT_OUTCOMES } from "@/features/chatbot/constants";
 import {
   ACTIVITY_FILTERS,
   ACTIVITY_KINDS,
+  CHATBOT_OUTCOME_FILTERS,
   FEEDBACK_TABS,
   type ActivityFilter,
+  type ChatbotOutcomeFilter,
   INBOX_STATUS_TABS,
   INBOX_TYPES,
   MEMBER_FILTERS,
@@ -102,3 +105,17 @@ export const adminMemberActivityQuerySchema = z.object({
     .default("comments"),
   cursor: cursor(UUID),
 });
+
+export const adminChatbotQuerySchema = z.object({
+  outcome: z
+    .enum(
+      CHATBOT_OUTCOME_FILTERS.map((f) => f.value) as [
+        ChatbotOutcomeFilter,
+        ...ChatbotOutcomeFilter[],
+      ],
+    )
+    .default("all"),
+  cursor: cursor(UUID),
+});
+
+export type ChatOutcomeList = typeof CHAT_OUTCOMES;

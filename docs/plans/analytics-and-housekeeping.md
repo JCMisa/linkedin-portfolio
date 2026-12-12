@@ -94,7 +94,7 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
 
 ## Phase 4: Chatbot analytics for the owner & member data controls (23)
 
-- [ ] **Outcome classification & logging (`features/chatbot/lib/analytics.ts`, `app/api/chat/route.ts`):**
+- [x] **Outcome classification & logging (`features/chatbot/lib/analytics.ts`, `app/api/chat/route.ts`):**
   - Add `classifyChatOutcome(replyText)` (pure helper distinguishing answered
     vs off-topic/injection refusals) and `recordChatLog(...)` in
     `features/chatbot/lib/analytics.ts`.
@@ -102,7 +102,7 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
     completion, rate-limit/quota denial, and upstream/model errors (never
     blocking or failing the chat response, and excluding owner test chats from
     visitor analytics).
-- [ ] **Member self-service history & deletion (`/contact/assistant`):**
+- [x] **Member self-service history & deletion (`/contact/assistant`):**
   - Add `getMyChatLogs(userId)` (`features/chatbot/queries.ts`) +
     `GET /api/chat/history` (signed-in user's own rows only).
   - Add `deleteChatLog` and `clearChatHistory` (`authActionClient`) in
@@ -111,7 +111,7 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
   - Add a `"Your chatbot questions"` management card on
     `app/(routes)/contact/assistant/page.tsx` (inside `<Suspense>`) so members
     can inspect and delete individual questions or clear all.
-- [ ] **Owner analytics page (`/admin/chatbot`):**
+- [x] **Owner analytics page (`/admin/chatbot`):**
   - Add `Chatbot` section to `ADMIN_SECTIONS` (`features/admin/constants.ts`,
     `AdminNav.tsx`).
   - Add `features/admin/chatbot-queries.ts` (all reads call `assertOwner()`):
@@ -120,10 +120,10 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
     series, and keyset-paginated recent questions list with links to
     `/admin/users/[id]`.
   - Add `app/admin/chatbot/page.tsx` + `loading.tsx`.
-- [ ] **Update `app/(routes)/privacy/page.tsx`:** Document stored AI chatbot
+- [x] **Update `app/(routes)/privacy/page.tsx`:** Document stored AI chatbot
       questions/outcomes, `/contact/assistant` deletion controls, and account
       deletion cascade; bump `LAST_UPDATED` if date changes.
-- [ ] **Verify Phase 4:** Add unit/DB tests in
+- [x] **Verify Phase 4:** Add unit/DB tests in
       `features/chatbot/lib/analytics.test.ts` and
       `features/admin/chatbot-queries.test.ts` (and update
       `app/api/chat/route.test.ts` for non-blocking logging); run `format:check`,

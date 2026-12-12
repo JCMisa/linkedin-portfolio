@@ -36,12 +36,12 @@ const SUMMARY: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: EyeOffIcon,
     title: "Private",
-    text: "Messages, voice calls and your email: only you and John see them.",
+    text: "Messages, voice calls, chatbot questions and your email: only you and John see them.",
   },
   {
     icon: Trash2Icon,
     title: "Yours to delete",
-    text: "Remove any message, call, comment or feedback, or your whole account.",
+    text: "Remove any message, call, chatbot question, comment or feedback, or your whole account.",
   },
 ];
 
@@ -140,13 +140,16 @@ export default function PrivacyPage() {
               its privacy policy.
             </p>
             <p>
-              Questions to the <strong>AI chatbot</strong> are answered by{" "}
-              <strong>Google Gemini</strong> and are not saved by this site. A
-              daily counter per account ({CHAT_DAILY_USER_LIMIT} questions a
-              day, plus a site-wide daily cap) is kept briefly in Upstash to
-              stay within the free tier; on Gemini&apos;s free tier, Google may
-              use prompts and replies to improve its products, so avoid sharing
-              sensitive personal details.
+              Questions you ask the <strong>AI chatbot</strong> are answered by{" "}
+              <strong>Google Gemini</strong>. This site saves your{" "}
+              <strong>question</strong>, its <strong>outcome</strong> (answered,
+              refused, rate limited or error) and the time you asked it, linked
+              to your account so John can improve the portfolio and you can
+              review or delete your history. A daily counter per account (
+              {CHAT_DAILY_USER_LIMIT} questions a day, plus a site-wide daily
+              cap) is kept briefly in Upstash to stay within the free tier; on
+              Gemini&apos;s free tier, Google may use prompts and replies to
+              improve its products, so avoid sharing sensitive personal details.
             </p>
           </Section>
 
@@ -236,8 +239,16 @@ export default function PrivacyPage() {
               <Link href="/contact" className="text-primary hover:underline">
                 contact page
               </Link>{" "}
-              you can delete any message or voice call you sent. You can delete
-              your comments on each project and your feedback from the profile.
+              you can delete any message or voice call you sent. On the{" "}
+              <Link
+                href="/contact/assistant"
+                className="text-primary hover:underline"
+              >
+                assistant page
+              </Link>{" "}
+              you can delete individual saved chatbot questions or clear your
+              entire chatbot history. You can delete your comments on each
+              project and your feedback from the profile.
             </p>
             <p>
               To delete <strong>everything</strong>, open your account menu
@@ -245,8 +256,8 @@ export default function PrivacyPage() {
               <strong>Manage account</strong>, open <strong>Security</strong>,
               then <strong>Delete account</strong>. Your headline, reactions,
               comments, mentions, notification read markers, shares, feedback,
-              messages and voice calls are removed with it. Resume view counts
-              stay, without your name.
+              messages, voice calls and chatbot questions are removed with it.
+              Resume view counts stay, without your name.
             </p>
           </Section>
 

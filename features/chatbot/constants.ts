@@ -52,3 +52,10 @@ export const CHAT_OUTCOMES = [
   "error",
 ] as const;
 export type ChatOutcome = (typeof CHAT_OUTCOMES)[number];
+
+export const CHAT_OUTCOME_LABELS: Record<ChatOutcome, string> = {
+  answered: "Answered",
+  refused: "Refused",
+  rate_limited: "Rate limited",
+  error: "Error",
+};
