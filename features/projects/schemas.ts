@@ -86,6 +86,11 @@ const commentGifInput = z.object({
   url: z.string().max(500),
 });
 
+const mentionUserIdsInput = z
+  .array(z.number().int().positive())
+  .max(20)
+  .optional();
+
 /**
  * A comment, or a reply to `parentId`: text, one attachment (an image or
  * a GIF), or both. The action checks that the attachment is really ours.
@@ -97,6 +102,7 @@ export const createCommentSchema = z
     content: commentText,
     image: commentImageInput.optional(),
     gif: commentGifInput.optional(),
+    mentionUserIds: mentionUserIdsInput,
   })
   .refine((c) => c.content || c.image || c.gif, {
     message: "Comment can't be empty",
@@ -115,6 +121,7 @@ export const editCommentSchema = z.object({
   commentId: z.uuid(),
   content: commentText,
   removeAttachment: z.boolean().optional(),
+  mentionUserIds: mentionUserIdsInput,
 });
 
 /** GET /api/gifs: a search ("" = trending) and how far in. */

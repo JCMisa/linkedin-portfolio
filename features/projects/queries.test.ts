@@ -16,6 +16,7 @@ import {
   getPostStats,
   getProjectCommentsPage,
   getProjectsPage,
+  queryCommentParticipants,
   queryFeaturedProjects,
   queryProjectsDashboardStats,
   searchProjectsPage,
@@ -526,5 +527,80 @@ describe("featured projects", () => {
       const limited = await queryFeaturedProjects(1);
       expect(limited).toHaveLength(1);
       expect(limited[0].id).toBe(newerFeatured.id);
+    }));
+});
+
+describe("comment participants and mentions", () => {
+  it("lists visible commenters on the project without exposing private fields, and withholds hidden comment mentions", () =>
+    withRollback(async (tx) => {
+      const { run, project, other, A, B, O, users, viewers } = await seed(tx);
+      await tx
+        .update(Users)
+        .set({ headline: "Product designer" })
+        .where(eq(Users.id, users.alice.id));
+
+      const aliceComment = await insertComment(A, {
+        projectId: project.id,
+        content: "first comment",
+      });
+      const hiddenOwner = await insertComment(O, {
+        projectId: project.id,
+        content: "hidden owner comment",
+      });
+      await updateCommentHidden({ commentId: hiddenOwner.id, hidden: true });
+      await insertComment(O, {
+        projectId: other.id,
+        content: "comment on another project",
+      });
+      const bobReply = await insertComment(B, {
+        projectId: project.id,
+        parentId: aliceComment.id,
+        content: "Hey @Test alice!",
+        mentionUserIds: [users.alice.id],
+      });
+
+      const participants = await queryCommentParticipants(project.id);
+      const testParticipants = participants.filter((p) =>
+        p.name.startsWith("Test "),
+      );
+      expect(testParticipants).toEqual([
+        {
+          id: users.alice.id,
+          name: "Test alice",
+          image: null,
+          headline: "Product designer",
+          isOwner: false,
+        },
+        {
+          id: users.bob.id,
+          name: "Test bob",
+          image: null,
+          headline: null,
+          isOwner: false,
+        },
+      ]);
+      expect(JSON.stringify(participants)).not.toContain(`${run}_`);
+      expect(JSON.stringify(participants)).not.toContain("@example.invalid");
+
+      // Once Bob's only comment on this project is hidden, he leaves participants
+      // and his hidden reply's mentions are withheld from other viewers.
+      await updateCommentHidden({ commentId: bobReply.id, hidden: true });
+      const afterHide = (await queryCommentParticipants(project.id)).filter(
+        (p) => p.name.startsWith("Test "),
+      );
+      expect(afterHide.map((p) => p.id)).toEqual([users.alice.id]);
+
+      const publicReplies = await getCommentRepliesPage(
+        aliceComment.id,
+        undefined,
+        null,
+      );
+      expect(publicReplies.items[0].mentions).toEqual([]);
+      const bobReplies = await getCommentRepliesPage(
+        aliceComment.id,
+        undefined,
+        viewers.bob,
+      );
+      expect(bobReplies.items[0].mentions).toEqual(["Test alice"]);
     }));
 });

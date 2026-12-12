@@ -1,7 +1,23 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { CommentReactions, Comments, Projects, Users } from "@/db/schema";
+import {
+  CommentMentions,
+  CommentReactions,
+  Comments,
+  Projects,
+  Users,
+} from "@/db/schema";
+import { env } from "@/lib/env";
 import { ActionError } from "@/lib/errors";
 import type { ReactionType } from "../constants";
 import type { CommentGif, CommentImage } from "./attachments";
@@ -18,6 +34,123 @@ import type { ReactionSummary } from "./reactions";
 export type Actor = { id: number; isOwner: boolean };
 
 const NOT_FOUND = "That comment no longer exists.";
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Resolves which verified `participants` are actually `@Name`-mentioned in
+ * `content`, preferring `candidateIds` when two participants share a name.
+ */
+export function extractMentionIds(
+  content: string,
+  participants: ReadonlyArray<{ id: number; name: string }>,
+  candidateIds?: readonly number[],
+  excludeUserId?: number,
+): number[] {
+  if (!content.includes("@") || participants.length === 0) return [];
+
+  const preferred = new Set(candidateIds ?? []);
+  const ordered = [...participants]
+    .filter((p) => p.id !== excludeUserId && p.name.trim().length > 0)
+    .sort((a, b) => {
+      const lenDiff = b.name.length - a.name.length;
+      if (lenDiff !== 0) return lenDiff;
+      return Number(preferred.has(b.id)) - Number(preferred.has(a.id));
+    });
+
+  // Claim matched spans so a shorter name doesn't double-match inside a
+  // longer one (e.g. "@Alice" inside "@Alice Smith").
+  const claimed = new Set<number>();
+  const matchedIds: number[] = [];
+  const seenIds = new Set<number>();
+
+  for (const participant of ordered) {
+    if (seenIds.has(participant.id)) continue;
+    const pattern = new RegExp(
+      `@${escapeRegExp(participant.name)}(?=$|[^\\p{L}\\p{N}_])`,
+      "giu",
+    );
+    let hit: RegExpExecArray | null;
+    while ((hit = pattern.exec(content)) !== null) {
+      const start = hit.index;
+      if (start > 0 && WORD_CHAR.test(content[start - 1])) continue;
+      const end = start + hit[0].length;
+      let overlaps = false;
+      for (let i = start; i < end; i++) {
+        if (claimed.has(i)) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+      for (let i = start; i < end; i++) claimed.add(i);
+      seenIds.add(participant.id);
+      matchedIds.push(participant.id);
+      break;
+    }
+  }
+
+  return matchedIds;
+}
+
+async function getProjectMentionCandidates(projectId: string) {
+  const commenters = db
+    .selectDistinct({ userId: Comments.userId })
+    .from(Comments)
+    .where(and(eq(Comments.projectId, projectId), isNull(Comments.hiddenAt)));
+
+  return db
+    .select({ id: Users.id, name: Users.name })
+    .from(Users)
+    .where(
+      or(
+        eq(Users.userId, env.OWNER_CLERK_USER_ID),
+        inArray(Users.id, commenters),
+      ),
+    );
+}
+
+/**
+ * Verifies `@mentions` in `content` against real project participants and
+ * keeps `comment_mentions` synced for `commentId`.
+ */
+export async function syncCommentMentions(
+  commentId: string,
+  projectId: string,
+  actorId: number,
+  content: string,
+  mentionUserIds?: readonly number[],
+) {
+  const ids = content.includes("@")
+    ? extractMentionIds(
+        content,
+        await getProjectMentionCandidates(projectId),
+        mentionUserIds,
+        actorId,
+      )
+    : [];
+
+  if (ids.length === 0) {
+    await db
+      .delete(CommentMentions)
+      .where(eq(CommentMentions.commentId, commentId));
+    return [];
+  }
+
+  await db
+    .delete(CommentMentions)
+    .where(
+      and(
+        eq(CommentMentions.commentId, commentId),
+        notInArray(CommentMentions.mentionedUserId, ids),
+      ),
+    );
+  await db
+    .insert(CommentMentions)
+    .values(ids.map((mentionedUserId) => ({ commentId, mentionedUserId })))
+    .onConflictDoNothing();
+  return ids;
+}
 
 async function findComment(commentId: string) {
   const [comment] = await db
@@ -51,6 +184,7 @@ export async function insertComment(
     content: string;
     /** Already checked by the action (lib/attachments.ts). */
     attachment?: CommentImage | CommentGif;
+    mentionUserIds?: number[];
   },
 ) {
   if (!input.content && !input.attachment) {
@@ -81,6 +215,15 @@ export async function insertComment(
       ...input.attachment,
     })
     .returning({ id: Comments.id, parentId: Comments.parentId });
+  if (input.content.includes("@")) {
+    await syncCommentMentions(
+      comment.id,
+      input.projectId,
+      actor.id,
+      input.content,
+      input.mentionUserIds,
+    );
+  }
   return comment;
 }
 
@@ -90,7 +233,12 @@ export async function insertComment(
  */
 export async function updateCommentText(
   actor: Actor,
-  input: { commentId: string; content: string; removeAttachment?: boolean },
+  input: {
+    commentId: string;
+    content: string;
+    removeAttachment?: boolean;
+    mentionUserIds?: number[];
+  },
 ) {
   const comment = await findComment(input.commentId);
   if (comment.userId !== actor.id) {
@@ -122,6 +270,15 @@ export async function updateCommentText(
     .where(and(eq(Comments.id, input.commentId), eq(Comments.userId, actor.id)))
     .returning({ id: Comments.id });
   if (!updated) throw new ActionError(NOT_FOUND);
+  if (input.content !== comment.content) {
+    await syncCommentMentions(
+      updated.id,
+      comment.projectId,
+      actor.id,
+      input.content,
+      input.mentionUserIds,
+    );
+  }
   return {
     id: updated.id,
     removedImageUrl: removing ? comment.imageUrl : null,

@@ -36,6 +36,7 @@ import {
 } from "./lib/reactions";
 import type { ProjectCategory } from "./schemas";
 import type {
+  CommentParticipant,
   LinkedThread,
   OptimizedProject,
   ProjectComment,
@@ -66,6 +67,8 @@ export const projectKeys = {
     ["projects", projectId, "comments", "list"] as const,
   commentList: (projectId: string, sort: CommentSort = DEFAULT_COMMENT_SORT) =>
     ["projects", projectId, "comments", "list", sort] as const,
+  participants: (projectId: string) =>
+    ["projects", projectId, "participants"] as const,
   replies: (projectId: string, commentId: string) =>
     ["projects", projectId, "comments", "replies", commentId] as const,
   /** The threads opened by "?comment=" links. */
@@ -272,6 +275,19 @@ export function useCommentReplies(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
+  });
+}
+
+/** Public profiles of commenters on a project (for `@mentions` autocomplete). */
+export function useCommentParticipants(projectId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: projectKeys.participants(projectId),
+    queryFn: () =>
+      fetchJson<CommentParticipant[]>(
+        `/api/projects/${projectId}/participants`,
+      ),
+    enabled,
+    staleTime: 60_000,
   });
 }
 
@@ -580,6 +596,7 @@ export type NewComment = {
   threadId?: string;
   image?: { url: string; publicId: string };
   gif?: { id: string; url: string };
+  mentionUserIds?: number[];
 };
 
 /**
@@ -621,6 +638,7 @@ export function useCreateComment(projectId: string) {
         reactionsCount: 0,
         topReactions: [],
         myReaction: null,
+        mentions: [],
       };
 
       qc.setQueriesData<InfiniteData<CommentsPage>>(
@@ -693,7 +711,12 @@ export function useCreateComment(projectId: string) {
       patchFeedProject(qc, projectId, (item) => ({
         commentsCount: item.commentsCount + 1,
       })),
-    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({
+        queryKey: projectKeys.participants(projectId),
+      });
+    },
   });
 }
 
@@ -711,9 +734,12 @@ function useCommentChange<TInput>(
     mutationFn: (input: TInput) => run(action(input)),
     onError: (error) => toast.error(error.message),
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: projectKeys.comments(projectId) });
+      void qc.invalidateQueries({ queryKey: projectKeys.comments(projectId) });
       if (countsChange) {
-        qc.invalidateQueries({ queryKey: ["projects", "feed"] });
+        void qc.invalidateQueries({ queryKey: ["projects", "feed"] });
+        void qc.invalidateQueries({
+          queryKey: projectKeys.participants(projectId),
+        });
       }
     },
   });
@@ -727,6 +753,7 @@ export const useEditComment = (projectId: string) =>
       commentId: string;
       content: string;
       removeAttachment?: boolean;
+      mentionUserIds?: number[];
     }) => editComment(input),
     { countsChange: false },
   );

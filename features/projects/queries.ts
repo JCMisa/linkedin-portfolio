@@ -20,6 +20,7 @@ import {
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
+  CommentMentions,
   CommentReactions,
   Comments,
   Likes,
@@ -48,6 +49,7 @@ import type { PostActivity } from "./lib/post";
 import { TOP_REACTIONS, type ReactionCount } from "./lib/reactions";
 import type { ProjectsQuery } from "./schemas";
 import type {
+  CommentParticipant,
   CommentViewer,
   OptimizedProject,
   ProjectComment,
@@ -447,6 +449,14 @@ function commentFields(viewer: CommentViewer) {
       Comments.id,
       viewer?.id,
     ),
+    mentions: sql<string[]>`(
+      case when ${readable} then (
+        select coalesce(json_agg(u.${sql.identifier(Users.name.name)} order by cm.${sql.identifier(CommentMentions.createdAt.name)}, u.${sql.identifier(Users.id.name)}), '[]'::json)
+        from ${CommentMentions} cm
+        inner join ${Users} u on cm.${sql.identifier(CommentMentions.mentionedUserId.name)} = u.${sql.identifier(Users.id.name)}
+        where cm.${sql.identifier(CommentMentions.commentId.name)} = ${Comments.id}
+      ) else '[]'::json end
+    )`,
   };
 }
 
@@ -495,6 +505,7 @@ const withoutCursor = ({
   ...row,
   reactionsCount: Number(row.reactionsCount),
   myReaction: row.myReaction ?? null,
+  mentions: Array.isArray(row.mentions) ? row.mentions : [],
 });
 
 /** Top-level comments matching `where`, in `sort` order, with reply counts. */
@@ -697,6 +708,45 @@ export async function getProjectComments(
   cacheTag(COMMENTS_TAG, USERS_TAG);
   cacheLife("hours");
   return getProjectCommentsFirstPage(projectId, null, sort);
+}
+
+/**
+ * Uncached list of public participant profiles for `@mentions` autocomplete on
+ * a project: signed-in commenters with visible comments on the project plus
+ * the portfolio owner.
+ */
+export async function queryCommentParticipants(
+  projectId: string,
+): Promise<CommentParticipant[]> {
+  const commenters = db
+    .selectDistinct({ userId: Comments.userId })
+    .from(Comments)
+    .where(and(eq(Comments.projectId, projectId), isNull(Comments.hiddenAt)));
+
+  const isSiteOwner = sql<boolean>`${Users.userId} = ${env.OWNER_CLERK_USER_ID}`;
+
+  return db
+    .select({
+      id: Users.id,
+      name: Users.name,
+      image: Users.image,
+      headline: Users.headline,
+      isOwner: isSiteOwner,
+    })
+    .from(Users)
+    .where(or(isSiteOwner, inArray(Users.id, commenters)))
+    .orderBy(desc(isSiteOwner), asc(Users.name), asc(Users.id))
+    .limit(100);
+}
+
+/** Cached project participants for `@mentions` autocomplete. */
+export async function getCommentParticipants(
+  projectId: string,
+): Promise<CommentParticipant[]> {
+  "use cache";
+  cacheTag(COMMENTS_TAG, USERS_TAG);
+  cacheLife("hours");
+  return queryCommentParticipants(projectId);
 }
 
 /** Typed % and _ are literal characters, not LIKE wildcards. */

@@ -1,11 +1,17 @@
 import { count, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { CommentReactions, Comments, Users } from "@/db/schema";
+import {
+  CommentMentions,
+  CommentReactions,
+  Comments,
+  Users,
+} from "@/db/schema";
 import { closePool, committed, withRollback } from "@/test/db";
 import { seed } from "@/test/fixtures";
 import {
   commentImagesOfProject,
   commentImagesOfUser,
+  extractMentionIds,
   insertComment,
   removeComment,
   updateCommentHidden,
@@ -439,5 +445,67 @@ describe("attachments", () => {
           ...gif,
         }),
       ).rejects.toThrow();
+    }));
+});
+
+describe("mentions", () => {
+  it("extractMentionIds resolves verified participants, prefers candidates, and ignores emails/non-matches", () => {
+    const participants = [
+      { id: 1, name: "Alice" },
+      { id: 2, name: "Alice Smith" },
+      { id: 3, name: "Alex" },
+      { id: 4, name: "Alex" },
+      { id: 5, name: "Bob" },
+    ];
+
+    expect(
+      extractMentionIds(
+        "Hey @alice smith, @alex! Ignore mail@Alice and @BobDylan",
+        participants,
+        [4, 999],
+        5,
+      ),
+    ).toEqual([2, 4]);
+  });
+
+  it("persists verified participant mentions on insert and syncs edits", () =>
+    withRollback(async (tx) => {
+      const { project, other, A, B, O, users } = await seed(tx);
+      const mentionedOf = async (commentId: string) =>
+        (
+          await tx
+            .select({ id: CommentMentions.mentionedUserId })
+            .from(CommentMentions)
+            .where(eq(CommentMentions.commentId, commentId))
+        ).map((r) => r.id);
+
+      // Alice comments on `project`; Owner comments only on `other` so Owner is
+      // not a participant on `project` (fixture owner is not OWNER_CLERK_USER_ID).
+      await insertComment(A, { projectId: project.id, content: "hi" });
+      await insertComment(O, { projectId: other.id, content: "elsewhere" });
+
+      const reply = await insertComment(B, {
+        projectId: project.id,
+        content: "Thanks @Test alice, @Test owner, and @Test bob!",
+        mentionUserIds: [users.alice.id, users.owner.id, users.bob.id],
+      });
+      // Only Alice is a non-self participant of `project`
+      expect(await mentionedOf(reply.id)).toEqual([users.alice.id]);
+
+      // Now Owner comments on `project` and Bob edits to mention Owner instead of Alice
+      await insertComment(O, { projectId: project.id, content: "joining" });
+      await updateCommentText(B, {
+        commentId: reply.id,
+        content: "Actually @Test owner, look at this",
+        mentionUserIds: [users.owner.id],
+      });
+      expect(await mentionedOf(reply.id)).toEqual([users.owner.id]);
+
+      // Removing all @mentions clears comment_mentions
+      await updateCommentText(B, {
+        commentId: reply.id,
+        content: "No mentions anymore",
+      });
+      expect(await mentionedOf(reply.id)).toEqual([]);
     }));
 });

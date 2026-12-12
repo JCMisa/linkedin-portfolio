@@ -71,23 +71,23 @@ comments and the notification bell.
 
 ## Phase 3: `@mentions` autocomplete & persistence (17)
 
-- [ ] **Thread/project participant query:** Add `getCommentParticipants(projectId)`
+- [x] **Thread/project participant query:** Add `getCommentParticipants(projectId)`
       in `features/projects/queries.ts` + `GET /api/projects/[id]/participants`
       returning only public participant fields (`id`, `name`, `image`, `headline`,
       `isOwner`) for signed-in commenters on that project.
-- [ ] **Mention parsing & server-side persistence:**
+- [x] **Mention parsing & server-side persistence:**
   - Add `extractMentionIds` / `syncCommentMentions` in
     `features/projects/lib/comment-writes.ts` so `insertComment` and
     `updateCommentText` verify mentioned user IDs are real project/thread
     participants (matching `@Name` in content) and keep `comment_mentions` synced.
   - Ensure `createComment` / `editComment` accept optional `mentionUserIds`
     without changing client bundle zod boundaries.
-- [ ] **Autocomplete UI in `CommentComposer.tsx` & highlight in `CommentItem.tsx`:**
+- [x] **Autocomplete UI in `CommentComposer.tsx` & highlight in `CommentItem.tsx`:**
   - Detect `@<query>` at the caret and open an accessible suggestion popover
     (`role="listbox"`, `ArrowUp`/`ArrowDown`/`Enter`/`Tab`/`Escape`, click pick)
     displaying participant avatar, name, headline, and `Author` badge.
   - Highlight known participant mentions reliably in `CommentItem.tsx`.
-- [ ] **Verify Phase 3:** Add tests in
+- [x] **Verify Phase 3:** Add tests in
       `features/projects/lib/comment-writes.test.ts` covering mention persistence,
       edit sync, and non-participant filtering; run `format:check`, `typecheck`,
       `lint`, and targeted `npm test`.

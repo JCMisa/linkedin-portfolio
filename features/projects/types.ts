@@ -25,6 +25,15 @@ export interface ProjectGridItem extends ProjectsType {
 /** A post's reactions and shares (the project page's stats row). */
 export type ProjectEngagement = ReactionSummary & { sharesCount: number };
 
+/** Public profile summary for `@mentions` autocomplete on a project. */
+export type CommentParticipant = {
+  id: number;
+  name: string;
+  image: string | null;
+  headline: string | null;
+  isOwner: boolean;
+};
+
 /** Who is reading comments; decides hidden text and "my reaction". */
 export type CommentViewer = { id: number; isOwner: boolean } | null;
 
@@ -52,6 +61,8 @@ export type ProjectComment = {
   reactionsCount: number;
   topReactions: ReactionCount[];
   myReaction: ReactionType | null;
+  /** Verified `@Name` participant names mentioned in this comment. */
+  mentions: string[];
 };
 
 /** The thread a "?comment=<id>" link points into (GET /api/comments/:id). */

@@ -42,33 +42,61 @@ const footerButton =
   "flex cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50";
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 /** "@" + one to four capitalized words, for names not seen in the thread. */
 const CAPITALIZED_NAME = String.raw`\p{Lu}[\p{L}\p{N}'.-]*(?: \p{Lu}[\p{L}\p{N}'.-]*){0,3}`;
 
 /**
- * Comment text with "@Name" mentions highlighted: names of people in the
- * thread (any case, e.g. "@jcm"), or capitalized names after "@".
+ * Comment text with "@Name" mentions highlighted: known participant names
+ * (any case, e.g. "@jcm"), or capitalized names after "@".
  */
 function withMentions(text: string, names: string[]): ReactNode {
   if (!text.includes("@")) return text;
   const known = [...new Set(names)]
+    .map((n) => n.trim())
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
     .map(escapeRegExp);
-  const pattern = new RegExp(
-    `(@(?:${[...known, CAPITALIZED_NAME].join("|")}))`,
-    "u",
+
+  const knownPattern = known.length
+    ? new RegExp(`@(?:${known.join("|")})(?=$|[^\\p{L}\\p{N}_])`, "giu")
+    : null;
+  const fallbackPattern = new RegExp(
+    `@${CAPITALIZED_NAME}(?=$|[^\\p{L}\\p{N}_])`,
+    "gu",
   );
-  return text.split(pattern).map((part, i) =>
-    i % 2 === 1 ? (
+
+  // Find non-overlapping matches (known names take precedence over fallback)
+  const ranges: Array<{ start: number; end: number }> = [];
+  const collect = (pattern: RegExp) => {
+    let hit: RegExpExecArray | null;
+    while ((hit = pattern.exec(text)) !== null) {
+      const start = hit.index;
+      if (start > 0 && WORD_CHAR.test(text[start - 1])) continue;
+      const end = start + hit[0].length;
+      if (ranges.some((r) => start < r.end && end > r.start)) continue;
+      ranges.push({ start, end });
+    }
+  };
+  if (knownPattern) collect(knownPattern);
+  collect(fallbackPattern);
+  if (ranges.length === 0) return text;
+
+  ranges.sort((a, b) => a.start - b.start);
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  ranges.forEach(({ start, end }, i) => {
+    if (start > cursor) parts.push(text.slice(cursor, start));
+    parts.push(
       <span key={i} className="font-semibold text-primary">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
+        {text.slice(start, end)}
+      </span>,
+    );
+    cursor = end;
+  });
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return parts;
 }
 
 /**
@@ -244,6 +272,8 @@ export function CommentItem({
           {editing ? (
             <CommentComposer
               me={me}
+              projectId={projectId}
+              ownerHeadline={ownerHeadline}
               label="Edit your comment"
               submitLabel="Save"
               initialValue={comment.content ?? ""}
@@ -258,12 +288,17 @@ export function CommentItem({
               showAvatar={false}
               autoFocus
               onCancel={() => setEditing(false)}
-              onSubmit={async ({ content, removeAttachment }) => {
+              onSubmit={async ({
+                content,
+                removeAttachment,
+                mentionUserIds,
+              }) => {
                 try {
                   await edit.mutateAsync({
                     commentId: comment.id,
                     content,
                     removeAttachment,
+                    mentionUserIds,
                   });
                   setEditing(false);
                   return true;
@@ -283,7 +318,10 @@ export function CommentItem({
               {translation.text && (
                 // Other people's words stay as written unless asked
                 <ClampedText translate="no" lang={translation.lang}>
-                  {withMentions(translation.text, mentionNames)}
+                  {withMentions(translation.text, [
+                    ...mentionNames,
+                    ...comment.mentions,
+                  ])}
                 </ClampedText>
               )}
               {translation.label && (

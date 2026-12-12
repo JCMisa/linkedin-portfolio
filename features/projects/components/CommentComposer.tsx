@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import { toast } from "sonner";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -25,9 +27,27 @@ import {
 } from "@/lib/upload-image";
 import { cn } from "@/lib/utils";
 import { COMMENT_IMAGE_TYPES, COMMENT_MAX_LENGTH } from "../constants";
-import type { NewComment } from "../hooks";
+import { useCommentParticipants, type NewComment } from "../hooks";
+import type { CommentParticipant } from "../types";
 import type { PickedGif } from "./GifPanel";
 import { signInHref } from "@/lib/sign-in-href";
+
+type MentionTrigger = { start: number; end: number; query: string };
+
+const MAX_MENTION_SUGGESTIONS = 6;
+
+function findMentionTrigger(
+  text: string,
+  caret: number,
+): MentionTrigger | null {
+  const before = text.slice(0, caret);
+  const at = before.lastIndexOf("@");
+  if (at === -1) return null;
+  if (at > 0 && !/[\s(\[{]/.test(before[at - 1])) return null;
+  const query = before.slice(at + 1);
+  if (query.includes("\n") || query.length > 40) return null;
+  return { start: at, end: caret, query };
+}
 
 /** About 8 lines of text; taller drafts scroll inside the box. */
 const MAX_TEXT_HEIGHT = 192;
@@ -84,11 +104,14 @@ export type ComposerDraft = Omit<NewComment, "parentId" | "threadId"> & {
  */
 export function CommentComposer({
   me,
+  projectId,
+  ownerHeadline,
   signInPath,
   label,
   placeholder = "Add a comment…",
   submitLabel = "Comment",
   initialValue = "",
+  initialMentions,
   existingAttachment,
   size = "md",
   autoFocus = false,
@@ -98,6 +121,10 @@ export function CommentComposer({
 }: {
   /** The signed-in user; null shows a sign-in prompt instead. */
   me: Viewer | null;
+  /** Enables `@mentions` autocomplete against participants on this project. */
+  projectId?: string;
+  /** Headline displayed for the site owner in `@mentions` suggestions. */
+  ownerHeadline?: string;
   /** Where signing in from that prompt returns to. */
   signInPath?: string;
   /** Accessible name of the text box. */
@@ -105,6 +132,8 @@ export function CommentComposer({
   placeholder?: string;
   submitLabel?: string;
   initialValue?: string;
+  /** User IDs pre-seeded from a Reply prefill. */
+  initialMentions?: number[];
   existingAttachment?: ExistingAttachment;
   size?: "md" | "sm";
   autoFocus?: boolean;
@@ -114,18 +143,27 @@ export function CommentComposer({
   /** Shows a Cancel button (editing) and makes Escape cancel. */
   onCancel?: () => void;
 }) {
+  const listboxId = useId();
   const [value, setValue] = useState(initialValue);
+  const [caret, setCaret] = useState(initialValue.length);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [dismissedStart, setDismissedStart] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [keepExisting, setKeepExisting] = useState(!!existingAttachment);
   const [picker, setPicker] = useState<"emoji" | "gif" | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const mentionedIds = useRef(new Set<number>(initialMentions ?? []));
   /** Where the cursor was, for emoji picked while the box isn't focused. */
   const selection = useRef({
     start: initialValue.length,
     end: initialValue.length,
   });
+  const { data: participants = [] } = useCommentParticipants(
+    projectId ?? "",
+    !!projectId && !!me,
+  );
 
   const editing = !!onCancel;
   const hasText = value.trim().length > 0;
@@ -184,8 +222,54 @@ export function CommentComposer({
 
   const rememberSelection = () => {
     const el = textRef.current;
-    if (el)
-      selection.current = { start: el.selectionStart, end: el.selectionEnd };
+    if (!el) return;
+    selection.current = { start: el.selectionStart, end: el.selectionEnd };
+    setCaret(el.selectionStart);
+  };
+
+  const mentionTrigger = projectId ? findMentionTrigger(value, caret) : null;
+  const suggestions = mentionTrigger
+    ? participants
+        .filter(
+          (p) =>
+            p.id !== me.id &&
+            p.name.toLowerCase().includes(mentionTrigger.query.toLowerCase()),
+        )
+        .slice(0, MAX_MENTION_SUGGESTIONS)
+    : [];
+  const mentionOpen =
+    !!mentionTrigger &&
+    suggestions.length > 0 &&
+    dismissedStart !== mentionTrigger.start;
+  const safeActiveIndex = Math.min(
+    activeIndex,
+    Math.max(0, suggestions.length - 1),
+  );
+  const activeOptionId = mentionOpen
+    ? `${listboxId}-opt-${suggestions[safeActiveIndex]?.id}`
+    : undefined;
+
+  const pickMention = (participant: CommentParticipant) => {
+    if (!mentionTrigger) return;
+    const insertion = `@${participant.name} `;
+    const next =
+      value.slice(0, mentionTrigger.start) +
+      insertion +
+      value.slice(mentionTrigger.end);
+    if (next.length > COMMENT_MAX_LENGTH) return;
+    const nextCaret = mentionTrigger.start + insertion.length;
+    mentionedIds.current.add(participant.id);
+    setValue(next);
+    setCaret(nextCaret);
+    setDismissedStart(null);
+    setActiveIndex(0);
+    selection.current = { start: nextCaret, end: nextCaret };
+    requestAnimationFrame(() => {
+      const el = textRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(nextCaret, nextCaret);
+    });
   };
 
   const insertEmoji = (emoji: string) => {
@@ -193,8 +277,9 @@ export function CommentComposer({
     const next = value.slice(0, start) + emoji + value.slice(end);
     if (next.length > COMMENT_MAX_LENGTH) return;
     setValue(next);
-    const caret = start + emoji.length;
-    selection.current = { start: caret, end: caret };
+    const nextCaret = start + emoji.length;
+    setCaret(nextCaret);
+    selection.current = { start: nextCaret, end: nextCaret };
   };
 
   const pickImage = (file: File | undefined) => {
@@ -250,6 +335,9 @@ export function CommentComposer({
     setSending(true);
     const content = value.trim();
     const draft: ComposerDraft = { content };
+    if (mentionedIds.current.size > 0) {
+      draft.mentionUserIds = [...mentionedIds.current];
+    }
     if (attachment?.kind === "image") {
       // Only now does the image leave the device
       const uploaded = await uploadImage(attachment);
@@ -268,15 +356,24 @@ export function CommentComposer({
     // Cleared at once (the comment shows optimistically); restored on failure.
     // A failed save deletes the uploaded image on the server, so a retry
     // uploads it again.
-    const before = { value, attachment };
+    const before = {
+      value,
+      attachment,
+      mentions: new Set(mentionedIds.current),
+    };
     if (!editing) {
       setValue("");
+      setCaret(0);
+      setDismissedStart(null);
+      mentionedIds.current.clear();
       setAttachment(null);
     }
     const ok = await onSubmit(draft);
     setSending(false);
     if (!ok && !editing) {
       setValue(before.value);
+      setCaret(before.value.length);
+      mentionedIds.current = before.mentions;
       setAttachment(
         before.attachment?.kind === "image"
           ? {
@@ -292,6 +389,31 @@ export function CommentComposer({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (mentionOpen) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((i) => (i + 1) % suggestions.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex(
+          (i) => (i - 1 + suggestions.length) % suggestions.length,
+        );
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        const picked = suggestions[safeActiveIndex];
+        if (picked) pickMention(picked);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (mentionTrigger) setDismissedStart(mentionTrigger.start);
+        return;
+      }
+    }
     if (e.key === "Escape" && onCancel) {
       e.preventDefault();
       onCancel();
@@ -371,175 +493,271 @@ export function CommentComposer({
       {showAvatar && (
         <PersonAvatar name={me.name} src={me.image} className={avatarClass} />
       )}
-      <div
-        className={cn(
-          // The same border and corners empty or not; it only grows
-          "flex min-w-0 flex-1 flex-wrap items-center rounded-3xl border border-input bg-card transition-colors focus-within:border-foreground/60",
-          expanded ? "px-3 pt-2 pb-1.5" : "py-0.5 pr-1.5 pl-4",
-        )}
-      >
-        <textarea
-          ref={textRef}
-          rows={1}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          // The text is already in the draft while its image uploads
-          readOnly={sending}
-          onKeyDown={onKeyDown}
-          onSelect={rememberSelection}
-          onBlur={rememberSelection}
-          maxLength={COMMENT_MAX_LENGTH}
-          placeholder={placeholder}
-          aria-label={label}
-          enterKeyHint="send"
-          className={cn(
-            "no-scrollbar min-w-0 resize-none bg-transparent py-1.5 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-none",
-            // Full width once it has content, so the tools wrap underneath
-            expanded ? "basis-full" : "flex-1",
-          )}
-        />
-
-        {/* The attachment, removable */}
-        {(attachment || (existingAttachment && keepExisting)) && (
-          <div className="basis-full pt-1 pb-1">
-            <div className="relative w-fit max-w-full overflow-hidden rounded-xl border">
-              {attachment?.kind === "image" ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={attachment.previewUrl}
-                    alt="Image to attach"
-                    className={cn(
-                      "max-h-48 w-auto max-w-full",
-                      attachment.progress !== null && "opacity-60",
-                    )}
-                  />
-                  {attachment.progress !== null && (
-                    <div
-                      role="progressbar"
-                      aria-label="Uploading image"
-                      aria-valuenow={Math.round(attachment.progress * 100)}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      className="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-black/40"
-                    >
-                      <span
-                        className="block h-full rounded-full bg-primary transition-[width]"
-                        style={{
-                          width: `${Math.max(5, attachment.progress * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  )}
-                  {removeButton(() => setAttachment(null), "image")}
-                </>
-              ) : attachment?.kind === "gif" ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={attachment.gif.url}
-                    alt={attachment.gif.title}
-                    className="max-h-48 w-auto max-w-full"
-                  />
-                  {removeButton(() => setAttachment(null), "GIF")}
-                </>
-              ) : existingAttachment ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={existingAttachment.url}
-                    alt={
-                      existingAttachment.kind === "gif"
-                        ? "GIF"
-                        : "Attached image"
-                    }
-                    className="max-h-48 w-auto max-w-full"
-                  />
-                  {removeButton(
-                    () => setKeepExisting(false),
-                    existingAttachment.kind === "gif" ? "GIF" : "image",
-                  )}
-                </>
-              ) : null}
-            </div>
-          </div>
-        )}
-
-        <div
-          className={cn(
-            "flex items-center gap-0.5",
-            expanded && "w-full justify-between pt-1",
-          )}
-        >
-          <div className="flex items-center gap-0.5">
-            {pickerPopover("emoji", <SmileIcon />, "Add an emoji")}
-            {/* An edit can remove its attachment but not add one */}
-            {!editing && (
-              <>
-                {pickerPopover(
-                  "gif",
-                  <span className="rounded-[3px] border-[1.5px] border-current px-0.5 text-[9px] leading-tight font-bold">
-                    GIF
-                  </span>,
-                  "Add a GIF",
-                )}
-                <button
-                  type="button"
-                  aria-label="Add a photo"
-                  onClick={() => fileRef.current?.click()}
-                  className={tool}
-                >
-                  <ImageIcon />
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept={COMMENT_IMAGE_TYPES.join(",")}
-                  className="hidden"
-                  tabIndex={-1}
-                  aria-hidden
-                  onChange={(e) => {
-                    pickImage(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </>
+      <Popover open={mentionOpen}>
+        <PopoverAnchor asChild>
+          <div
+            className={cn(
+              // The same border and corners empty or not; it only grows
+              "flex min-w-0 flex-1 flex-wrap items-center rounded-3xl border border-input bg-card transition-colors focus-within:border-foreground/60",
+              expanded ? "px-3 pt-2 pb-1.5" : "py-0.5 pr-1.5 pl-4",
             )}
-          </div>
+          >
+            <textarea
+              ref={textRef}
+              rows={1}
+              value={value}
+              onChange={(e) => {
+                const next = e.target.value;
+                const nextCaret = e.target.selectionStart ?? next.length;
+                setValue(next);
+                setCaret(nextCaret);
+                setActiveIndex(0);
+                setDismissedStart((prev) => {
+                  const trigger = findMentionTrigger(next, nextCaret);
+                  return trigger && trigger.start === prev ? prev : null;
+                });
+                selection.current = { start: nextCaret, end: nextCaret };
+              }}
+              // The text is already in the draft while its image uploads
+              readOnly={sending}
+              onKeyDown={onKeyDown}
+              onSelect={rememberSelection}
+              onBlur={rememberSelection}
+              maxLength={COMMENT_MAX_LENGTH}
+              placeholder={placeholder}
+              aria-label={label}
+              role={projectId ? "combobox" : undefined}
+              aria-multiline={projectId ? true : undefined}
+              aria-autocomplete={projectId ? "list" : undefined}
+              aria-expanded={projectId ? mentionOpen : undefined}
+              aria-controls={mentionOpen ? listboxId : undefined}
+              aria-activedescendant={activeOptionId}
+              enterKeyHint="send"
+              className={cn(
+                "no-scrollbar min-w-0 resize-none bg-transparent py-1.5 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:outline-none",
+                // Full width once it has content, so the tools wrap underneath
+                expanded ? "basis-full" : "flex-1",
+              )}
+            />
 
-          {expanded && (
-            <div className="flex items-center gap-2">
-              {value.length > COMMENT_MAX_LENGTH * 0.8 && (
-                <span
-                  className="text-xs text-muted-foreground"
-                  aria-live="polite"
-                >
-                  {value.length}/{COMMENT_MAX_LENGTH}
-                </span>
+            {/* The attachment, removable */}
+            {(attachment || (existingAttachment && keepExisting)) && (
+              <div className="basis-full pt-1 pb-1">
+                <div className="relative w-fit max-w-full overflow-hidden rounded-xl border">
+                  {attachment?.kind === "image" ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={attachment.previewUrl}
+                        alt="Image to attach"
+                        className={cn(
+                          "max-h-48 w-auto max-w-full",
+                          attachment.progress !== null && "opacity-60",
+                        )}
+                      />
+                      {attachment.progress !== null && (
+                        <div
+                          role="progressbar"
+                          aria-label="Uploading image"
+                          aria-valuenow={Math.round(attachment.progress * 100)}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          className="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-black/40"
+                        >
+                          <span
+                            className="block h-full rounded-full bg-primary transition-[width]"
+                            style={{
+                              width: `${Math.max(5, attachment.progress * 100)}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                      {removeButton(() => setAttachment(null), "image")}
+                    </>
+                  ) : attachment?.kind === "gif" ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={attachment.gif.url}
+                        alt={attachment.gif.title}
+                        className="max-h-48 w-auto max-w-full"
+                      />
+                      {removeButton(() => setAttachment(null), "GIF")}
+                    </>
+                  ) : existingAttachment ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={existingAttachment.url}
+                        alt={
+                          existingAttachment.kind === "gif"
+                            ? "GIF"
+                            : "Attached image"
+                        }
+                        className="max-h-48 w-auto max-w-full"
+                      />
+                      {removeButton(
+                        () => setKeepExisting(false),
+                        existingAttachment.kind === "gif" ? "GIF" : "image",
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            <div
+              className={cn(
+                "flex items-center gap-0.5",
+                expanded && "w-full justify-between pt-1",
               )}
-              {onCancel && (
-                <button
-                  type="button"
-                  onClick={onCancel}
-                  className="cursor-pointer rounded-full px-3 py-1 text-sm font-semibold text-muted-foreground hover:bg-accent"
-                >
-                  Cancel
-                </button>
-              )}
-              {(hasText || hasAttachment) && (
-                <button
-                  type="button"
-                  onClick={submit}
-                  disabled={!canSend}
-                  className="cursor-pointer rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-default disabled:opacity-60"
-                >
-                  {uploading ? "Uploading…" : submitLabel}
-                </button>
+            >
+              <div className="flex items-center gap-0.5">
+                {pickerPopover("emoji", <SmileIcon />, "Add an emoji")}
+                {/* An edit can remove its attachment but not add one */}
+                {!editing && (
+                  <>
+                    {pickerPopover(
+                      "gif",
+                      <span className="rounded-[3px] border-[1.5px] border-current px-0.5 text-[9px] leading-tight font-bold">
+                        GIF
+                      </span>,
+                      "Add a GIF",
+                    )}
+                    <button
+                      type="button"
+                      aria-label="Add a photo"
+                      onClick={() => fileRef.current?.click()}
+                      className={tool}
+                    >
+                      <ImageIcon />
+                    </button>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept={COMMENT_IMAGE_TYPES.join(",")}
+                      className="hidden"
+                      tabIndex={-1}
+                      aria-hidden
+                      onChange={(e) => {
+                        pickImage(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+
+              {expanded && (
+                <div className="flex items-center gap-2">
+                  {value.length > COMMENT_MAX_LENGTH * 0.8 && (
+                    <span
+                      className="text-xs text-muted-foreground"
+                      aria-live="polite"
+                    >
+                      {value.length}/{COMMENT_MAX_LENGTH}
+                    </span>
+                  )}
+                  {onCancel && (
+                    <button
+                      type="button"
+                      onClick={onCancel}
+                      className="cursor-pointer rounded-full px-3 py-1 text-sm font-semibold text-muted-foreground hover:bg-accent"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  {(hasText || hasAttachment) && (
+                    <button
+                      type="button"
+                      onClick={submit}
+                      disabled={!canSend}
+                      className="cursor-pointer rounded-full bg-primary px-4 py-1 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-default disabled:opacity-60"
+                    >
+                      {uploading ? "Uploading…" : submitLabel}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
-      </div>
+          </div>
+        </PopoverAnchor>
+
+        <PopoverContent
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            if (textRef.current?.contains(e.target as Node)) {
+              e.preventDefault();
+              return;
+            }
+            if (mentionTrigger) setDismissedStart(mentionTrigger.start);
+          }}
+          className="w-[min(22rem,calc(100vw-2rem))] overflow-hidden bg-popover p-1 data-[state=closed]:animate-none data-[state=open]:animate-none"
+        >
+          <div
+            role="listbox"
+            id={listboxId}
+            aria-label="Mention a participant"
+            className="max-h-60 overflow-y-auto"
+          >
+            {suggestions.map((participant, index) => {
+              const selected = index === safeActiveIndex;
+              const subline = participant.isOwner
+                ? ownerHeadline || participant.headline
+                : participant.headline;
+              return (
+                <button
+                  key={participant.id}
+                  id={`${listboxId}-opt-${participant.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => pickMention(participant)}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-left transition-colors",
+                    selected
+                      ? "bg-accent text-accent-foreground"
+                      : "hover:bg-accent/60",
+                  )}
+                >
+                  <PersonAvatar
+                    name={participant.name}
+                    src={participant.image}
+                    className="size-8 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        translate="no"
+                        className="truncate text-sm font-semibold text-foreground"
+                      >
+                        {participant.name}
+                      </span>
+                      {participant.isOwner && (
+                        <span className="shrink-0 rounded-sm bg-muted px-1 text-[11px] leading-4 font-semibold text-muted-foreground">
+                          Author
+                        </span>
+                      )}
+                    </p>
+                    {subline && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {subline}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

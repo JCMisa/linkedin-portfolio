@@ -19,6 +19,7 @@ import {
   type CommentSort,
 } from "../constants";
 import {
+  useCommentParticipants,
   useCreateComment,
   useLinkedThread,
   useProjectComments,
@@ -53,11 +54,16 @@ export function CommentsSection({
   const { user: me, isAdmin, isLoading: userLoading } = useCurrentUser();
   const [sort, setSort] = useState<CommentSort>(DEFAULT_COMMENT_SORT);
   const thread = useProjectComments(projectId, sort, initialPage);
+  const { data: participants = [] } = useCommentParticipants(projectId, !!me);
   const create = useCreateComment(projectId);
   const linked = useLinkedThread(projectId, linkedCommentId);
   const pinned = linkedCommentId ? linked.thread : undefined;
   // The linked thread isn't listed twice
   const comments = thread.comments.filter((c) => c.id !== pinned?.id);
+  const participantNames = [
+    ...participants.map((p) => p.name),
+    ...comments.map((c) => c.author.name),
+  ];
   const hasComments =
     comments.length > 0 ||
     thread.total > 0 ||
@@ -93,6 +99,8 @@ export function CommentsSection({
         <CommentComposer
           signInPath={`/projects/${projectId}`}
           me={me}
+          projectId={projectId}
+          ownerHeadline={ownerHeadline}
           label="Add a comment"
           autoFocus={autoFocus}
           onSubmit={async (draft) => {
@@ -139,6 +147,7 @@ export function CommentsSection({
             me={me}
             isAdmin={isAdmin}
             ownerHeadline={ownerHeadline}
+            participantNames={participantNames}
             linkedId={linkedCommentId}
           />
         ) : linked.gone ? (
@@ -181,6 +190,7 @@ export function CommentsSection({
                   me={me}
                   isAdmin={isAdmin}
                   ownerHeadline={ownerHeadline}
+                  participantNames={participantNames}
                 />
               </li>
             ))}

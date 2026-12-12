@@ -62,6 +62,7 @@ export function CommentThread({
   me,
   isAdmin,
   ownerHeadline,
+  participantNames = [],
   linkedId,
 }: {
   comment: ThreadComment;
@@ -69,6 +70,7 @@ export function CommentThread({
   me: Viewer | null;
   isAdmin: boolean;
   ownerHeadline: string;
+  participantNames?: string[];
   /** The comment or reply a link points at: highlighted and on screen. */
   linkedId?: string;
 }) {
@@ -77,6 +79,7 @@ export function CommentThread({
   /** The open reply box: who it answers, its mention, a key to refocus it. */
   const [replyTo, setReplyTo] = useState<{
     targetId: string;
+    targetUserId?: number;
     prefill: string;
     key: number;
   }>();
@@ -103,6 +106,7 @@ export function CommentThread({
   const mentionNames = [
     comment.author.name,
     ...shown.map((r) => r.author.name),
+    ...participantNames,
     ...(me ? [me.name] : []),
   ];
 
@@ -111,8 +115,14 @@ export function CommentThread({
       router.push(signInHref(`/projects/${projectId}?comment=${target.id}`));
       return;
     }
-    const mention = target.author.id === me.id ? "" : `@${target.author.name} `;
-    setReplyTo({ targetId: target.id, prefill: mention, key: Date.now() });
+    const self = target.author.id === me.id;
+    const mention = self ? "" : `@${target.author.name} `;
+    setReplyTo({
+      targetId: target.id,
+      targetUserId: self ? undefined : target.author.id,
+      prefill: mention,
+      key: Date.now(),
+    });
   };
 
   const item = (c: ProjectComment, top = false) => (
@@ -205,10 +215,15 @@ export function CommentThread({
       node: (
         <CommentComposer
           me={me}
+          projectId={projectId}
+          ownerHeadline={ownerHeadline}
           label={`Reply to ${comment.author.name}`}
           placeholder="Add a reply…"
           submitLabel="Reply"
           initialValue={replyTo.prefill}
+          initialMentions={
+            replyTo.targetUserId ? [replyTo.targetUserId] : undefined
+          }
           size="sm"
           autoFocus
           onCancel={() => setReplyTo(undefined)}
