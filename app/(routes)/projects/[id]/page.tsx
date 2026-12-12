@@ -73,10 +73,7 @@ export async function generateMetadata({
     path: `/projects/${project.id}`,
     type: "article",
     keywords: project.techStacks ?? undefined,
-    // Project screenshot as the share image; falls back to the site OG image
-    image: project.image
-      ? { url: project.image, alt: project.title }
-      : undefined,
+    routeImage: true,
   });
 }
 

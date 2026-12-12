@@ -46,6 +46,8 @@ interface PageMetadataInput {
   keywords?: string[];
   /** Overrides the generated /opengraph-image (e.g. a project screenshot). */
   image?: { url: string; alt: string };
+  /** True when the route defines its own colocated opengraph-image / twitter-image files. */
+  routeImage?: boolean;
   type?: "website" | "profile" | "article";
 }
 
@@ -59,13 +61,20 @@ export function pageMetadata({
   path,
   keywords,
   image,
+  routeImage = false,
   type = "website",
 }: PageMetadataInput): Metadata {
   const socialTitle = `${title} | ${siteConfig.name}`;
   // A page-level openGraph/twitter object replaces the parent's, including the
-  // file-based images, so the generated defaults are set explicitly here.
-  const ogImages = [image ?? defaultImage("/opengraph-image")];
-  const twitterImages = [image ?? defaultImage("/twitter-image")];
+  // root's file-based images, so routes without colocated image files fall back
+  // to the root cards explicitly while routes with `routeImage` let Next.js wire
+  // their colocated opengraph-image/twitter-image files.
+  const ogImages = routeImage
+    ? undefined
+    : [image ?? defaultImage("/opengraph-image")];
+  const twitterImages = routeImage
+    ? undefined
+    : [image ?? defaultImage("/twitter-image")];
 
   return {
     title,
@@ -79,7 +88,7 @@ export function pageMetadata({
       description,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
-      images: ogImages,
+      ...(ogImages ? { images: ogImages } : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -87,7 +96,7 @@ export function pageMetadata({
       creator: siteConfig.twitter,
       title: socialTitle,
       description,
-      images: twitterImages,
+      ...(twitterImages ? { images: twitterImages } : {}),
     },
   };
 }

@@ -72,14 +72,14 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
 
 ## Phase 3: Per-project share images (21)
 
-- [ ] **Project OG card renderer (`lib/og-image.tsx`):**
+- [x] **Project OG card renderer (`lib/og-image.tsx`):**
   - Add `renderProjectOgImage(project, stats)` rendering a `1200×630` PNG card
     with the portfolio branding, project title, category/tech tags, public
     engagement counts (`reactions`, `comments + replies`, `shares`), and project
     cover image (with clean fallback when absent).
   - Read `node_modules/next/dist/docs/` for `opengraph-image` / Cache
     Components route conventions in Next.js 16.4 before scaffolding routes.
-- [ ] **Route & metadata wiring:**
+- [x] **Route & metadata wiring:**
   - Add `app/(routes)/projects/[id]/opengraph-image.tsx` and
     `app/(routes)/projects/[id]/twitter-image.tsx` (using `getProjectById` and
     `getPublicPostStats`).
@@ -87,7 +87,7 @@ and failed saves discard unused uploads (`discardUnusedCommentImage`).
     `lib/seo.ts` (`pageMetadata`) so project pages advertise the generated
     per-project share card for `openGraph.images` and `twitter.images` while
     `projectPostJsonLd` keeps the raw project screenshot.
-- [ ] **Verify Phase 3:** Verify production build prerendering/rendering of
+- [x] **Verify Phase 3:** Verify production build prerendering/rendering of
       project OG images, `format:check`, `typecheck`, and `lint`.
 
 ---
