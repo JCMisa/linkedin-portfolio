@@ -43,7 +43,7 @@ export default function ProjectsFeed({
 
       <div className="flex w-full items-center gap-2">
         <Separator className={isAdmin ? "w-[93%]! sm:w-[95%]!" : "w-full"} />
-        {isAdmin && <ProjectFormDialog />}
+        {isAdmin && <ProjectFormDialog context="post" />}
       </div>
 
       {filtered && (

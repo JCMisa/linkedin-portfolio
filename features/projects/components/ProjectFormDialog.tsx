@@ -60,19 +60,48 @@ const toFormValues = (project?: ProjectType): ProjectInput => ({
   featured: project?.featured ?? false,
 });
 
-/** Create a project (no `project` prop) or edit an existing one. */
+const FORM_COPY = {
+  project: {
+    addTitle: "Add new project",
+    addDescription: "Fill in the details to publish a new project.",
+    addTriggerLabel: "Add project",
+    addSubmit: "Create project",
+    titlePlaceholder: "Project title",
+    descriptionPlaceholder: "What did you build?",
+    imageLabel: "Project image",
+    featuredDescription:
+      "Show this project in the Featured carousel on your profile page.",
+  },
+  post: {
+    addTitle: "Add post",
+    addDescription: "Fill in the details to publish a new post.",
+    addTriggerLabel: "Add post",
+    addSubmit: "Create post",
+    titlePlaceholder: "Post title",
+    descriptionPlaceholder: "What do you want to talk about?",
+    imageLabel: "Post image",
+    featuredDescription:
+      "Show this post in the Featured carousel on your profile page.",
+  },
+} as const;
+
+/** Create a project/post (no `project` prop) or edit an existing one. */
 export default function ProjectFormDialog({
   project,
+  context = "project",
   trigger,
   onSaved,
 }: {
   project?: ProjectType;
+  /** Copy context when adding from `/projects` vs the home feed. */
+  context?: "project" | "post";
   /** Replaces the small pencil/plus button (must be a single button). */
   trigger?: ReactNode;
   /** After a successful save (e.g. to refresh a server-rendered page). */
   onSaved?: () => void;
 }) {
   const isEdit = !!project;
+  const copy = FORM_COPY[context];
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -108,18 +137,20 @@ export default function ProjectFormDialog({
       <EditorDialog
         open={open}
         onOpenChange={onOpenChange}
-        title={isEdit ? "Edit project" : "Add post"}
+        title={isEdit ? "Edit project" : copy.addTitle}
         description={
           isEdit
             ? `Update the details for ${project.title}.`
-            : "Fill in the details to publish a new post."
+            : copy.addDescription
         }
         trigger={
           trigger ?? (
             <button
               type="button"
               className="flex items-center justify-center"
-              aria-label={isEdit ? `Edit ${project.title}` : "Add post"}
+              aria-label={
+                isEdit ? `Edit ${project.title}` : copy.addTriggerLabel
+              }
             >
               {isEdit ? (
                 <EditIcon className="size-3 cursor-pointer transition-colors hover:text-primary" />
@@ -132,7 +163,7 @@ export default function ProjectFormDialog({
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}
         submitDisabled={uploading}
-        submitLabel={isEdit ? "Save changes" : "Create post"}
+        submitLabel={isEdit ? "Save changes" : copy.addSubmit}
         className="sm:max-w-2xl"
       >
         <FormField
@@ -142,7 +173,7 @@ export default function ProjectFormDialog({
             <FormItem>
               <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input placeholder="Project title" {...field} />
+                <Input placeholder={copy.titlePlaceholder} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -162,7 +193,7 @@ export default function ProjectFormDialog({
                   id="project-description-editor"
                   value={field.value}
                   onChange={field.onChange}
-                  placeholder="What did you build?"
+                  placeholder={copy.descriptionPlaceholder}
                   maxLength={PROJECT_DESCRIPTION_MAX_PLAIN}
                   minHeightClassName="min-h-36"
                   ariaLabel="Description"
@@ -178,7 +209,7 @@ export default function ProjectFormDialog({
           name="imageUrl"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Project image</FormLabel>
+              <FormLabel>{copy.imageLabel}</FormLabel>
               <ImageUploadField
                 value={field.value}
                 onChange={(url) => field.onChange(url ?? "")}
@@ -288,8 +319,7 @@ export default function ProjectFormDialog({
                   Feature on profile
                 </FormLabel>
                 <p className="text-xs text-muted-foreground">
-                  Show this project in the Featured carousel on your profile
-                  page.
+                  {copy.featuredDescription}
                 </p>
               </div>
             </FormItem>
