@@ -43,6 +43,10 @@ export const env = createEnv({
     // called from our server only. Without it, the GIF picker says GIFs
     // aren't available and everything else works.
     GIPHY_API_KEY: z.string().min(1).optional(),
+    // GitHub GraphQL (features/profile/lib/github-contributions.ts): public
+    // contribution calendar for the profile header backdrop. Optional so
+    // builds/local dev without a token simply omit the backdrop.
+    GITHUB_TOKEN: z.string().min(1).optional(),
   },
   client: {
     NEXT_PUBLIC_SITE_URL: baseUrl.default("https://jcm-portfolio.vercel.app"),

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import FeaturedProjects from "./FeaturedProjects";
+import { GitHubContribBackdrop } from "./GitHubContribBackdrop";
 import ProfileAboutMessage from "./ProfileAboutMessage";
 import ProfileAnalytics from "./ProfileAnalytics";
 import ProfileBasicInfo from "./ProfileBasicInfo";
@@ -12,11 +13,13 @@ import {
   ProfileAnalyticsSkeleton,
 } from "./ProfileSkeletons";
 import { getPersonalInfo } from "../queries";
+import { getCertificatesDashboardStats } from "@/features/certificates/queries";
 import { getResumes } from "@/features/resumes/queries";
 import {
   getCommentCount,
   getFeaturedProjects,
   getLikeCount,
+  getProjectsDashboardStats,
 } from "@/features/projects/queries";
 import { getUserCount } from "@/features/users/queries";
 
@@ -26,15 +29,28 @@ import { getUserCount } from "@/features/users/queries";
  * refresh of those reads never holds up the rest of the page.
  */
 const ProfileLeftInfo = async () => {
-  const [personalInfo, resumes] = await Promise.all([
-    getPersonalInfo(),
-    getResumes(),
-  ]);
+  const [personalInfo, resumes, projectStats, certificateStats] =
+    await Promise.all([
+      getPersonalInfo(),
+      getResumes(),
+      getProjectsDashboardStats(),
+      getCertificatesDashboardStats(),
+    ]);
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg py-5 lg:py-0">
       {personalInfo && (
-        <ProfileBasicInfo personalInfo={personalInfo} resumes={resumes} />
+        <ProfileBasicInfo
+          personalInfo={personalInfo}
+          resumes={resumes}
+          projectsCount={projectStats.kpis.projects}
+          certificatesCount={certificateStats.kpis.total}
+          backdrop={
+            <Suspense fallback={null}>
+              <GitHubContribBackdrop githubLink={personalInfo.githubLink} />
+            </Suspense>
+          }
+        />
       )}
       <Suspense fallback={<ProfileAnalyticsSkeleton />}>
         <LiveAnalytics />

@@ -31,6 +31,7 @@ type CarouselContextProps = {
   scrollNext: () => void;
   canScrollPrev: boolean;
   canScrollNext: boolean;
+  fadeClass?: string;
 } & CarouselProps;
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
@@ -130,11 +131,12 @@ function Carousel({
         scrollNext,
         canScrollPrev,
         canScrollNext,
+        fadeClass,
       }}
     >
       <div
         onKeyDownCapture={handleKeyDown}
-        className={cn("relative", fadeClass, className)}
+        className={cn("relative", className)}
         role="region"
         aria-roledescription="carousel"
         data-slot="carousel"
@@ -147,12 +149,15 @@ function Carousel({
 }
 
 function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
-  const { carouselRef, orientation } = useCarousel();
+  const { carouselRef, orientation, fadeClass } = useCarousel();
 
   return (
     <div
       ref={carouselRef}
-      className="overflow-hidden pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing"
+      className={cn(
+        "overflow-hidden pointer-fine:cursor-grab pointer-fine:active:cursor-grabbing",
+        fadeClass,
+      )}
       data-slot="carousel-content"
     >
       <div

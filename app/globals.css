@@ -173,6 +173,40 @@
      Static icons (public/logo.svg) use the default LinkedIn blue. */
   --logo: var(--primary);
   --logo-foreground: #ffffff;
+
+  /* GitHub contribution backdrop: GitHub green by default, matches non-blue visitor accents */
+  --contrib: var(--success);
+  --contrib-fg: #ffffff;
+}
+
+[data-accent="green"],
+[data-accent="purple"],
+[data-accent="rose"],
+[data-accent="amber"],
+[data-accent="teal"] {
+  --contrib: var(--primary);
+  --contrib-fg: var(--primary-foreground);
+}
+
+.bg-contrib-active {
+  background-color: var(--contrib);
+  color: var(--contrib-fg);
+}
+
+.bg-contrib-0 {
+  background-color: color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.bg-contrib-1 {
+  background-color: color-mix(in oklch, var(--contrib) 28%, transparent);
+}
+.bg-contrib-2 {
+  background-color: color-mix(in oklch, var(--contrib) 50%, transparent);
+}
+.bg-contrib-3 {
+  background-color: color-mix(in oklch, var(--contrib) 74%, transparent);
+}
+.bg-contrib-4 {
+  background-color: var(--contrib);
 }
 
 /* --------------------------------------------------------------------------
@@ -256,6 +290,7 @@
   /* Like LinkedIn's dark navbar: a white square with dark letters */
   --logo: #ffffff;
   --logo-foreground: var(--card);
+  --contrib-fg: #000000;
 }
 
 @layer base {
