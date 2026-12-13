@@ -17,6 +17,8 @@ const LEVEL_BG: Record<ContributionLevel, string> = {
   4: "bg-contrib-4",
 };
 
+const CELL_PITCH_PX = 12;
+
 const WEEKDAY_LABELS = [
   { row: 1, label: "Mon" },
   { row: 3, label: "Wed" },
@@ -44,14 +46,14 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
     : `${plural(active.totalContributions, "contribution")} ${active.periodLabel}`;
 
   return (
-    <div className="relative z-10 flex h-full w-full flex-col justify-between border-b border-border/60 bg-card/90 p-3 pr-11 backdrop-blur-[2px] sm:px-6 sm:py-4 sm:pr-13 sm:pl-44 lg:pl-48">
-      {/* Header row: count readout + clickable year pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-contrib-surface relative z-10 flex h-full w-full flex-col justify-between border-b border-border/80 p-3 sm:px-6 sm:py-4 sm:pl-44 lg:pl-48">
+      {/* Header row: count readout + clickable year pills (clears top-right camera button) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-9 sm:pr-8">
         <a
           href={`https://github.com/${data.username}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-semibold text-foreground tabular-nums hover:text-primary hover:underline sm:text-sm"
+          className="text-sm font-semibold text-foreground tabular-nums hover:text-primary hover:underline sm:text-base"
         >
           {summaryText}
         </a>
@@ -73,10 +75,10 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
                   setHoveredDay(null);
                 }}
                 className={cn(
-                  "cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors",
+                  "cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors",
                   current
                     ? "bg-contrib-active"
-                    : "bg-secondary/80 text-muted-foreground hover:bg-accent hover:text-foreground",
+                    : "bg-secondary text-foreground/85 hover:bg-accent hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -86,16 +88,16 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
         </div>
       </div>
 
-      {/* Contribution heatmap clipped cleanly from the left; bottom-left clears mobile avatar */}
+      {/* Contribution heatmap clipped cleanly from the left on narrower widths; clears mobile avatar */}
       <div className="flex min-w-0 items-end justify-end overflow-hidden pl-24 sm:pl-0">
         <div className="flex shrink-0 flex-col gap-1">
           {active.months.length > 0 && (
-            <div className="hidden items-center pl-6 text-[10px] leading-none text-muted-foreground sm:flex">
+            <div className="hidden items-center pl-6 text-[11px] leading-tight font-medium text-foreground/85 sm:flex">
               {active.months.map((month, idx) => (
                 <span
                   key={`${month.name}-${idx}`}
-                  style={{ width: `${month.totalWeeks * 13}px` }}
-                  className="shrink-0 truncate"
+                  style={{ width: `${month.totalWeeks * CELL_PITCH_PX}px` }}
+                  className="shrink-0 whitespace-nowrap"
                 >
                   {month.totalWeeks >= 2 ? month.name : ""}
                 </span>
@@ -103,12 +105,12 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
             </div>
           )}
 
-          <div className="flex items-start gap-1.5">
-            <div className="relative hidden h-22 w-5 shrink-0 text-[10px] leading-none text-muted-foreground sm:block">
+          <div className="flex items-start gap-1">
+            <div className="relative hidden h-20.5 w-5 shrink-0 text-[11px] leading-none font-medium text-foreground/85 sm:block">
               {WEEKDAY_LABELS.map(({ row, label }) => (
                 <span
                   key={label}
-                  style={{ top: `${row * 13}px` }}
+                  style={{ top: `${row * CELL_PITCH_PX}px` }}
                   className="absolute right-0"
                 >
                   {label}
@@ -116,9 +118,9 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
               ))}
             </div>
 
-            <div className="flex gap-0.75">
+            <div className="flex gap-0.5">
               {active.weeks.map((week, wIdx) => (
-                <div key={wIdx} className="flex flex-col gap-0.75">
+                <div key={wIdx} className="flex flex-col gap-0.5">
                   {week.map((day, dIdx) => (
                     <span
                       key={day.date || `${wIdx}-${dIdx}`}
@@ -130,7 +132,7 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
                           : undefined
                       }
                       className={cn(
-                        "size-2.5 rounded-[2px] transition-transform hover:scale-125",
+                        "size-2.5 rounded-[2px] ring-1 ring-foreground/8 transition-transform ring-inset hover:scale-125",
                         LEVEL_BG[day.level],
                       )}
                     />
@@ -142,16 +144,19 @@ export function GitHubContribGrid({ data }: { data: GitHubContributions }) {
         </div>
       </div>
 
-      {/* Bottom-right subtle legend on desktop */}
+      {/* Bottom-right legend on desktop */}
       <div
         aria-hidden="true"
-        className="hidden items-center justify-end gap-1 text-[10px] text-muted-foreground sm:flex"
+        className="hidden items-center justify-end gap-1.5 text-[11px] font-medium text-foreground/85 sm:flex"
       >
         <span>Less</span>
         {([0, 1, 2, 3, 4] as const).map((lvl) => (
           <span
             key={lvl}
-            className={cn("size-2.5 rounded-[2px]", LEVEL_BG[lvl])}
+            className={cn(
+              "size-2.5 rounded-[2px] ring-1 ring-foreground/8 ring-inset",
+              LEVEL_BG[lvl],
+            )}
           />
         ))}
         <span>More</span>

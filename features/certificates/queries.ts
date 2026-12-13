@@ -134,3 +134,14 @@ export async function getFirstCertificatesPage() {
   cacheLife("hours");
   return getCertificatesPage({ limit: CERTIFICATES_PAGE_SIZE });
 }
+
+/** All certificates newest-first for the owner CMS table. */
+export async function getAllCertificates() {
+  "use cache";
+  cacheTag(CERTIFICATES_TAG);
+  cacheLife("hours");
+  return db
+    .select()
+    .from(Certificates)
+    .orderBy(desc(sortKey), desc(Certificates.id));
+}

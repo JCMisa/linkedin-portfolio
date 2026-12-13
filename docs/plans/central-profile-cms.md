@@ -57,7 +57,7 @@ A single, owner-only Portfolio Content Management hub inside `/admin`, linked di
 
 ## Phase 2 — Content Management Tabs & Posts Create Button
 
-**Status:** Pending
+**Status:** Done
 
 **Goal:** Turn `/admin/profile` into a complete portfolio content hub (`Experience & Skills` and `Certificates & Resumes` tabs) and add project creation directly in `/admin/posts`.
 

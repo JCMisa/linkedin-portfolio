@@ -231,6 +231,24 @@ phase-by-phase plan and notes are in git history as
     `tsconfig.json` and `eslint.config.mjs`; added tests for `lib/visitor.ts`,
     `lib/rate-limit.ts`, `features/projects/lib/view-recorder.ts`,
     `lib/keyset.ts`, `features/search/rank.ts`, and chatbot history writes.
+- **Profile GitHub contributions banner & highlight carousel** (finished
+  2026-12-13): replaced the profile card cover image overlay with a live
+  cached GitHub GraphQL contribution calendar (`features/profile/lib/github-contributions.ts`,
+  `GitHubContribBackdrop.tsx`, `GitHubContribGrid.tsx`) with GitHub-calibrated
+  dark/light levels, theme-accent support (`--contrib-*` in `app/globals.css`),
+  hover daily readouts, and clickable year pills; added `ProfileHighlightCarousel.tsx`
+  and fixed `edgeFade` button contrast in `components/ui/carousel.tsx`.
+- **Central portfolio content management (`/admin/profile`)** (finished
+  2026-12-13, plan `docs/plans/central-profile-cms.md`):
+  - **Phase 1:** Added `coreProfileSchema` (`features/profile/schemas.ts`),
+    `updateCoreProfile` (`features/profile/actions.ts`), unit tests
+    (`features/profile/schemas.test.ts`), Admin sidebar `Profile` section,
+    owner-only **Edit profile** item in `MeMenu.tsx`, and `/admin/profile`
+    `Basic info` unified form (`CoreProfileForm.tsx`).
+  - **Phase 2:** Added `ExperienceSkillsTab.tsx` (Experiences CRUD + batch edit,
+    Skills, Services, Top Voices), `CredentialsTab.tsx` (`getAllCertificates`
+    CRUD + `ResumesEditorDialog` & download links), and `AddProjectButton` in
+    `app/admin/posts/page.tsx`.
 
 ## Known behavior (by design)
 

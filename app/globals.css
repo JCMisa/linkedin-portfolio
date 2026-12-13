@@ -175,8 +175,14 @@
   --logo-foreground: #ffffff;
 
   /* GitHub contribution backdrop: GitHub green by default, matches non-blue visitor accents */
-  --contrib: var(--success);
+  --contrib: #1a7f37;
   --contrib-fg: #ffffff;
+  --contrib-surface: #ffffff;
+  --contrib-0: #ebedf0;
+  --contrib-1: #9be9a8;
+  --contrib-2: #40c463;
+  --contrib-3: #30a14e;
+  --contrib-4: #216e39;
 }
 
 [data-accent="green"],
@@ -186,6 +192,14 @@
 [data-accent="teal"] {
   --contrib: var(--primary);
   --contrib-fg: var(--primary-foreground);
+  --contrib-1: color-mix(in oklch, var(--contrib) 32%, var(--contrib-surface));
+  --contrib-2: color-mix(in oklch, var(--contrib) 55%, var(--contrib-surface));
+  --contrib-3: color-mix(in oklch, var(--contrib) 78%, var(--contrib-surface));
+  --contrib-4: var(--contrib);
+}
+
+.bg-contrib-surface {
+  background-color: var(--contrib-surface);
 }
 
 .bg-contrib-active {
@@ -194,19 +208,19 @@
 }
 
 .bg-contrib-0 {
-  background-color: color-mix(in oklch, var(--foreground) 10%, transparent);
+  background-color: var(--contrib-0);
 }
 .bg-contrib-1 {
-  background-color: color-mix(in oklch, var(--contrib) 28%, transparent);
+  background-color: var(--contrib-1);
 }
 .bg-contrib-2 {
-  background-color: color-mix(in oklch, var(--contrib) 50%, transparent);
+  background-color: var(--contrib-2);
 }
 .bg-contrib-3 {
-  background-color: color-mix(in oklch, var(--contrib) 74%, transparent);
+  background-color: var(--contrib-3);
 }
 .bg-contrib-4 {
-  background-color: var(--contrib);
+  background-color: var(--contrib-4);
 }
 
 /* --------------------------------------------------------------------------
@@ -290,7 +304,14 @@
   /* Like LinkedIn's dark navbar: a white square with dark letters */
   --logo: #ffffff;
   --logo-foreground: var(--card);
+  --contrib: #39d353;
   --contrib-fg: #000000;
+  --contrib-surface: #0d1117;
+  --contrib-0: #161b22;
+  --contrib-1: #0e4429;
+  --contrib-2: #006d32;
+  --contrib-3: #26a641;
+  --contrib-4: #39d353;
 }
 
 @layer base {

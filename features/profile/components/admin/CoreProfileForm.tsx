@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { updateCoreProfile } from "../../actions";
 import { ABOUT_MAX_PLAIN_LENGTH } from "../../constants";
 import { coreProfileSchema, type CoreProfileInput } from "../../schemas";
+import { AdminSectionCard } from "./AdminSectionCard";
 
 type ScalarFieldName = Exclude<
   keyof CoreProfileInput,
@@ -122,28 +123,6 @@ function toCoreValues(info: PersonalInfoType): CoreProfileInput {
   };
 }
 
-function SectionCard({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-lg bg-card p-4 sm:p-6">
-      <div className="mb-4">
-        <h2 className="text-base font-semibold">{title}</h2>
-        {description && (
-          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function FieldGridSection({
   title,
   description,
@@ -156,7 +135,7 @@ function FieldGridSection({
   form: UseFormReturn<CoreProfileInput>;
 }) {
   return (
-    <SectionCard title={title} description={description}>
+    <AdminSectionCard title={title} description={description}>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(({ name, label, placeholder, type, spanFull }) => (
           <FormField
@@ -175,7 +154,7 @@ function FieldGridSection({
           />
         ))}
       </div>
-    </SectionCard>
+    </AdminSectionCard>
   );
 }
 
@@ -187,7 +166,7 @@ function PhotosSection({
   onUploadingChange: (slot: "profile" | "cover", active: boolean) => void;
 }) {
   return (
-    <SectionCard
+    <AdminSectionCard
       title="Photos"
       description="Your avatar and fallback cover banner (the live GitHub grid appears when configured)."
     >
@@ -239,7 +218,7 @@ function PhotosSection({
           )}
         />
       </div>
-    </SectionCard>
+    </AdminSectionCard>
   );
 }
 
@@ -307,7 +286,7 @@ export function CoreProfileForm({
           form={form}
         />
 
-        <SectionCard
+        <AdminSectionCard
           title="About"
           description="Your professional summary, shown in the About section."
         >
@@ -333,7 +312,7 @@ export function CoreProfileForm({
               </FormItem>
             )}
           />
-        </SectionCard>
+        </AdminSectionCard>
 
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/95 px-4 py-3 backdrop-blur-sm">
           <p className="text-xs text-muted-foreground">
