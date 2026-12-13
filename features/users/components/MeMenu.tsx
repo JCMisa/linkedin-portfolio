@@ -7,6 +7,7 @@ import {
   LogOutIcon,
   PencilIcon,
   SettingsIcon,
+  UserPenIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -120,12 +121,20 @@ export function MeMenu({
             Manage account
           </DropdownMenuItem>
           {isAdmin && (
-            <DropdownMenuItem asChild className="cursor-pointer py-2">
-              <Link href="/admin">
-                <LayoutDashboardIcon />
-                Admin
-              </Link>
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem asChild className="cursor-pointer py-2">
+                <Link href="/admin/profile">
+                  <UserPenIcon />
+                  Edit profile
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className="cursor-pointer py-2">
+                <Link href="/admin">
+                  <LayoutDashboardIcon />
+                  Admin
+                </Link>
+              </DropdownMenuItem>
+            </>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem

@@ -9,6 +9,7 @@ import {
   LayoutDashboardIcon,
   MessageSquareQuoteIcon,
   NewspaperIcon,
+  UserPenIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const ICONS: Record<AdminSectionIcon, LucideIcon> = {
   overview: LayoutDashboardIcon,
   activity: ActivityIcon,
   posts: NewspaperIcon,
+  profile: UserPenIcon,
   feedback: MessageSquareQuoteIcon,
   inbox: InboxIcon,
   chatbot: BotIcon,

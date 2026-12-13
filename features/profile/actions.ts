@@ -12,6 +12,7 @@ import { PERSONAL_INFO_TAG } from "./queries";
 import {
   aboutSchema,
   contactInfoSchema,
+  coreProfileSchema,
   experiencesSchema,
   imageUrlSchema,
   industryRoleSchema,
@@ -119,6 +120,37 @@ export const updateAboutMessage = adminActionClient
     const about = sanitizeRichTextHtml(parsedInput.about);
     const row = await saveProfile((await loadProfile()).id, { about });
     return { about: row.about };
+  });
+
+/** Updates all scalar profile fields, contact details, links, photos, and About in one request. */
+export const updateCoreProfile = adminActionClient
+  .inputSchema(coreProfileSchema)
+  .action(async ({ parsedInput }) => {
+    const current = await loadProfile();
+    const about = sanitizeRichTextHtml(parsedInput.about);
+    const row = await saveProfile(current.id, { ...parsedInput, about });
+    await deleteRemovedImages(
+      [current.profileImg ?? "", current.coverImg ?? ""],
+      [parsedInput.profileImg ?? "", parsedInput.coverImg ?? ""],
+    );
+    return {
+      profileImg: row.profileImg,
+      coverImg: row.coverImg,
+      name: row.name,
+      industryRole: row.industryRole,
+      city: row.city,
+      province: row.province,
+      country: row.country,
+      email: row.email,
+      contactNumber: row.contactNumber,
+      linkedinLink: row.linkedinLink,
+      portfolioLink: row.portfolioLink,
+      githubLink: row.githubLink,
+      facebookLink: row.facebookLink,
+      instagramLink: row.instagramLink,
+      xLink: row.xLink,
+      about: row.about,
+    };
   });
 
 export const updateServices = adminActionClient
