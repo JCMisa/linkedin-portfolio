@@ -108,18 +108,18 @@ export default function ProjectFormDialog({
       <EditorDialog
         open={open}
         onOpenChange={onOpenChange}
-        title={isEdit ? "Edit project" : "Add new project"}
+        title={isEdit ? "Edit project" : "Add post"}
         description={
           isEdit
             ? `Update the details for ${project.title}.`
-            : "Fill in the details to publish a new project."
+            : "Fill in the details to publish a new post."
         }
         trigger={
           trigger ?? (
             <button
               type="button"
               className="flex items-center justify-center"
-              aria-label={isEdit ? `Edit ${project.title}` : "Add project"}
+              aria-label={isEdit ? `Edit ${project.title}` : "Add post"}
             >
               {isEdit ? (
                 <EditIcon className="size-3 cursor-pointer transition-colors hover:text-primary" />
@@ -132,7 +132,7 @@ export default function ProjectFormDialog({
         onSubmit={onSubmit}
         isSubmitting={form.formState.isSubmitting}
         submitDisabled={uploading}
-        submitLabel={isEdit ? "Save changes" : "Create project"}
+        submitLabel={isEdit ? "Save changes" : "Create post"}
         className="sm:max-w-2xl"
       >
         <FormField
