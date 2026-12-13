@@ -239,7 +239,7 @@ phase-by-phase plan and notes are in git history as
   hover daily readouts, and clickable year pills; added `ProfileHighlightCarousel.tsx`
   and fixed `edgeFade` button contrast in `components/ui/carousel.tsx`.
 - **Central portfolio content management (`/admin/profile`)** (finished
-  2026-12-13, plan `docs/plans/central-profile-cms.md`):
+  2026-12-13):
   - **Phase 1:** Added `coreProfileSchema` (`features/profile/schemas.ts`),
     `updateCoreProfile` (`features/profile/actions.ts`), unit tests
     (`features/profile/schemas.test.ts`), Admin sidebar `Profile` section,
