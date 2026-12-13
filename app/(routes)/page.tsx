@@ -1,5 +1,5 @@
 import { JsonLd } from "@/components/shared/JsonLd";
-import { personJsonLd } from "@/lib/seo";
+import { personJsonLd, websiteJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import ProfileSection from "@/features/profile/components/ProfileSection";
 import ProfessionalActivities from "@/features/profile/components/experience/ProfessionalActivities";
@@ -29,8 +29,11 @@ export default async function Home() {
       id="main-content"
       className="relative px-6 py-14 md:px-10 lg:px-6 lg:py-18 xl:px-16"
     >
+      <JsonLd data={websiteJsonLd()} />
       <JsonLd data={personJsonLd()} />
-      <h1 className="sr-only">John Carlo Misa: projects feed</h1>
+      <h1 className="sr-only">
+        JCM Portfolio — John Carlo Misa, Full-stack Developer
+      </h1>
       <div className="relative mx-auto max-w-7xl">
         <aside
           aria-label="Profile summary"

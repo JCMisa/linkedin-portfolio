@@ -5,10 +5,28 @@ import { richTextToPlainText } from "@/lib/rich-text";
 /** Site-wide identity used by metadata, JSON-LD, the manifest and OG images. */
 export const siteConfig = {
   name: "John Carlo Misa",
+  brandName: "JCM Portfolio",
   shortName: "JCM",
-  title: "John Carlo Misa | Full-stack Developer",
+  alternateNames: [
+    "JCM",
+    "JCM Portfolio",
+    "John Carlo S. Misa",
+    "JCMisa",
+  ] as const,
+  title: "JCM Portfolio | John Carlo Misa — Full-stack Developer",
   description:
-    "Portfolio of John Carlo Misa, a full-stack developer from the Philippines building web, mobile and AI apps with Next.js, TypeScript and AWS.",
+    "JCM Portfolio — official portfolio of John Carlo Misa (JCM), a full-stack developer from the Philippines building web, mobile, and AI apps with Next.js & AWS.",
+  keywords: [
+    "JCM",
+    "JCM Portfolio",
+    "John Carlo Misa",
+    "John Carlo S. Misa",
+    "JCMisa",
+    "full-stack developer Philippines",
+    "Next.js developer",
+    "AI web developer",
+    "software engineer portfolio",
+  ] as const,
   jobTitle: "Full-stack Developer",
   url: env.NEXT_PUBLIC_SITE_URL,
   locale: "en_US",
@@ -86,7 +104,7 @@ export function pageMetadata({
       url: path,
       title: socialTitle,
       description,
-      siteName: siteConfig.name,
+      siteName: siteConfig.brandName,
       locale: siteConfig.locale,
       ...(ogImages ? { images: ogImages } : {}),
     },
@@ -125,9 +143,21 @@ export function personJsonLd(image?: string | null) {
     "@context": "https://schema.org",
     "@type": "Person",
     name: siteConfig.name,
+    alternateName: [...siteConfig.alternateNames],
     url: siteConfig.url,
+    description: siteConfig.description,
     jobTitle: siteConfig.jobTitle,
     image: image || `${siteConfig.url}/icons/icon-512.png`,
+    knowsAbout: [
+      "Next.js",
+      "TypeScript",
+      "React",
+      "AI Engineering",
+      "AWS",
+      "PostgreSQL",
+      "Node.js",
+      "Full-stack Web Development",
+    ],
     address: {
       "@type": "PostalAddress",
       addressLocality: siteConfig.location.locality,
@@ -135,6 +165,29 @@ export function personJsonLd(image?: string | null) {
       addressCountry: siteConfig.location.country,
     },
     sameAs: [siteConfig.links.linkedin, siteConfig.links.github],
+  };
+}
+
+/** schema.org WebSite, used by Google for site-name branding ("JCM Portfolio") and SearchAction. */
+export function websiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.brandName,
+    alternateName: [siteConfig.shortName, siteConfig.name],
+    url: siteConfig.url,
+    description: siteConfig.description,
+    inLanguage: "en-US",
+    author: {
+      "@type": "Person",
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${siteConfig.url}/projects?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
   };
 }
 

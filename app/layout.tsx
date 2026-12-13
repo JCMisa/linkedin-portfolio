@@ -22,7 +22,8 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  applicationName: siteConfig.name,
+  keywords: [...siteConfig.keywords],
+  applicationName: siteConfig.brandName,
   authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,
   publisher: siteConfig.name,
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
     url: "/",
     title: siteConfig.title,
     description: siteConfig.description,
-    siteName: siteConfig.name,
+    siteName: siteConfig.brandName,
     locale: siteConfig.locale,
   },
   twitter: {

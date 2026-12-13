@@ -19,6 +19,9 @@ export const metadata: Metadata = pageMetadata({
     "Projects by John Carlo Misa: an AI-powered LMS, a real-time code editor, a health assistant and more, built with Next.js, TypeScript, .NET, AWS and Gemini.",
   path: "/projects",
   keywords: [
+    "JCM",
+    "JCM Portfolio",
+    "JCMisa",
     "John Carlo Misa projects",
     "Next.js projects",
     "AI web apps",

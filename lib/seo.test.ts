@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { richTextToPlainText } from "./rich-text";
-import { projectPostJsonLd, siteConfig, toMetaDescription } from "./seo";
+import {
+  personJsonLd,
+  projectPostJsonLd,
+  siteConfig,
+  toMetaDescription,
+  websiteJsonLd,
+} from "./seo";
 
 const project = {
   id: "abc",
@@ -55,5 +61,26 @@ describe("projectPostJsonLd", () => {
         ),
       ),
     ).toBe("A clean summary One Two");
+  });
+});
+
+describe("site JSON-LD", () => {
+  it("exposes JCM Portfolio branding and search action in websiteJsonLd", () => {
+    const site = websiteJsonLd();
+    expect(site).toMatchObject({
+      "@type": "WebSite",
+      name: "JCM Portfolio",
+      url: siteConfig.url,
+    });
+    expect(site.alternateName).toContain("JCM");
+    expect(site.potentialAction.target).toContain("/projects?q=");
+  });
+
+  it("includes JCM alternate names and core skills in personJsonLd", () => {
+    const person = personJsonLd();
+    expect(person.alternateName).toEqual(
+      expect.arrayContaining(["JCM", "JCM Portfolio", "JCMisa"]),
+    );
+    expect(person.knowsAbout).toContain("Next.js");
   });
 });

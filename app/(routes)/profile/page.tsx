@@ -10,10 +10,13 @@ import DownloadResumeMobile from "@/features/profile/components/DownloadResumeMo
 export const metadata: Metadata = pageMetadata({
   title: "Profile",
   description:
-    "John Carlo Misa: AWS-certified full-stack developer from Laguna, Philippines, building Next.js, .NET and AI apps. Resume, skills, education and testimonials.",
+    "John Carlo Misa (JCM): AWS-certified full-stack developer from Laguna, Philippines, building Next.js, .NET and AI apps. Resume, skills and testimonials.",
   path: "/profile",
   type: "profile",
   keywords: [
+    "JCM",
+    "JCM Portfolio",
+    "JCMisa",
     "John Carlo Misa",
     "full-stack developer Philippines",
     "Next.js developer",
