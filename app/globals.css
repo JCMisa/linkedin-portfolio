@@ -199,7 +199,23 @@
 }
 
 .bg-contrib-surface {
-  background-color: var(--contrib-surface);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--contrib-surface) 82%, transparent) 0%,
+    var(--contrib-surface) 42%
+  );
+}
+
+@media (min-width: 640px) {
+  .bg-contrib-surface {
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--contrib-surface) 20%, transparent) 0%,
+      color-mix(in srgb, var(--contrib-surface) 58%, transparent) 25%,
+      color-mix(in srgb, var(--contrib-surface) 88%, transparent) 45%,
+      var(--contrib-surface) 65%
+    );
+  }
 }
 
 .bg-contrib-active {
