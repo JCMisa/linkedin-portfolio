@@ -44,12 +44,36 @@ export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview", icon: "overview" },
   { href: "/admin/activity", label: "Activity", icon: "activity" },
   { href: "/admin/posts", label: "Posts", icon: "posts" },
+  { href: "/admin/profile", label: "Profile", icon: "profile" },
   { href: "/admin/feedback", label: "Feedback", icon: "feedback" },
   { href: "/admin/inbox", label: "Inbox", icon: "inbox" },
   { href: "/admin/chatbot", label: "Chatbot", icon: "chatbot" },
   { href: "/admin/users", label: "Users", icon: "users" },
 ] as const;
 export type AdminSectionIcon = (typeof ADMIN_SECTIONS)[number]["icon"];
+
+/** Tabs inside /admin/profile (`?tab=`). */
+export const PROFILE_TABS = [
+  { value: "basic", label: "Basic info" },
+  { value: "experience", label: "Experience & skills" },
+  { value: "credentials", label: "Certificates & resumes" },
+] as const;
+export type ProfileTab = (typeof PROFILE_TABS)[number]["value"];
+export const DEFAULT_PROFILE_TAB: ProfileTab = "basic";
+
+/** `?tab=` → a supported profile CMS tab (defaults to basic). */
+export function parseProfileTab(value: unknown): ProfileTab {
+  const v = firstParam(value);
+  return PROFILE_TABS.some((t) => t.value === v)
+    ? (v as ProfileTab)
+    : DEFAULT_PROFILE_TAB;
+}
+
+/** /admin/profile for a tab (the default tab leaves out `?tab=`). */
+export const profileTabHref = (tab: ProfileTab) =>
+  adminHref("/admin/profile", {
+    tab: tab === DEFAULT_PROFILE_TAB ? null : tab,
+  });
 
 /** A URL with only the params that differ from their defaults. */
 export function adminHref(

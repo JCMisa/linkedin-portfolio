@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,16 @@ interface TagInputProps {
   "aria-describedby"?: string;
 }
 
-/** Free-text tag list: type, then press Enter or comma (or click Add). */
+function appendTags(existing: string[], raw: string): string[] {
+  const next = [...existing];
+  for (const part of raw.split(",")) {
+    const tag = part.trim();
+    if (tag && !next.includes(tag)) next.push(tag);
+  }
+  return next;
+}
+
+/** Free-text tag list: type, paste comma-separated tags, or press Enter/comma. */
 export function TagInput({
   value,
   onChange,
@@ -24,8 +33,18 @@ export function TagInput({
   const [draft, setDraft] = useState("");
 
   const add = () => {
-    const tag = draft.trim();
-    if (tag && !value.includes(tag)) onChange([...value, tag]);
+    const next = appendTags(value, draft);
+    if (next.length !== value.length) onChange(next);
+    setDraft("");
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    if (!pasted.includes(",")) return;
+    e.preventDefault();
+    const combined = draft ? `${draft},${pasted}` : pasted;
+    const next = appendTags(value, combined);
+    if (next.length !== value.length) onChange(next);
     setDraft("");
   };
 
@@ -46,6 +65,7 @@ export function TagInput({
           value={draft}
           placeholder={placeholder}
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={onPaste}
           onKeyDown={onKeyDown}
         />
         <Button

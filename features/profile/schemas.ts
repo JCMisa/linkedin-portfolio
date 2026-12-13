@@ -49,6 +49,16 @@ export const aboutSchema = z.object({
   }),
 });
 
+export const coreProfileSchema = z.object({
+  profileImg: z.url().nullable(),
+  coverImg: z.url().nullable(),
+  ...nameSchema.shape,
+  ...industryRoleSchema.shape,
+  ...contactInfoSchema.shape,
+  ...aboutSchema.shape,
+});
+export type CoreProfileInput = z.input<typeof coreProfileSchema>;
+
 export const servicesSchema = z.object({
   services: z.array(z.string().trim().min(1).max(100)).max(50),
 });

@@ -11,7 +11,7 @@ import {
 import { CameraIcon, DownloadIcon, ShieldCheckIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { getActionError, type ActionResult } from "@/lib/action-result";
 import { useCurrentUser } from "@/features/users/hooks";
@@ -42,15 +42,22 @@ import type { ExperiencesType } from "@/db/schema";
 import type { ContactInfoInput } from "../schemas";
 import type { PublicResume } from "@/features/resumes/constants";
 import { ResumeMenu } from "@/features/resumes/components/ResumeMenu";
+import { ProfileHighlightCarousel } from "./ProfileHighlightCarousel";
 
 interface ProfileBasicInfoProps {
   personalInfo: PersonalInfoType;
   resumes: PublicResume[];
+  projectsCount: number;
+  certificatesCount: number;
+  backdrop?: ReactNode;
 }
 
 const ProfileBasicInfo = ({
   personalInfo: initialPersonalInfo,
   resumes,
+  projectsCount,
+  certificatesCount,
+  backdrop,
 }: ProfileBasicInfoProps) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isCoverDialogOpen, setIsCoverDialogOpen] = useState(false);
@@ -130,8 +137,8 @@ const ProfileBasicInfo = ({
       aria-labelledby="profile-name"
       className="relative flex w-full flex-col overflow-hidden rounded-lg bg-card"
     >
-      {/* cover photo */}
-      <div className="relative h-32 w-full overflow-hidden bg-muted sm:h-44 lg:h-52">
+      {/* cover banner */}
+      <div className="relative h-52 w-full overflow-hidden bg-muted lg:h-56">
         <Image
           src={displayCoverImage}
           alt=""
@@ -140,6 +147,8 @@ const ProfileBasicInfo = ({
           sizes="(max-width: 1279px) 100vw, 920px"
           className="object-cover object-center"
         />
+
+        {backdrop}
 
         {isOwner && (
           <Tooltip>
@@ -161,8 +170,8 @@ const ProfileBasicInfo = ({
       </div>
 
       {/* profile photo + top-right intro pencil */}
-      <div className="flex items-end justify-between px-4 sm:px-6">
-        <div className="relative z-10 -mt-12 w-fit sm:-mt-18 lg:-mt-20">
+      <div className="relative z-20 flex items-end justify-between px-4 sm:px-6">
+        <div className="relative -mt-12 w-fit sm:-mt-18 lg:-mt-20">
           <button
             type="button"
             aria-label="View profile photo"
@@ -238,7 +247,7 @@ const ProfileBasicInfo = ({
                   <h1
                     id="profile-name"
                     translate="no"
-                    className="w-fit text-2xl font-semibold"
+                    className="w-fit text-2xl font-semibold sm:text-[26px]"
                   >
                     <button
                       type="button"
@@ -257,7 +266,7 @@ const ProfileBasicInfo = ({
               <h1
                 id="profile-name"
                 translate="no"
-                className="text-2xl font-semibold"
+                className="text-2xl font-semibold sm:text-[26px]"
               >
                 {personalInfo?.name}
               </h1>
@@ -274,7 +283,7 @@ const ProfileBasicInfo = ({
                   <button
                     type="button"
                     onClick={() => setIsIndustryRoleDialogOpen(true)}
-                    className="w-fit cursor-pointer rounded-sm text-left text-base hover:opacity-80"
+                    className="w-fit cursor-pointer rounded-sm text-left text-base hover:opacity-80 sm:text-[17px]"
                   >
                     {personalInfo?.industryRole || "Full-stack Developer 🚀"}
                   </button>
@@ -284,7 +293,7 @@ const ProfileBasicInfo = ({
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <p className="text-base">
+              <p className="text-base sm:text-[17px]">
                 {personalInfo?.industryRole || "Full-stack Developer 🚀"}
               </p>
             )}
@@ -312,63 +321,63 @@ const ProfileBasicInfo = ({
           </div>
 
           {/* experience and education */}
-          <div className="flex w-full shrink-0 flex-col gap-2 lg:w-auto lg:max-w-xs">
+          <div className="flex w-full shrink-0 flex-col gap-3 lg:w-auto lg:max-w-xs">
             {/* latest experience */}
             {latestExperience ? (
               <div
                 key={latestExperience.id || "latest"}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2.5"
               >
                 {latestExperience.bannerImg ? (
                   <Image
                     src={latestExperience.bannerImg}
                     alt=""
-                    width={24}
-                    height={24}
-                    className="size-6 shrink-0 rounded-sm object-cover"
+                    width={32}
+                    height={32}
+                    className="size-8 shrink-0 rounded-sm object-cover"
                   />
                 ) : (
-                  <div className="size-6 shrink-0 rounded-sm bg-muted" />
+                  <div className="size-8 shrink-0 rounded-sm bg-muted" />
                 )}
                 {isOwner ? (
                   <button
                     type="button"
                     onClick={() => setIsExperiencesDialogOpen(true)}
-                    className="min-w-0 cursor-pointer truncate rounded-sm text-left text-sm font-semibold hover:opacity-80"
+                    className="min-w-0 cursor-pointer rounded-sm text-left text-sm leading-snug font-semibold hover:opacity-80 sm:text-base"
                   >
                     {latestExperience.title || "Untitled experience"}
                   </button>
                 ) : (
-                  <p className="min-w-0 truncate text-sm font-semibold">
+                  <p className="min-w-0 text-sm leading-snug font-semibold sm:text-base">
                     {latestExperience.title || "Untitled experience"}
                   </p>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Image
                   src="/empty-img.webp"
                   alt=""
-                  width={24}
-                  height={24}
-                  className="size-6 shrink-0 rounded-sm object-cover"
+                  width={32}
+                  height={32}
+                  className="size-8 shrink-0 rounded-sm object-cover"
                 />
-                <p className="min-w-0 truncate text-sm font-semibold">
+                <p className="min-w-0 text-sm leading-snug font-semibold sm:text-base">
                   Independent Full-Stack Developer
                 </p>
               </div>
             )}
 
             {/* latest education */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <Image
                 src="/lspu-logo.png"
                 alt=""
-                width={24}
-                height={24}
-                className="size-6 shrink-0 rounded-sm object-contain"
+                width={32}
+                height={32}
+                className="size-8 shrink-0 rounded-sm object-contain"
               />
-              <p className="min-w-0 truncate text-sm font-semibold">
+              <p className="min-w-0 text-sm leading-snug font-semibold sm:text-base">
                 Laguna State Polytechnic University - San Pablo City
               </p>
             </div>
@@ -377,20 +386,30 @@ const ProfileBasicInfo = ({
 
         {/* action row: contact + resumes */}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button asChild size="sm">
+          <Button asChild size="default">
             <Link href="/contact">Message</Link>
           </Button>
           <ResumeMenu
             resumes={resumes}
             align="start"
             trigger={
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="default">
                 <DownloadIcon className="size-4" aria-hidden />
                 Resume
               </Button>
             }
           />
         </div>
+
+        <ProfileHighlightCarousel
+          city={personalInfo?.city}
+          province={personalInfo?.province}
+          projectsCount={projectsCount}
+          certificatesCount={certificatesCount}
+          defaultResumeSlug={
+            resumes.find((r) => r.isDefault)?.slug ?? resumes[0]?.slug
+          }
+        />
       </div>
 
       {/* profile image full screen view */}

@@ -46,8 +46,9 @@ export const authAppearance: ComponentProps<typeof SignIn>["appearance"] = {
     headerSubtitle: "mt-2 text-base text-muted-foreground",
     socialButtons: "grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2",
     socialButtonsBlockButton:
-      "h-10 rounded-full border border-input bg-transparent shadow-none hover:bg-accent",
-    socialButtonsBlockButtonText: "font-semibold text-muted-foreground",
+      "group h-10 rounded-full border border-input bg-transparent text-muted-foreground shadow-none hover:bg-accent! hover:text-foreground!",
+    socialButtonsBlockButtonText:
+      "font-semibold text-muted-foreground group-hover:text-foreground!",
     // The same visible outline as the site's own inputs
     formFieldInput: "h-10 border border-input",
     formButtonPrimary:

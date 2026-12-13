@@ -12,6 +12,7 @@ import {
   getPostsAnalytics,
 } from "@/features/admin/posts-queries";
 import { HiddenCommentsList } from "@/features/admin/components/AdminLists";
+import { AddProjectButton } from "@/features/admin/components/EditPostButton";
 import { RangeTabs } from "@/features/admin/components/OverviewCards";
 import {
   PostsTable,
@@ -68,7 +69,10 @@ export default async function AdminPostsPage({
             compared with the {range} days before.
           </p>
         </div>
-        <RangeTabs range={range} href={(r) => postsHref(r, sort)} />
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeTabs range={range} href={(r) => postsHref(r, sort)} />
+          <AddProjectButton />
+        </div>
       </div>
 
       <PostsViewTabs active="posts" hiddenCount={hiddenCount} />
